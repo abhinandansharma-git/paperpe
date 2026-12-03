@@ -3,253 +3,165 @@
 import Link from 'next/link';
 import { motion, useInView, animate, useScroll, AnimatePresence } from 'framer-motion';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ArrowUpRight, Check, ShieldCheck } from 'lucide-react';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-const TAPE = 'NIFTY 50  24,352  −2.1%    ·    BANKNIFTY  52,180  −1.8%    ·    GOLDM  78,450  +1.2%    ·    SILVERM  89,200  −0.8%    ·    CRUDEOILM  6,890  +3.5%    ·    ';
+const TICKERS = [
+  { sym: 'NIFTY 50', px: '24,352.40', chg: '+0.84%', up: true },
+  { sym: 'BANKNIFTY', px: '52,180.15', chg: '−0.42%', up: false },
+  { sym: 'FINNIFTY', px: '23,640.80', chg: '+0.61%', up: true },
+  { sym: 'GOLDM', px: '78,450.00', chg: '+1.20%', up: true },
+  { sym: 'SILVERM', px: '89,200.00', chg: '−0.78%', up: false },
+  { sym: 'CRUDEOILM', px: '6,890.00', chg: '+3.50%', up: true },
+  { sym: 'INDIA VIX', px: '13.84', chg: '−2.15%', up: true },
+];
+
+const HERO_SERIES: Record<string, { value: number; pnl: number; pct: string; path: string; area: string }> = {
+  '1D': {
+    value: 1012680,
+    pnl: 12680,
+    pct: '+1.27% today',
+    path: 'M0 78 C45 74, 82 60, 125 62 C168 64, 210 38, 255 34 C300 30, 345 18, 400 10',
+    area: 'M0 78 C45 74, 82 60, 125 62 C168 64, 210 38, 255 34 C300 30, 345 18, 400 10 V100 H0 Z',
+  },
+  '1W': {
+    value: 1038450,
+    pnl: 38450,
+    pct: '+3.85% past week',
+    path: 'M0 84 C55 82, 95 66, 145 55 C195 44, 235 52, 285 30 C335 12, 370 16, 400 8',
+    area: 'M0 84 C55 82, 95 66, 145 55 C195 44, 235 52, 285 30 C335 12, 370 16, 400 8 V100 H0 Z',
+  },
+  '1M': {
+    value: 1094200,
+    pnl: 94200,
+    pct: '+9.42% past month',
+    path: 'M0 88 C65 76, 110 78, 165 56 C220 34, 260 40, 315 22 C355 10, 382 11, 400 6',
+    area: 'M0 88 C65 76, 110 78, 165 56 C220 34, 260 40, 315 22 C355 10, 382 11, 400 6 V100 H0 Z',
+  },
+  '3M': {
+    value: 1184900,
+    pnl: 184900,
+    pct: '+18.49% past 3M',
+    path: 'M0 90 C60 88, 105 70, 155 64 C205 58, 255 34, 305 24 C350 15, 378 9, 400 4',
+    area: 'M0 90 C60 88, 105 70, 155 64 C205 58, 255 34, 305 24 C350 15, 378 9, 400 4 V100 H0 Z',
+  },
+};
 
 const CHAPTERS = [
   {
     id: 'portfolio',
-    kicker: 'Portfolio',
-    title: 'A full book. None of it is real money.',
-    body: 'You start with ₹10 lakh virtual capital. The P&L updates like a live account, so you can see what a NIFTY or gold session actually does to the book before you ever fund one.',
+    kicker: 'Virtual Book',
+    title: 'A live-grade book. Zero rupees at risk.',
+    body: 'Begin with ₹10,00,000 in virtual capital. Watch margin utilization, equity curve, and intraday MTM move with realistic contract sizing before you ever fund a live broker.',
   },
   {
     id: 'positions',
-    kicker: 'Open positions',
-    title: 'Real lots. Real instruments.',
-    body: 'Practice NIFTY and BANKNIFTY F&O beside MCX gold, silver, and crude. Lot size and price format match the market you will eventually trade.',
+    kicker: 'Open Positions',
+    title: 'Real lots. Real Indian contracts.',
+    body: 'Simulate NIFTY and BANKNIFTY index F&O alongside MCX GOLDM, SILVERM, and CRUDEOILM. Lot sizes, tick values, and margin rules match the market you trade.',
   },
   {
     id: 'journal',
-    kicker: 'Trade journal',
-    title: 'Know your win rate before you go live.',
-    body: 'Every paper trade lands in a journal. Win rate, trade count, and P&L stay attached to the account, so “I am ready” is a number, not a feeling.',
+    kicker: 'Performance Journal',
+    title: 'Let your win rate decide when you go live.',
+    body: 'Every simulated entry logs to your performance ledger. Review profit factor, expectancy, and session-by-session discipline so readiness is measurable.',
   },
 ];
 
 const HOLDINGS = [
-  { name: 'NIFTY', px: '24,263', chg: '+0.34%', up: true },
-  { name: 'BANKNIFTY', px: '51,840', chg: '−0.22%', up: false },
-  { name: 'GOLDM', px: '78,450', chg: '+1.20%', up: true },
-  { name: 'CRUDEOILM', px: '6,890', chg: '+3.50%', up: true },
+  { name: 'NIFTY', px: '24,352.40', chg: '+0.84%', up: true },
+  { name: 'BANKNIFTY', px: '52,180.15', chg: '−0.42%', up: false },
+  { name: 'GOLDM', px: '78,450.00', chg: '+1.20%', up: true },
+  { name: 'CRUDEOILM', px: '6,890.00', chg: '+3.50%', up: true },
 ];
 
 const POSITIONS = [
-  { name: 'NIFTY 24NOV FUT', side: 'BUY · 1 lot', meta: 'Entry 24,180 · LTP 24,263', pnl: '+₹6,240', up: true, fill: '72%' },
-  { name: 'BANKNIFTY 24NOV', side: 'SELL · 1 lot', meta: 'Entry 52,040 · LTP 51,840', pnl: '+₹3,100', up: true, fill: '58%' },
-  { name: 'GOLDM', side: 'BUY · 1 lot', meta: 'Entry 77,620 · LTP 78,450', pnl: '+₹6,440', up: true, fill: '80%' },
-  { name: 'CRUDEOILM', side: 'BUY · 1 lot', meta: 'Entry 6,940 · LTP 6,890', pnl: '−₹1,100', up: false, fill: '34%' },
+  { name: 'NIFTY 24NOV FUT', side: 'BUY · 1 lot', meta: 'Entry 24,180 · LTP 24,352', pnl: '+₹12,900', up: true, fill: '78%' },
+  { name: 'BANKNIFTY PE', side: 'SELL · 1 lot', meta: 'Entry 240 · LTP 184', pnl: '+₹1,960', up: true, fill: '62%' },
+  { name: 'GOLDM DEC', side: 'BUY · 1 lot', meta: 'Entry 77,620 · LTP 78,450', pnl: '+₹8,300', up: true, fill: '84%' },
+  { name: 'CRUDEOILM', side: 'BUY · 1 lot', meta: 'Entry 6,940 · LTP 6,890', pnl: '−₹500', up: false, fill: '30%' },
 ];
 
 const JOURNAL_ROWS = [
-  { when: '09:24', name: 'NIFTY', note: 'Closed long', pnl: '+₹1,840', up: true },
-  { when: '10:06', name: 'GOLDM', note: 'Closed long', pnl: '+₹2,210', up: true },
-  { when: '11:18', name: 'BANKNIFTY', note: 'Stopped', pnl: '−₹980', up: false },
-  { when: '13:42', name: 'CRUDEOILM', note: 'Closed long', pnl: '+₹640', up: true },
-  { when: '14:55', name: 'SILVERM', note: 'Closed short', pnl: '+₹1,120', up: true },
-];
-
-function PhoneStatus() {
-  return (
-    <div className="flex items-center justify-between text-[10px] font-medium text-neutral-400">
-      <span>9:21</span>
-      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] text-emerald-700">Sample</span>
-    </div>
-  );
-}
-
-function PortfolioScreen() {
-  return (
-    <div className="flex h-full flex-col px-4 pb-5 pt-9 text-left">
-      <PhoneStatus />
-      <p className="mt-4 text-[10px] uppercase tracking-[0.16em] text-neutral-400">Portfolio value</p>
-      <p className="mt-1 text-[28px] font-medium leading-none tracking-tight">₹9,87,450</p>
-      <p className="mt-1.5 text-xs font-medium text-[#00C076]">+₹12,680 · 1.30% today</p>
-      <svg viewBox="0 0 260 86" className="mt-3 h-[86px] w-full">
-        <defs>
-          <linearGradient id="phoneFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#00C076" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#00C076" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <path d="M0 62 C28 60, 46 48, 72 50 C104 52, 118 28, 150 30 C178 32, 196 18, 222 16 C236 15, 248 12, 260 8 V86 H0 Z" fill="url(#phoneFill)" />
-        <path d="M0 62 C28 60, 46 48, 72 50 C104 52, 118 28, 150 30 C178 32, 196 18, 222 16 C236 15, 248 12, 260 8" fill="none" stroke="#00C076" strokeWidth="2.4" strokeLinecap="round" />
-        <circle cx="260" cy="8" r="3.5" fill="#00C076" />
-      </svg>
-      <div className="mt-2 grid grid-cols-4 gap-1">
-        {['1D', '1W', '1M', '3M'].map((label, i) => (
-          <span key={label} className={`rounded-full py-1 text-center text-[10px] ${i === 0 ? 'bg-white text-neutral-900 shadow-sm' : 'bg-neutral-100 text-neutral-500'}`}>{label}</span>
-        ))}
-      </div>
-      <div className="mt-3 flex-1 space-y-1.5">
-        {HOLDINGS.map((row) => (
-          <div key={row.name} className="flex items-center justify-between rounded-xl bg-neutral-50 px-2.5 py-2">
-            <div>
-              <p className="text-xs font-medium">{row.name}</p>
-              <p className="text-[10px] text-neutral-400">{row.px}</p>
-            </div>
-            <span className={`text-[11px] font-medium ${row.up ? 'text-emerald-600' : 'text-rose-500'}`}>{row.chg}</span>
-          </div>
-        ))}
-      </div>
-      <div className="mt-3 flex items-center justify-between rounded-2xl border border-neutral-200 bg-neutral-50 px-3 py-2.5">
-        <div>
-          <p className="text-[10px] text-neutral-400">Available</p>
-          <p className="text-sm font-medium">₹4,62,110</p>
-        </div>
-        <div className="text-right">
-          <p className="text-[10px] text-neutral-400">Used margin</p>
-          <p className="text-sm font-medium">54%</p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function PositionsScreen() {
-  return (
-    <div className="flex h-full flex-col px-4 pb-5 pt-9 text-left">
-      <PhoneStatus />
-      <div className="mt-4 flex items-end justify-between">
-        <div>
-          <p className="text-sm font-medium">Open positions</p>
-          <p className="text-[10px] text-neutral-400">4 contracts · virtual</p>
-        </div>
-        <p className="text-xs font-medium text-[#00C076]">+₹14,680</p>
-      </div>
-      <div className="mt-3">
-        <div className="mb-1 flex justify-between text-[10px] text-neutral-400">
-          <span>Margin used</span>
-          <span>₹5,25,340</span>
-        </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-neutral-100">
-          <div className="h-full w-[54%] rounded-full bg-emerald-500" />
-        </div>
-      </div>
-      <div className="mt-3 flex-1 space-y-2">
-        {POSITIONS.map((row) => (
-          <div key={row.name} className="rounded-2xl border border-neutral-100 px-3 py-2.5">
-            <div className="flex items-start justify-between gap-2">
-              <p className="text-xs font-medium leading-4">{row.name}</p>
-              <p className={`text-xs font-medium ${row.up ? 'text-emerald-600' : 'text-rose-500'}`}>{row.pnl}</p>
-            </div>
-            <div className="mt-1 flex justify-between text-[10px] text-neutral-400">
-              <span>{row.side}</span>
-              <span>{row.meta}</span>
-            </div>
-            <div className="mt-2 h-1 overflow-hidden rounded-full bg-neutral-100">
-              <div className={`h-full rounded-full ${row.up ? 'bg-emerald-500' : 'bg-rose-400'}`} style={{ width: row.fill }} />
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function JournalScreen() {
-  return (
-    <div className="flex h-full flex-col px-4 pb-5 pt-9 text-left">
-      <PhoneStatus />
-      <p className="mt-4 text-sm font-medium">Performance</p>
-      <div className="mt-3 flex items-center gap-4">
-        <div className="relative h-[72px] w-[72px] shrink-0">
-          <svg viewBox="0 0 72 72" className="h-full w-full -rotate-90">
-            <circle cx="36" cy="36" r="28" fill="none" stroke="#f5f5f5" strokeWidth="7" />
-            <circle cx="36" cy="36" r="28" fill="none" stroke="#00C076" strokeWidth="7" strokeLinecap="round" strokeDasharray="176" strokeDashoffset="56" />
-          </svg>
-          <span className="absolute inset-0 flex items-center justify-center text-sm font-medium">68%</span>
-        </div>
-        <div>
-          <p className="text-[10px] uppercase tracking-wider text-neutral-400">Win rate · sample</p>
-          <p className="text-sm font-medium">84 of 124 trades</p>
-          <p className="mt-1 text-[11px] text-neutral-500">Profit factor 1.82</p>
-        </div>
-      </div>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        {[
-          ['Avg win', '₹2,140'],
-          ['Avg loss', '₹980'],
-          ['Best day', '+₹8,420'],
-          ['Worst day', '−₹3,160'],
-        ].map(([label, value]) => (
-          <div key={label} className="rounded-xl bg-neutral-50 px-2.5 py-2">
-            <p className="text-[10px] text-neutral-400">{label}</p>
-            <p className="text-xs font-medium">{value}</p>
-          </div>
-        ))}
-      </div>
-      <p className="mb-1.5 mt-3 text-[10px] uppercase tracking-wider text-neutral-400">Today</p>
-      <div className="flex-1 space-y-1.5">
-        {JOURNAL_ROWS.map((row) => (
-          <div key={row.when + row.name} className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium">{row.name}</p>
-              <p className="text-[10px] text-neutral-400">{row.when} · {row.note}</p>
-            </div>
-            <span className={`text-[11px] font-medium ${row.up ? 'text-emerald-600' : 'text-rose-500'}`}>{row.pnl}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-const screens = [
-  { id: 'portfolio', content: <PortfolioScreen /> },
-  { id: 'positions', content: <PositionsScreen /> },
-  { id: 'journal', content: <JournalScreen /> },
+  { when: '09:24', name: 'NIFTY', note: 'ORB long closed', pnl: '+₹3,840', up: true },
+  { when: '10:06', name: 'GOLDM', note: 'Breakout long', pnl: '+₹4,210', up: true },
+  { when: '11:18', name: 'BANKNIFTY', note: 'SL triggered', pnl: '−₹1,180', up: false },
+  { when: '13:42', name: 'CRUDEOILM', note: 'VWAP reclaim', pnl: '+₹2,640', up: true },
+  { when: '14:55', name: 'SILVERM', note: 'Mean reversion', pnl: '+₹1,920', up: true },
 ];
 
 const INSTRUMENTS = [
-  { name: 'NIFTY', market: 'NSE F&O', note: 'Index futures and options. The contract most Indian traders learn on.' },
-  { name: 'BANKNIFTY', market: 'NSE F&O', note: 'Faster index. Useful once NIFTY position sizing feels automatic.' },
-  { name: 'GOLDM', market: 'MCX', note: 'Gold mini. A different session, a different kind of move.' },
-  { name: 'SILVERM', market: 'MCX', note: 'Silver mini. Wider ranges than gold, same virtual capital.' },
-  { name: 'CRUDEOILM', market: 'MCX', note: 'Crude mini. Practice the night session without funding it.' },
+  { name: 'NIFTY', market: 'NSE F&O', lot: '75 qty / lot', note: 'India’s benchmark index futures and weekly options. Master strike selection and theta without blowing capital.' },
+  { name: 'BANKNIFTY', market: 'NSE F&O', lot: '35 qty / lot', note: 'High-beta banking index. Practice strict stop-losses and position sizing in fast-moving expiry sessions.' },
+  { name: 'GOLDM', market: 'MCX', lot: '100 gm', note: 'Gold Mini futures. Study evening global macro reactions and USD/INR correlations risk-free.' },
+  { name: 'SILVERM', market: 'MCX', lot: '5 kg', note: 'Silver Mini contracts with sharp intraday swings. Build patience and risk control on paper first.' },
+  { name: 'CRUDEOILM', market: 'MCX', lot: '10 bbl', note: 'Crude Oil Mini. Test US inventory session volatility from 6:30 PM to 11:30 PM IST safely.' },
 ];
 
 const INDICATORS = [
-  { name: 'ARIA SUPREME', price: '₹2,999', badge: 'Flagship', detail: 'Seven modules. Score-based signals, trend, smart money, and regime, built for the Indian session.' },
-  { name: 'OI Pulse', price: '₹999', badge: 'Popular', detail: 'Open interest, put-call ratio, and max pain so you can see where size is building.' },
-  { name: 'Fear & Greed', price: '₹499', badge: 'Starter', detail: 'A sentiment gauge for entries. Extreme fear and extreme greed, on any timeframe.' },
-  { name: 'Smart S/R', price: '₹999', badge: 'Essential', detail: 'Support and resistance that update as price moves, with a strength score on each level.' },
+  {
+    name: 'ARIA SUPREME',
+    price: '₹2,999',
+    original: '₹5,999',
+    badge: 'FLAGSHIP',
+    detail: 'Seven-module TradingView suite: 0–100 conviction score, smart money flow, regime detection, and Indian session awareness.',
+  },
+  {
+    name: 'OI Pulse',
+    price: '₹999',
+    original: '₹1,999',
+    badge: 'POPULAR',
+    detail: 'Track institutional Open Interest buildup, live Put-Call Ratio shifts, and option-writer pain zones directly on your chart.',
+  },
+  {
+    name: 'Fear & Greed Meter',
+    price: '₹499',
+    original: '₹999',
+    badge: 'STARTER',
+    detail: 'Real-time market sentiment oscillator calibrated to catch stretched extremes before violent reversals.',
+  },
+  {
+    name: 'Smart S/R',
+    price: '₹999',
+    original: '₹1,999',
+    badge: 'ESSENTIAL',
+    detail: 'Dynamic institutional support and resistance levels ranked by strength score across any timeframe.',
+  },
 ];
 
 const TOOLS = [
-  { name: 'Option Calculator', href: '/calculator', detail: 'Black-Scholes price, Greeks, breakeven, and P&L scenarios.' },
-  { name: 'Position Size', href: '/tools/position-size', detail: 'Lots from your risk, stop, and account size.' },
-  { name: 'Brokerage Calculator', href: '/tools/brokerage', detail: 'Zerodha, Groww, Angel One, Upstox. STT, GST, stamp, net P&L.' },
-  { name: 'Margin Calculator', href: '/tools/margin', detail: 'SPAN plus exposure for index, stock, and MCX F&O.' },
-  { name: 'Max Pain', href: '/max-pain', detail: 'Where the option chain hurts writers the most.' },
-  { name: 'PCR Tracker', href: '/pcr', detail: 'Put-call ratio without opening a brokerage terminal.' },
+  { name: 'Option Greeks & BSM', href: '/calculator', tag: 'Pricing', detail: 'Black-Scholes fair value, Delta, Gamma, Theta, Vega, and payoff levels.' },
+  { name: 'Position Size', href: '/tools/position-size', tag: 'Risk', detail: 'Calculate exact lots from your capital, stop-loss points, and 1–2% max risk.' },
+  { name: 'Brokerage Compare', href: '/tools/brokerage', tag: 'Costs', detail: 'Compare Zerodha, Dhan, Groww, Angel One, and Upstox with STT, GST & stamp duty.' },
+  { name: 'Margin Calculator', href: '/tools/margin', tag: 'Margin', detail: 'Estimate SPAN + exposure margin for NSE Index F&O and MCX commodities.' },
+  { name: 'Max Pain & OI', href: '/max-pain', tag: 'Live NSE', detail: 'Identify expiry pin zones directly from NSE option chain open interest.' },
+  { name: 'PCR Tracker', href: '/pcr', tag: 'Sentiment', detail: 'Monitor Put-Call Ratio extremes and intraday institutional option buildup.' },
 ];
 
 const STEPS = [
-  { step: '01', title: 'Create a free account', desc: 'Email sign-up. ₹10 lakh virtual capital is the practice book. No KYC and no broker.' },
-  { step: '02', title: 'Pick the instrument', desc: 'NIFTY, BANKNIFTY, gold, silver, or crude. Prices and lot sizes follow the real contract.' },
-  { step: '03', title: 'Journal the result', desc: 'Track P&L and win rate on paper. Move to a funded account when the journal says so.' },
+  { step: '01', title: 'Open a free practice book', desc: 'Sign in with Google or email in 30 seconds. Receive ₹10,00,000 virtual capital instantly — zero KYC, zero PAN required.' },
+  { step: '02', title: 'Trade NSE & MCX contracts', desc: 'Practice NIFTY, BANKNIFTY, GOLDM, SILVERM, and CRUDEOILM alongside live-style charts and option tools.' },
+  { step: '03', title: 'Prove your edge on paper', desc: 'Use our calculators, indicators, and trade journal to verify consistency before risking a single real rupee.' },
 ];
 
 const FAQS = [
-  { q: 'Is any real money at risk?', a: 'No. PaperPe is a practice book. The capital is virtual. You cannot withdraw it, and a losing paper trade does not touch a bank account.' },
-  { q: 'Do I need a broker or KYC?', a: 'No. Sign-up is an email account. A broker is only needed later, if you decide to trade live somewhere else.' },
-  { q: 'Which markets can I practice?', a: 'NSE index F&O, including NIFTY and BANKNIFTY, and MCX commodities, including gold, silver, and crude.' },
-  { q: 'Are the indicators included free?', a: 'The calculators are free and do not need an account. The TradingView indicators are separate one-time purchases: ARIA SUPREME ₹2,999, OI Pulse ₹999, Fear & Greed ₹499, Smart S/R ₹999. The complete bundle is ₹3,999.' },
-  { q: 'Where do I write if something breaks?', a: 'hello@paperpe.in. Refunds are covered on the refund page.' },
+  { q: 'Is any real money at risk on PaperPe?', a: 'Never. PaperPe simulates trading with ₹10,00,000 in virtual capital. You cannot deposit or withdraw virtual funds, and simulated losses never affect your bank account.' },
+  { q: 'Do I need a demat account, broker, or KYC?', a: 'No. You only need an email or Google sign-in for your practice account. All calculators and market intelligence tools work immediately without login.' },
+  { q: 'Which Indian markets and instruments are covered?', a: 'We cover NSE index derivatives (NIFTY, BANKNIFTY, FINNIFTY) and MCX commodities (GOLDM, SILVERM, CRUDEOILM), plus an Indian stock screener.' },
+  { q: 'How do the TradingView indicators work?', a: 'Our Pine Script indicators (ARIA SUPREME ₹2,999, OI Pulse ₹999, Fear & Greed ₹499, Smart S/R ₹999 — or ₹3,999 for the complete bundle) are one-time purchases that work even on free TradingView plans.' },
+  { q: 'Where can I get support or ask a question?', a: 'Write to hello@paperpe.in anytime. Refunds and delivery policies are clearly documented on our refund page.' },
 ];
 
 function CountUp({ to, className }: { to: number; className?: string }) {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: '-40px' });
-  const [value, setValue] = useState(0);
+  const [value, setValue] = useState(to);
 
   useEffect(() => {
     if (!isInView) return;
-    const controls = animate(0, to, {
-      duration: 2.2,
+    const controls = animate(Math.round(to * 0.88), to, {
+      duration: 1.4,
       ease: EASE,
       onUpdate: (v) => setValue(Math.round(v)),
     });
@@ -266,16 +178,187 @@ function CountUp({ to, className }: { to: number; className?: string }) {
 function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 28 }}
+      initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-80px' }}
-      transition={{ duration: 0.7, delay, ease: EASE }}
+      viewport={{ once: true, margin: '-60px' }}
+      transition={{ duration: 0.65, delay, ease: EASE }}
       className={className}
     >
       {children}
     </motion.div>
   );
 }
+
+function PhoneStatus() {
+  return (
+    <div className="flex items-center justify-between text-[10px] font-medium text-[#5c625a] dark:text-neutral-400">
+      <span className="rh-mono">09:21 IST</span>
+      <span className="rounded-full bg-[#0d0f0d] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black">
+        Virtual
+      </span>
+    </div>
+  );
+}
+
+function PortfolioScreen() {
+  return (
+    <div className="flex h-full flex-col bg-white px-4 pb-5 pt-9 text-left text-[#0d0f0d] dark:bg-[#0B0D0B] dark:text-white">
+      <PhoneStatus />
+      <p className="mt-4 text-[10px] uppercase tracking-[0.16em] text-[#5c625a] dark:text-neutral-400">Portfolio value</p>
+      <p className="rh-mono mt-1 text-[27px] font-semibold leading-none tracking-tight">₹10,12,680</p>
+      <p className="rh-mono mt-1.5 text-xs font-semibold text-[#009E04] dark:text-[#00C805]">+₹12,680 (1.27%) today</p>
+      <svg viewBox="0 0 260 86" className="mt-3 h-[86px] w-full">
+        <defs>
+          <linearGradient id="phoneFillTheme" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#00C805" stopOpacity="0.3" />
+            <stop offset="100%" stopColor="#00C805" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d="M0 62 C28 60, 46 48, 72 50 C104 52, 118 28, 150 30 C178 32, 196 18, 222 16 C236 15, 248 12, 260 8 V86 H0 Z" fill="url(#phoneFillTheme)" />
+        <path d="M0 62 C28 60, 46 48, 72 50 C104 52, 118 28, 150 30 C178 32, 196 18, 222 16 C236 15, 248 12, 260 8" fill="none" stroke="#00C805" strokeWidth="2.4" strokeLinecap="round" />
+        <circle cx="260" cy="8" r="3.5" fill="#CCFF00" />
+      </svg>
+      <div className="mt-2 grid grid-cols-4 gap-1">
+        {['1D', '1W', '1M', '3M'].map((label, i) => (
+          <span
+            key={label}
+            className={`rh-mono rounded-full py-1 text-center text-[10px] font-semibold ${
+              i === 0
+                ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
+                : 'bg-[#f4f6f1] text-[#464c44] dark:bg-white/5 dark:text-neutral-400'
+            }`}
+          >
+            {label}
+          </span>
+        ))}
+      </div>
+      <div className="mt-3 flex-1 space-y-1.5">
+        {HOLDINGS.map((row) => (
+          <div
+            key={row.name}
+            className="flex items-center justify-between rounded-xl border border-[#dde1d7] bg-[#f4f6f1] px-2.5 py-2 dark:border-white/10 dark:bg-white/[0.04]"
+          >
+            <div>
+              <p className="text-xs font-semibold">{row.name}</p>
+              <p className="rh-mono text-[10px] text-[#5c625a] dark:text-neutral-400">₹{row.px}</p>
+            </div>
+            <span className={`rh-mono text-[11px] font-semibold ${row.up ? 'text-[#009E04] dark:text-[#00C805]' : 'text-[#e04400] dark:text-[#FF5000]'}`}>
+              {row.chg}
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 flex items-center justify-between rounded-2xl border border-[#dde1d7] bg-[#f4f6f1] px-3 py-2.5 dark:border-white/10 dark:bg-[#141714]">
+        <div>
+          <p className="text-[10px] text-[#5c625a] dark:text-neutral-400">Buying power</p>
+          <p className="rh-mono text-sm font-semibold">₹4,62,110</p>
+        </div>
+        <div className="text-right">
+          <p className="text-[10px] text-[#5c625a] dark:text-neutral-400">Used margin</p>
+          <p className="rh-mono text-sm font-semibold text-[#008f04] dark:text-[#CCFF00]">54%</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PositionsScreen() {
+  return (
+    <div className="flex h-full flex-col bg-white px-4 pb-5 pt-9 text-left text-[#0d0f0d] dark:bg-[#0B0D0B] dark:text-white">
+      <PhoneStatus />
+      <div className="mt-4 flex items-end justify-between">
+        <div>
+          <p className="text-sm font-semibold">Open positions</p>
+          <p className="text-[10px] text-[#5c625a] dark:text-neutral-400">4 contracts · simulated</p>
+        </div>
+        <p className="rh-mono text-xs font-semibold text-[#009E04] dark:text-[#00C805]">+₹22,660</p>
+      </div>
+      <div className="mt-3">
+        <div className="mb-1 flex justify-between text-[10px] text-[#5c625a] dark:text-neutral-400">
+          <span>Margin utilized</span>
+          <span className="rh-mono font-semibold text-[#0d0f0d] dark:text-white">₹5,25,340</span>
+        </div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-[#e6e9e1] dark:bg-white/10">
+          <div className="h-full w-[54%] rounded-full bg-[#00C805] dark:bg-[#CCFF00]" />
+        </div>
+      </div>
+      <div className="mt-3 flex-1 space-y-2">
+        {POSITIONS.map((row) => (
+          <div
+            key={row.name}
+            className="rounded-2xl border border-[#dde1d7] bg-[#f4f6f1] px-3 py-2.5 dark:border-white/10 dark:bg-white/[0.04]"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-xs font-semibold leading-4">{row.name}</p>
+              <p className={`rh-mono text-xs font-semibold ${row.up ? 'text-[#009E04] dark:text-[#00C805]' : 'text-[#e04400] dark:text-[#FF5000]'}`}>{row.pnl}</p>
+            </div>
+            <div className="mt-1 flex justify-between text-[10px] text-[#5c625a] dark:text-neutral-400">
+              <span>{row.side}</span>
+              <span className="rh-mono">{row.meta}</span>
+            </div>
+            <div className="mt-2 h-1 overflow-hidden rounded-full bg-[#e2e5dd] dark:bg-white/10">
+              <div className={`h-full rounded-full ${row.up ? 'bg-[#00C805]' : 'bg-[#FF5000]'}`} style={{ width: row.fill }} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function JournalScreen() {
+  return (
+    <div className="flex h-full flex-col bg-white px-4 pb-5 pt-9 text-left text-[#0d0f0d] dark:bg-[#0B0D0B] dark:text-white">
+      <PhoneStatus />
+      <p className="mt-4 text-sm font-semibold">Performance</p>
+      <div className="mt-3 flex items-center gap-4">
+        <div className="relative h-[72px] w-[72px] shrink-0">
+          <svg viewBox="0 0 72 72" className="h-full w-full -rotate-90">
+            <circle cx="36" cy="36" r="28" fill="none" stroke="rgba(128,128,128,0.18)" strokeWidth="7" />
+            <circle cx="36" cy="36" r="28" fill="none" stroke="#00C805" strokeWidth="7" strokeLinecap="round" strokeDasharray="176" strokeDashoffset="56" />
+          </svg>
+          <span className="rh-mono absolute inset-0 flex items-center justify-center text-sm font-semibold">68%</span>
+        </div>
+        <div>
+          <p className="text-[10px] uppercase tracking-wider text-[#5c625a] dark:text-neutral-400">Win rate · sample</p>
+          <p className="text-sm font-semibold">84 of 124 trades</p>
+          <p className="rh-mono mt-1 text-[11px] font-semibold text-[#008f04] dark:text-[#CCFF00]">Profit factor 1.82</p>
+        </div>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        {[
+          ['Avg win', '+₹2,140'],
+          ['Avg loss', '−₹980'],
+          ['Best day', '+₹8,420'],
+          ['Worst day', '−₹3,160'],
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-xl border border-[#dde1d7] bg-[#f4f6f1] px-2.5 py-2 dark:border-white/10 dark:bg-white/[0.04]">
+            <p className="text-[10px] text-[#5c625a] dark:text-neutral-400">{label}</p>
+            <p className="rh-mono text-xs font-semibold">{value}</p>
+          </div>
+        ))}
+      </div>
+      <p className="mb-1.5 mt-3 text-[10px] uppercase tracking-wider text-[#5c625a] dark:text-neutral-400">Session log</p>
+      <div className="flex-1 space-y-1.5">
+        {JOURNAL_ROWS.map((row) => (
+          <div key={row.when + row.name} className="flex items-center justify-between border-b border-[#dde1d7] pb-1.5 last:border-none dark:border-white/5">
+            <div>
+              <p className="text-xs font-semibold">{row.name}</p>
+              <p className="text-[10px] text-[#5c625a] dark:text-neutral-400">{row.when} · {row.note}</p>
+            </div>
+            <span className={`rh-mono text-[11px] font-semibold ${row.up ? 'text-[#009E04] dark:text-[#00C805]' : 'text-[#e04400] dark:text-[#FF5000]'}`}>{row.pnl}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const screens = [
+  { id: 'portfolio', content: <PortfolioScreen /> },
+  { id: 'positions', content: <PositionsScreen /> },
+  { id: 'journal', content: <JournalScreen /> },
+];
 
 function StickyStory() {
   const containerRef = useRef(null);
@@ -296,70 +379,95 @@ function StickyStory() {
   const chapter = CHAPTERS[active];
 
   return (
-    <div ref={containerRef} className="relative h-[280vh] border-y border-neutral-200/80 bg-white">
-      <div className="sticky top-[4.25rem] flex h-[calc(100vh-4.25rem)] items-center">
-        <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-6 lg:grid-cols-[1.1fr_0.9fr]">
+    <section ref={containerRef} className="relative border-y border-theme-border bg-theme-bg text-theme-ink lg:h-[250vh]">
+      <div className="py-20 lg:sticky lg:top-[4.5rem] lg:flex lg:h-[calc(100vh-4.5rem)] lg:items-center lg:py-0">
+        <div className="mx-auto grid w-full max-w-7xl items-center gap-12 px-6 lg:grid-cols-[1.15fr_0.85fr]">
           <div>
+            <div className="mb-8 flex flex-wrap gap-2">
+              {CHAPTERS.map((item, i) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActive(i)}
+                  className={`rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] transition-all ${
+                    i === active
+                      ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
+                      : 'border border-theme-border bg-theme-soft text-theme-muted hover:text-theme-ink'
+                  }`}
+                >
+                  0{i + 1} · {item.kicker}
+                </button>
+              ))}
+            </div>
+
             <AnimatePresence mode="wait">
               <motion.div
                 key={chapter.id}
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -16 }}
-                transition={{ duration: 0.55, ease: EASE }}
+                transition={{ duration: 0.45, ease: EASE }}
               >
-                <p className="text-[13px] font-medium uppercase tracking-[0.16em] text-emerald-600">{chapter.kicker}</p>
-                <h2 className="mt-4 max-w-xl text-4xl font-medium leading-[1] tracking-[-0.03em] md:text-5xl">{chapter.title}</h2>
-                <p className="mt-5 max-w-md text-[17px] font-normal leading-7 text-neutral-500">{chapter.body}</p>
+                <p className="rh-kicker">{chapter.kicker}</p>
+                <h2 className="rh-serif mt-4 max-w-xl text-4xl font-normal leading-[1.02] text-theme-ink md:text-5xl lg:text-[3.5rem]">
+                  {chapter.title}
+                </h2>
+                <p className="mt-5 max-w-lg text-[17px] leading-7 text-theme-muted">
+                  {chapter.body}
+                </p>
               </motion.div>
             </AnimatePresence>
-            <div className="mt-8 flex gap-2">
-              {CHAPTERS.map((item, i) => (
-                <span key={item.id} className={`h-1.5 rounded-full transition-all ${i === active ? 'w-8 bg-neutral-900' : 'w-3 bg-neutral-200'}`} />
-              ))}
+
+            <div className="mt-9 flex flex-wrap items-center gap-4">
+              <Link href="/signup" className="rh-pill-dark">
+                Open free practice book
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
+              <Link href="/charts" className="rh-pill-outline-light">
+                Launch chart terminal
+              </Link>
             </div>
           </div>
 
-          <div className="relative mx-auto h-[660px] w-[340px] [perspective:1600px]">
+          <div className="relative mx-auto h-[630px] w-[310px] [perspective:1600px]">
             <motion.div
-              animate={{ rotateY: active === 0 ? -14 : active === 1 ? -6 : 10, rotateX: 6 }}
-              transition={{ type: 'spring', stiffness: 48, damping: 18 }}
+              animate={{ rotateY: active === 0 ? -12 : active === 1 ? -4 : 10, rotateX: 5 }}
+              transition={{ type: 'spring', stiffness: 52, damping: 18 }}
               className="relative h-full w-full"
               style={{ transformStyle: 'preserve-3d' }}
             >
-              <div className="absolute left-5 top-5 h-[620px] w-[290px] rounded-[2.9rem] bg-neutral-300/80" style={{ transform: 'translateZ(-28px)' }} />
-              <div className="relative h-[620px] w-[290px] overflow-hidden rounded-[2.6rem] border-[10px] border-neutral-900 bg-white shadow-[0_1px_0_rgba(255,255,255,0.25)_inset,0_30px_70px_-28px_rgba(0,0,0,0.45)]">
-                <div className="absolute left-1/2 top-2.5 z-10 h-[18px] w-[92px] -translate-x-1/2 rounded-full bg-neutral-950" />
-                <div className="absolute -left-[12px] top-28 h-8 w-[3px] rounded-l bg-neutral-700" />
-                <div className="absolute -right-[12px] top-36 h-14 w-[3px] rounded-r bg-neutral-700" />
+              <div
+                className="absolute left-5 top-5 h-[610px] w-[290px] rounded-[2.9rem] bg-black/15 dark:bg-white/10"
+                style={{ transform: 'translateZ(-28px)' }}
+              />
+              <div className="relative h-[610px] w-[290px] overflow-hidden rounded-[2.7rem] border-[9px] border-[#1c201c] bg-theme-bg shadow-[0_32px_80px_-24px_rgba(0,0,0,0.45)]">
+                <div className="absolute left-1/2 top-2.5 z-10 h-[18px] w-[92px] -translate-x-1/2 rounded-full bg-black" />
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={screens[active].id}
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -12 }}
-                    transition={{ duration: 0.55, ease: EASE }}
+                    transition={{ duration: 0.45, ease: EASE }}
                     className="h-full"
                   >
                     {screens[active].content}
                   </motion.div>
                 </AnimatePresence>
-                <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,0.35),transparent_26%,transparent_70%,rgba(255,255,255,0.06))]" />
-                <div className="absolute bottom-2 left-1/2 z-10 h-1 w-24 -translate-x-1/2 rounded-full bg-neutral-900/80" />
+                <div className="absolute bottom-2 left-1/2 z-10 h-1 w-24 -translate-x-1/2 rounded-full bg-neutral-400/50" />
               </div>
-              <div className="absolute -bottom-3 left-10 h-8 w-[220px] rounded-full bg-neutral-900/15 blur-2xl" style={{ transform: 'translateZ(-40px)' }} />
             </motion.div>
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }
 
 function FaqList() {
   const [open, setOpen] = useState(0);
   return (
-    <div className="divide-y divide-neutral-200 border-y border-neutral-200">
+    <div className="divide-y divide-theme-border border-y border-theme-border">
       {FAQS.map((item, i) => {
         const isOpen = open === i;
         return (
@@ -367,13 +475,19 @@ function FaqList() {
             key={item.q}
             type="button"
             onClick={() => setOpen(isOpen ? -1 : i)}
-            className="block w-full py-5 text-left transition-colors hover:text-neutral-600"
+            className="block w-full py-6 text-left transition-colors"
           >
-            <span className="flex items-center justify-between gap-6 text-lg font-medium">
+            <span className="flex items-center justify-between gap-6 text-lg font-medium text-theme-ink">
               {item.q}
-              <span className="text-neutral-400">{isOpen ? '−' : '+'}</span>
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-theme-border text-sm text-theme-muted">
+                {isOpen ? '−' : '+'}
+              </span>
             </span>
-            {isOpen && <span className="mt-3 block max-w-2xl text-base font-normal text-neutral-500">{item.a}</span>}
+            {isOpen && (
+              <span className="mt-3 block max-w-2xl text-[15px] leading-7 text-theme-muted">
+                {item.a}
+              </span>
+            )}
           </button>
         );
       })}
@@ -382,215 +496,444 @@ function FaqList() {
 }
 
 export default function PaperPeHome() {
+  const [range, setRange] = useState<'1D' | '1W' | '1M' | '3M'>('1D');
+  const activeSeries = HERO_SERIES[range];
+
   return (
-    <main className="bg-white text-neutral-900">
-      <div className="overflow-hidden border-b border-neutral-100 bg-neutral-50 py-2 text-xs text-neutral-500">
+    <main className="bg-theme-bg text-theme-ink">
+      {/* Live Market Ticker Tape */}
+      <div className="overflow-hidden border-b border-theme-border bg-theme-soft py-2.5 text-xs">
         <motion.div
           animate={{ x: ['0%', '-50%'] }}
-          transition={{ duration: 32, repeat: Infinity, ease: 'linear' }}
-          className="flex w-max whitespace-nowrap"
+          transition={{ duration: 36, repeat: Infinity, ease: 'linear' }}
+          className="flex w-max items-center gap-8 whitespace-nowrap"
         >
-          <span>{TAPE}{TAPE}</span>
-          <span>{TAPE}{TAPE}</span>
+          {[...TICKERS, ...TICKERS, ...TICKERS].map((t, idx) => (
+            <div key={`${t.sym}-${idx}`} className="flex items-center gap-2.5">
+              <span className="font-semibold tracking-wide text-theme-ink">{t.sym}</span>
+              <span className="rh-mono text-theme-muted">{t.px}</span>
+              <span className={`rh-mono font-semibold ${t.up ? 'text-[#009E04] dark:text-[#00C805]' : 'text-[#e04400] dark:text-[#FF5000]'}`}>
+                {t.chg}
+              </span>
+              <span className="text-theme-border">·</span>
+            </div>
+          ))}
         </motion.div>
       </div>
 
-      <section className="relative overflow-hidden">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(0,192,118,0.07),transparent_50%)]" />
-        <div className="mx-auto max-w-6xl px-6 py-24 md:py-32">
-          <div className="grid items-center gap-14 lg:grid-cols-2">
-            <motion.div initial={{ opacity: 0, y: 32 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE }}>
-              <p className="text-[13px] font-medium uppercase tracking-[0.16em] text-emerald-600">Paper trade. Real skills.</p>
-              <h1 className="mt-5 text-5xl font-medium leading-[0.96] tracking-[-0.035em] text-neutral-950 md:text-6xl lg:text-[4.6rem]">
-                Trade Gold, Nifty & Crude Oil risk free.
-              </h1>
-              <p className="mt-6 max-w-md text-[17px] font-normal leading-7 text-neutral-500">
-                Practice with ₹10 lakh virtual capital. MCX and F&O prices, a real P&L, and no money leaving your account.
-              </p>
-              <div className="mt-9 flex items-center gap-6">
-                <Link href="/signup" className="inline-flex items-center rounded-full bg-neutral-950 px-7 py-3.5 text-sm font-medium tracking-tight text-white shadow-[0_10px_24px_-12px_rgba(0,0,0,0.6)] transition duration-200 hover:-translate-y-0.5 hover:bg-neutral-800">Start paper trading</Link>
-                <Link href="/indicators" className="text-sm font-medium text-neutral-700 underline decoration-neutral-300 underline-offset-4 transition-colors hover:text-neutral-950 hover:decoration-neutral-900">Explore platform</Link>
+      {/* Hero Section */}
+      <section className="relative overflow-hidden bg-theme-bg text-theme-ink">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(204,255,0,0.16),transparent_52%),radial-gradient(ellipse_at_bottom_left,rgba(0,200,5,0.08),transparent_48%)]" />
+        <div className="pointer-events-none absolute inset-0 bg-dots-dark opacity-40" />
+
+        <div className="relative mx-auto max-w-7xl px-6 py-20 md:py-28 lg:py-32">
+          <div className="grid items-center gap-14 lg:grid-cols-[1.1fr_0.9fr]">
+            <motion.div
+              initial={{ opacity: 0, y: 28 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.85, ease: EASE }}
+            >
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#0d0f0d]/20 bg-[#CCFF00] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-black dark:border-[#CCFF00]/30 dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]">
+                <span className="h-1.5 w-1.5 rounded-full bg-black dark:bg-[#CCFF00]" />
+                Paper Trading · NSE F&amp;O + MCX
               </div>
-              <p className="mt-5 text-xs tracking-wide text-neutral-400">Free practice account · Calculators need no login · Indicator prices are listed below</p>
+
+              <h1 className="rh-serif mt-6 text-5xl font-normal leading-[0.95] text-theme-ink sm:text-6xl lg:text-[4.85rem]">
+                The modern way to master Indian markets.
+              </h1>
+
+              <p className="mt-6 max-w-lg text-[17px] leading-7 text-theme-muted">
+                Practice NIFTY, BANKNIFTY, Gold, Silver, and Crude Oil with ₹10,00,000 in virtual capital. Real contract mechanics, zero capital at risk.
+              </p>
+
+              <div className="mt-9 flex flex-wrap items-center gap-4">
+                <Link href="/signup" className="rh-pill-dark">
+                  Start paper trading
+                  <ArrowUpRight className="h-4 w-4" />
+                </Link>
+                <Link href="/indicators" className="rh-pill-outline-light">
+                  Explore TradingView indicators
+                </Link>
+              </div>
+
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-theme-muted">
+                <span className="flex items-center gap-1.5">
+                  <Check className="h-3.5 w-3.5 text-[#009E04] dark:text-[#CCFF00]" /> Free ₹10L virtual account
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Check className="h-3.5 w-3.5 text-[#009E04] dark:text-[#CCFF00]" /> No KYC or demat needed
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Check className="h-3.5 w-3.5 text-[#009E04] dark:text-[#CCFF00]" /> 8+ free F&amp;O calculators
+                </span>
+              </div>
             </motion.div>
 
-            <div className="[perspective:1400px]">
+            {/* Interactive Portfolio Simulation Card */}
             <motion.div
-              initial={{ opacity: 0, y: 56, rotateX: 16, rotateY: -18 }}
-              animate={{ opacity: 1, y: 0, rotateX: 7, rotateY: -12 }}
-              transition={{ duration: 1.15, delay: 0.15, ease: EASE }}
+              initial={{ opacity: 0, y: 36 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.95, delay: 0.12, ease: EASE }}
               className="relative"
-              style={{ transformStyle: 'preserve-3d' }}
             >
-              <div className="absolute -bottom-8 left-8 right-8 h-16 rounded-full bg-neutral-900/10 blur-2xl" />
-              <div className="relative rounded-[1.75rem] border border-neutral-200/90 bg-white p-8 shadow-[0_1px_1px_rgba(0,0,0,0.04),0_28px_70px_-32px_rgba(0,0,0,0.28)] md:p-9">
-              <div className="pointer-events-none absolute inset-0 rounded-[1.75rem] bg-[linear-gradient(145deg,rgba(255,255,255,0.7),transparent_42%)]" />
-              <div className="relative flex items-center justify-between">
-                <span className="text-xs font-medium uppercase tracking-[0.14em] text-neutral-400">Portfolio value</span>
-                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium tracking-wide text-emerald-700">Sample</span>
-              </div>
-              <p className="relative mt-4 text-5xl font-medium leading-none tracking-[-0.04em] text-neutral-950">₹<CountUp to={987450} /></p>
-              <p className="relative mt-3 text-lg font-medium tracking-tight text-[#00C076]">+₹<CountUp to={12680} /> <span className="text-sm font-normal text-emerald-700/80">↑ 1.30%</span></p>
-              <div className="relative mt-8 h-28">
-                <motion.svg viewBox="0 0 400 100" className="h-full w-full overflow-visible">
-                  <defs>
-                    <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#00C076" stopOpacity="0.35" />
-                      <stop offset="100%" stopColor="#00C076" stopOpacity="0" />
-                    </linearGradient>
-                  </defs>
-                  <motion.path
-                    d="M0 75 C60 72, 100 58, 160 54 C220 50, 260 32, 320 22 C360 16, 380 14, 400 10"
-                    fill="none" stroke="#00C076" strokeWidth="2.5" strokeLinecap="round"
-                    initial={{ pathLength: 0 }} animate={{ pathLength: 1 }}
-                    transition={{ duration: 2.2, delay: 0.5, ease: EASE }}
-                    style={{ filter: 'drop-shadow(0 0 6px rgba(0,192,118,0.35))' }}
-                  />
-                  <motion.path
-                    d="M0 75 C60 72, 100 58, 160 54 C220 50, 260 32, 320 22 C360 16, 380 14, 400 10 V100 H0 Z"
-                    fill="url(#glow)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.6 }}
-                  />
-                </motion.svg>
-              </div>
-              <div className="relative mt-6 grid grid-cols-2 gap-3 text-sm">
-                <div className="rounded-2xl bg-neutral-50 px-4 py-3">
-                  <p className="text-[11px] uppercase tracking-[0.12em] text-neutral-400">NIFTY</p>
-                  <p className="mt-1 font-medium tracking-tight text-emerald-600">+₹6,240</p>
+              <div className="relative rounded-[2rem] border border-theme-border bg-theme-card p-7 shadow-[0_28px_80px_-28px_rgba(0,0,0,0.22)] dark:shadow-[0_32px_90px_-24px_rgba(0,0,0,0.9)] md:p-8">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-theme-muted">
+                      Simulated Portfolio
+                    </p>
+                    <p className="rh-mono mt-2 text-4xl font-semibold tracking-tight text-theme-ink md:text-[2.75rem]">
+                      ₹<CountUp to={activeSeries.value} />
+                    </p>
+                    <p className="rh-mono mt-1.5 text-sm font-semibold text-[#009E04] dark:text-[#00C805]">
+                      +₹{activeSeries.pnl.toLocaleString('en-IN')} ({activeSeries.pct})
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-[#0d0f0d] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#CCFF00] dark:border dark:border-[#CCFF00]/30 dark:bg-[#CCFF00]/10">
+                    Virtual Book
+                  </span>
                 </div>
-                <div className="rounded-2xl bg-neutral-50 px-4 py-3">
-                  <p className="text-[11px] uppercase tracking-[0.12em] text-neutral-400">GOLDM</p>
-                  <p className="mt-1 font-medium tracking-tight text-emerald-600">+₹6,440</p>
+
+                <div className="mt-7 h-32">
+                  <svg viewBox="0 0 400 100" className="h-full w-full overflow-visible">
+                    <defs>
+                      <linearGradient id="heroCurveGlow" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#00C805" stopOpacity="0.32" />
+                        <stop offset="100%" stopColor="#00C805" stopOpacity="0" />
+                      </linearGradient>
+                    </defs>
+                    <motion.path
+                      key={`area-${range}`}
+                      d={activeSeries.area}
+                      fill="url(#heroCurveGlow)"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: 0.5 }}
+                    />
+                    <motion.path
+                      key={`line-${range}`}
+                      d={activeSeries.path}
+                      fill="none"
+                      stroke="#00C805"
+                      strokeWidth="2.8"
+                      strokeLinecap="round"
+                      initial={{ pathLength: 0.3, opacity: 0.6 }}
+                      animate={{ pathLength: 1, opacity: 1 }}
+                      transition={{ duration: 0.7, ease: EASE }}
+                    />
+                    <circle cx="400" cy={range === '1D' ? 10 : range === '1W' ? 8 : range === '1M' ? 6 : 4} r="4.5" fill="#CCFF00" stroke="#0d0f0d" strokeWidth="1.5" />
+                  </svg>
                 </div>
-              </div>
+
+                <div className="mt-4 flex items-center justify-between border-b border-theme-border pb-5">
+                  <div className="flex gap-1.5">
+                    {(['1D', '1W', '1M', '3M'] as const).map((tf) => (
+                      <button
+                        key={tf}
+                        type="button"
+                        onClick={() => setRange(tf)}
+                        className={`rh-mono rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                          range === tf
+                            ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
+                            : 'bg-theme-soft text-theme-muted hover:text-theme-ink'
+                        }`}
+                      >
+                        {tf}
+                      </button>
+                    ))}
+                  </div>
+                  <Link href="/charts" className="text-xs font-semibold text-[#008f04] hover:underline dark:text-[#CCFF00]">
+                    Open full chart →
+                  </Link>
+                </div>
+
+                <div className="mt-5 grid grid-cols-2 gap-3">
+                  <div className="rounded-2xl border border-theme-border bg-theme-soft px-4 py-3">
+                    <p className="text-[11px] uppercase tracking-[0.14em] text-theme-muted">NIFTY 24NOV</p>
+                    <p className="rh-mono mt-1 text-base font-semibold text-[#009E04] dark:text-[#00C805]">+₹12,900</p>
+                  </div>
+                  <div className="rounded-2xl border border-theme-border bg-theme-soft px-4 py-3">
+                    <p className="text-[11px] uppercase tracking-[0.14em] text-theme-muted">GOLDM DEC</p>
+                    <p className="rh-mono mt-1 text-base font-semibold text-[#009E04] dark:text-[#00C805]">+₹8,300</p>
+                  </div>
+                </div>
               </div>
             </motion.div>
-            </div>
           </div>
         </div>
       </section>
 
-      <section className="border-y border-neutral-200/80 bg-[#f7f7f8] py-16 md:py-20">
-        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-10 px-6 md:grid-cols-4">
+      {/* Metrics Strip */}
+      <section className="border-y border-theme-border bg-theme-soft py-14">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 px-6 md:grid-cols-4">
           {[
             { value: '₹10L', label: 'Virtual starting capital' },
             { value: 'NSE + MCX', label: 'Index F&O and commodities' },
             { value: '4', label: 'TradingView indicators' },
-            { value: '6', label: 'Free calculators' },
+            { value: '8+', label: 'Free option & risk tools' },
           ].map((stat) => (
             <div key={stat.label}>
-              <p className="text-3xl font-medium leading-none tracking-[-0.03em] text-neutral-950">{stat.value}</p>
-              <p className="mt-2 text-sm leading-5 text-neutral-500">{stat.label}</p>
+              <p className="rh-mono text-3xl font-semibold tracking-tight text-[#0d0f0d] dark:text-[#CCFF00] md:text-4xl">
+                {stat.value}
+              </p>
+              <p className="mt-2 text-sm text-theme-muted">{stat.label}</p>
             </div>
           ))}
         </div>
       </section>
 
+      {/* Sticky Editorial Device Showcase */}
       <StickyStory />
 
-      <section className="mx-auto max-w-6xl px-6 py-24 md:py-32">
-        <Reveal>
-          <p className="text-[13px] font-medium uppercase tracking-[0.16em] text-emerald-600">Markets</p>
-          <h2 className="mt-4 max-w-2xl text-4xl font-medium leading-[1] tracking-[-0.03em] md:text-5xl">The contracts Indian traders actually lose money on.</h2>
-          <p className="mt-4 max-w-xl text-[17px] leading-7 text-neutral-500">Practice them here first. Same names, same lot language, virtual capital.</p>
-        </Reveal>
-        <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {INSTRUMENTS.map((item, i) => (
-            <Reveal key={item.name} delay={i * 0.05}>
-              <div className="h-full rounded-3xl border border-neutral-200/90 bg-white p-6 transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-24px_rgba(0,0,0,0.25)]">
-                <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-neutral-400">{item.market}</p>
-                <h3 className="mt-3 text-3xl font-medium leading-none tracking-[-0.03em]">{item.name}</h3>
-                <p className="mt-3 text-sm leading-6 text-neutral-500">{item.note}</p>
-              </div>
-            </Reveal>
-          ))}
-          <Reveal delay={0.2}>
-            <Link href="/signup" className="flex h-full flex-col justify-between rounded-3xl border border-neutral-200 bg-[#f7f7f8] p-6 transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-24px_rgba(0,0,0,0.25)]">
-              <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-emerald-600">Practice book</p>
-              <div>
-                <h3 className="text-3xl font-medium leading-none tracking-[-0.03em]">Open the account.</h3>
-                <p className="mt-3 text-sm text-neutral-500">₹10 lakh to lose on paper, and a journal that remembers it.</p>
-              </div>
-            </Link>
-          </Reveal>
-        </div>
-      </section>
-
-      <section className="bg-[#f7f7f8] py-24 md:py-32">
-        <div className="mx-auto max-w-6xl px-6">
+      {/* Markets Grid */}
+      <section className="bg-theme-soft py-24 md:py-28">
+        <div className="mx-auto max-w-7xl px-6">
           <Reveal>
-            <p className="text-[13px] font-medium uppercase tracking-[0.16em] text-emerald-600">TradingView</p>
-            <h2 className="mt-4 max-w-2xl text-4xl font-medium leading-[1] tracking-[-0.03em] md:text-5xl">Indicators for the session you already trade.</h2>
-            <p className="mt-4 max-w-xl text-[17px] leading-7 text-neutral-500">One-time purchase. Built for NIFTY, BANKNIFTY, stocks, and MCX. The complete bundle is ₹3,999 instead of ₹5,496.</p>
+            <p className="rh-kicker">What We Offer</p>
+            <h2 className="rh-serif mt-4 max-w-2xl text-4xl font-normal leading-[1.03] text-theme-ink md:text-5xl">
+              The contracts Indian traders actually trade.
+            </h2>
+            <p className="mt-4 max-w-xl text-[17px] leading-7 text-theme-muted">
+              Practice exact lot sizes, margin rules, and intraday volatility before risking real capital.
+            </p>
           </Reveal>
-          <div className="mt-12 grid gap-4 md:grid-cols-2">
-            {INDICATORS.map((item) => (
-              <Link key={item.name} href="/indicators" className="rounded-3xl border border-neutral-200/90 bg-white p-6 shadow-[0_1px_1px_rgba(0,0,0,0.03)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-24px_rgba(0,0,0,0.22)]">
-                <div className="flex items-start justify-between gap-4">
+
+          <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {INSTRUMENTS.map((item, i) => (
+              <Reveal key={item.name} delay={i * 0.04}>
+                <div className="rh-card-light flex h-full flex-col justify-between p-7">
                   <div>
-                    <p className="text-xs uppercase tracking-wider text-emerald-600">{item.badge}</p>
-                    <h3 className="mt-2 text-2xl font-medium">{item.name}</h3>
+                    <div className="flex items-center justify-between">
+                      <span className="rh-kicker">{item.market}</span>
+                      <span className="rh-mono rounded-full bg-theme-soft px-2.5 py-1 text-[11px] font-medium text-theme-muted">
+                        {item.lot}
+                      </span>
+                    </div>
+                    <h3 className="rh-serif mt-4 text-3xl font-normal text-theme-ink">
+                      {item.name}
+                    </h3>
+                    <p className="mt-3 text-sm leading-6 text-theme-muted">{item.note}</p>
                   </div>
-                  <p className="text-2xl font-medium">{item.price}</p>
+                  <Link
+                    href="/options"
+                    className="mt-6 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.14em] text-theme-ink hover:text-[#008f04] dark:hover:text-[#CCFF00]"
+                  >
+                    Inspect contract <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
                 </div>
-                <p className="mt-4 text-sm leading-6 text-neutral-500">{item.detail}</p>
-              </Link>
+              </Reveal>
             ))}
-          </div>
-          <Link href="/indicators" className="mt-8 inline-block text-sm font-medium text-neutral-700 underline decoration-neutral-300 underline-offset-4 transition-colors hover:text-neutral-950 hover:decoration-neutral-900">See indicator details</Link>
-        </div>
-      </section>
 
-      <section className="mx-auto max-w-6xl px-6 py-24 md:py-32">
-        <Reveal>
-          <p className="text-[13px] font-medium uppercase tracking-[0.16em] text-emerald-600">Free tools</p>
-          <h2 className="mt-4 text-4xl font-medium leading-[1] tracking-[-0.03em] md:text-5xl">Open a calculator. No account.</h2>
-          <p className="mt-4 max-w-xl text-[17px] leading-7 text-neutral-500">Pricing, size, brokerage, margin, max pain, and PCR. Use them before the paper trade, or instead of one.</p>
-        </Reveal>
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {TOOLS.map((tool) => (
-            <Link key={tool.href} href={tool.href} className="rounded-3xl border border-neutral-200/90 p-6 transition duration-200 hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-[0_16px_40px_-24px_rgba(0,0,0,0.2)]">
-              <h3 className="text-xl font-medium tracking-[-0.02em]">{tool.name}</h3>
-              <p className="mt-3 text-sm leading-6 text-neutral-500">{tool.detail}</p>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="bg-[#f7f7f8] py-24 md:py-32">
-        <div className="mx-auto max-w-6xl px-6">
-          <Reveal>
-            <h2 className="text-4xl font-medium leading-[1] tracking-[-0.03em] md:text-5xl">Start in a few minutes.</h2>
-            <p className="mt-4 text-[17px] leading-7 text-neutral-500">No documents. No KYC. No broker account.</p>
-          </Reveal>
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
-            {STEPS.map((item, i) => (
-              <Reveal key={item.step} delay={i * 0.06}>
-                <div className="h-full rounded-3xl border border-neutral-200/90 bg-white p-7 shadow-[0_1px_1px_rgba(0,0,0,0.03)]">
-                  <p className="text-[13px] font-medium tracking-[0.14em] text-emerald-600">{item.step}</p>
-                  <h3 className="mt-4 text-2xl font-medium leading-none tracking-[-0.03em]">{item.title}</h3>
-                  <p className="mt-3 text-sm leading-6 text-neutral-500">{item.desc}</p>
+            <Reveal delay={0.2}>
+              <Link
+                href="/signup"
+                className="flex h-full flex-col justify-between rounded-3xl border border-[#0d0f0d] bg-[#0d0f0d] p-7 text-white transition-all duration-300 hover:-translate-y-0.5 dark:border-[#CCFF00]/40 dark:bg-[#141714]"
+              >
+                <span className="inline-flex w-fit rounded-full bg-[#CCFF00] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-black">
+                  Practice Book
+                </span>
+                <div className="mt-10">
+                  <h3 className="rh-serif text-3xl font-normal text-white">
+                    Open your free ₹10L book.
+                  </h3>
+                  <p className="mt-3 text-sm leading-6 text-neutral-300">
+                    Test strategies in real market hours and track every win and loss automatically.
+                  </p>
+                  <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#CCFF00]">
+                    Get started <ArrowUpRight className="h-4 w-4" />
+                  </span>
                 </div>
+              </Link>
+            </Reveal>
+          </div>
+        </div>
+      </section>
+
+      {/* TradingView Indicators Showcase */}
+      <section className="border-y border-theme-border bg-theme-bg py-24 md:py-32">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+            <Reveal>
+              <p className="rh-kicker">PaperPe Pro Suite</p>
+              <h2 className="rh-serif mt-4 max-w-2xl text-4xl font-normal leading-[1.02] text-theme-ink md:text-5xl lg:text-6xl">
+                TradingView indicators built for the Indian session.
+              </h2>
+              <p className="mt-4 max-w-xl text-[17px] leading-7 text-theme-muted">
+                One-time purchase. Works on free TradingView accounts across NIFTY, BANKNIFTY, stocks, and MCX.
+              </p>
+            </Reveal>
+
+            <Reveal>
+              <Link
+                href="/indicators"
+                className="flex items-center gap-6 rounded-3xl border border-[#0d0f0d] bg-[#0d0f0d] px-6 py-5 text-white transition-transform hover:-translate-y-0.5 dark:border-[#CCFF00]/40 dark:bg-[#141714]"
+              >
+                <div>
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#CCFF00]">
+                    Complete Bundle · Save ₹4,997
+                  </span>
+                  <p className="mt-1 text-lg font-semibold text-white">All 4 Indicators</p>
+                </div>
+                <div className="text-right">
+                  <p className="rh-mono text-xs text-neutral-400 line-through">₹8,996</p>
+                  <p className="rh-mono text-2xl font-semibold text-[#CCFF00]">₹3,999</p>
+                </div>
+              </Link>
+            </Reveal>
+          </div>
+
+          <div className="mt-12 grid gap-4 md:grid-cols-2">
+            {INDICATORS.map((item, idx) => (
+              <Reveal key={item.name} delay={idx * 0.05}>
+                <Link
+                  href="/indicators"
+                  className="rh-card-light flex h-full flex-col justify-between p-7"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <span className="inline-block rounded-full bg-[#0d0f0d] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#CCFF00] dark:bg-[#CCFF00]/15">
+                          {item.badge}
+                        </span>
+                        <h3 className="rh-serif mt-3 text-3xl font-normal text-theme-ink">
+                          {item.name}
+                        </h3>
+                      </div>
+                      <div className="text-right">
+                        <p className="rh-mono text-xs text-theme-muted line-through">{item.original}</p>
+                        <p className="rh-mono text-2xl font-semibold text-theme-ink">{item.price}</p>
+                      </div>
+                    </div>
+                    <p className="mt-4 text-sm leading-6 text-theme-muted">{item.detail}</p>
+                  </div>
+                  <div className="mt-6 flex items-center justify-between border-t border-theme-border pt-4 text-xs font-semibold text-[#008f04] dark:text-[#CCFF00]">
+                    <span>Lifetime TradingView access</span>
+                    <ArrowUpRight className="h-4 w-4" />
+                  </div>
+                </Link>
               </Reveal>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-3xl px-6 py-24 md:py-32">
-        <h2 className="text-4xl font-medium leading-[1] tracking-[-0.03em]">Questions</h2>
-        <div className="mt-8">
-          <FaqList />
+      {/* Free Tools Grid */}
+      <section className="bg-theme-soft py-24 md:py-28">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <Reveal>
+              <p className="rh-kicker">Free Forever · No Login</p>
+              <h2 className="rh-serif mt-4 text-4xl font-normal leading-[1.03] text-theme-ink md:text-5xl">
+                Precision calculators before every trade.
+              </h2>
+              <p className="mt-4 max-w-xl text-[17px] leading-7 text-theme-muted">
+                Calculate Black-Scholes Greeks, exact lot sizing, broker charges, margin, Max Pain, and PCR in seconds.
+              </p>
+            </Reveal>
+            <Link href="/tools" className="rh-pill-outline-light w-fit">
+              View all tools <ArrowUpRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {TOOLS.map((tool, i) => (
+              <Reveal key={tool.href} delay={i * 0.04}>
+                <Link href={tool.href} className="rh-card-light flex h-full flex-col justify-between p-7">
+                  <div>
+                    <span className="rounded-full bg-theme-soft px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#008f04] dark:text-[#CCFF00]">
+                      {tool.tag}
+                    </span>
+                    <h3 className="mt-4 text-xl font-semibold tracking-tight text-theme-ink">
+                      {tool.name}
+                    </h3>
+                    <p className="mt-2.5 text-sm leading-6 text-theme-muted">{tool.detail}</p>
+                  </div>
+                  <span className="mt-6 inline-flex items-center gap-1 text-xs font-semibold text-theme-ink">
+                    Open calculator <ArrowUpRight className="h-3.5 w-3.5" />
+                  </span>
+                </Link>
+              </Reveal>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className="bg-[#f7f7f8] px-6 py-24 text-center md:py-32">
-        <div className="mx-auto max-w-4xl">
-        <h2 className="text-4xl font-medium leading-[0.98] tracking-[-0.035em] md:text-6xl">Learn the market before it charges you for the lesson.</h2>
-        <p className="mx-auto mt-5 max-w-xl text-[17px] leading-7 text-neutral-500">Practice first. Fund a real account when the paper journal is the reason, not the hope.</p>
-        <div className="mt-9 flex items-center justify-center gap-6">
-          <Link href="/signup" className="inline-flex items-center rounded-full bg-neutral-950 px-8 py-3.5 text-sm font-medium tracking-tight text-white shadow-[0_10px_24px_-12px_rgba(0,0,0,0.6)] transition duration-200 hover:-translate-y-0.5 hover:bg-neutral-800">Start paper trading</Link>
-          <Link href="/learn" className="text-sm font-medium text-neutral-700 underline decoration-neutral-300 underline-offset-4 transition-colors hover:text-neutral-950 hover:decoration-neutral-900">Read the lessons</Link>
+      {/* Protection Guarantee & 3 Steps */}
+      <section className="border-y border-theme-border bg-theme-bg py-24 md:py-28">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+            <Reveal>
+              <div className="inline-flex items-center gap-2 rounded-full border border-theme-border bg-theme-soft px-3.5 py-1.5 text-xs font-semibold text-[#008f04] dark:text-[#CCFF00]">
+                <ShieldCheck className="h-4 w-4" /> Zero-Risk Simulation Promise
+              </div>
+              <h2 className="rh-serif mt-5 text-4xl font-normal leading-[1.03] text-theme-ink md:text-5xl">
+                Start in minutes. Protect your real savings.
+              </h2>
+              <p className="mt-4 max-w-md text-[17px] leading-7 text-theme-muted">
+                9 out of 10 individual F&amp;O traders lose money early. PaperPe gives you the runway to make beginner mistakes with virtual capital instead of real savings.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-4">
+                <Link href="/signup" className="rh-pill-dark">
+                  Create free account
+                </Link>
+                <Link href="/today" className="rh-pill-outline-light">
+                  Check today’s outlook
+                </Link>
+              </div>
+            </Reveal>
+
+            <div className="grid gap-4">
+              {STEPS.map((item, i) => (
+                <Reveal key={item.step} delay={i * 0.06}>
+                  <div className="flex gap-5 rounded-3xl border border-theme-border bg-theme-soft p-6">
+                    <span className="rh-mono flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0d0f0d] text-sm font-semibold text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black">
+                      {item.step}
+                    </span>
+                    <div>
+                      <h3 className="text-lg font-semibold text-theme-ink">{item.title}</h3>
+                      <p className="mt-1.5 text-sm leading-6 text-theme-muted">{item.desc}</p>
+                    </div>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </div>
         </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="bg-theme-soft py-24 md:py-28">
+        <div className="mx-auto max-w-4xl px-6">
+          <p className="rh-kicker">Clarity</p>
+          <h2 className="rh-serif mt-3 text-4xl font-normal leading-[1.02] text-theme-ink md:text-5xl">
+            Frequently asked questions
+          </h2>
+          <div className="mt-10">
+            <FaqList />
+          </div>
+        </div>
+      </section>
+
+      {/* Brand Manifesto CTA */}
+      <section className="relative overflow-hidden bg-theme-bg px-6 py-28 text-center md:py-36">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(204,255,0,0.16),transparent_60%)]" />
+        <div className="relative mx-auto max-w-4xl">
+          <p className="rh-kicker">PaperPe · India</p>
+          <h2 className="rh-serif mt-5 text-4xl font-normal leading-[0.98] text-theme-ink sm:text-5xl md:text-7xl">
+            Learn the market before it charges you for the lesson.
+          </h2>
+          <p className="mx-auto mt-6 max-w-xl text-[17px] leading-7 text-theme-muted">
+            Build discipline on paper first. Move to a funded broker account only when your journal proves you’re ready.
+          </p>
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+            <Link href="/signup" className="rh-pill-dark px-8 py-4 text-base">
+              Start paper trading free
+              <ArrowUpRight className="h-4 w-4" />
+            </Link>
+            <Link href="/learn" className="rh-pill-outline-light px-8 py-4 text-base">
+              Explore learning center
+            </Link>
+          </div>
         </div>
       </section>
     </main>

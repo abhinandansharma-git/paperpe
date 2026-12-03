@@ -66,9 +66,9 @@ export default function AuthCallbackPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-neutral-50 flex flex-col items-center justify-center px-6 text-center">
-        <p className="text-red-400 mb-4 max-w-md text-sm">{error}</p>
-        <Link href="/login" className="text-[#00C076] font-medium">
+      <div className="flex min-h-[calc(100vh-4.5rem)] flex-col items-center justify-center bg-theme-bg px-6 text-center text-theme-ink">
+        <p className="mb-4 max-w-md text-sm text-[#FF5000]">{error}</p>
+        <Link href="/login" className="rh-pill-dark text-xs">
           Back to login
         </Link>
       </div>
@@ -76,8 +76,8 @@ export default function AuthCallbackPage() {
   }
 
   return (
-    <div className="min-h-screen bg-neutral-50 flex flex-col items-center justify-center gap-3 text-neutral-500">
-      <Loader2 className="w-8 h-8 animate-spin text-[#00C076]" />
+    <div className="flex min-h-[calc(100vh-4.5rem)] flex-col items-center justify-center gap-3 bg-theme-bg text-theme-muted">
+      <Loader2 className="h-8 w-8 animate-spin text-[#009E04] dark:text-[#CCFF00]" />
       <p className="text-sm">Signing you in…</p>
     </div>
   );

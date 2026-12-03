@@ -1,31 +1,35 @@
 export const metadata = {
   title: 'Privacy Policy | PaperPe',
   description: 'Privacy Policy for PaperPe - Indian Stock Market Tools',
-}
+};
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-white text-neutral-800">
-      <div className="max-w-4xl mx-auto px-4 md:px-6 py-10 md:py-16">
-        <h1 className="text-2xl md:text-3xl font-bold text-neutral-900 mb-2">Privacy Policy</h1>
-        <p className="text-neutral-500 mb-10">Last updated: March 2025</p>
+    <div className="min-h-screen bg-theme-bg text-theme-ink transition-colors">
+      <section className="border-b border-theme-border bg-theme-soft px-6 py-14 text-theme-ink">
+        <div className="mx-auto max-w-4xl">
+          <p className="rh-kicker">Legal</p>
+          <h1 className="rh-serif mt-3 text-4xl font-normal text-theme-ink">Privacy Policy</h1>
+          <p className="mt-2 text-sm text-theme-muted">Last updated: March 2025</p>
+        </div>
+      </section>
 
-        <div className="space-y-8 text-neutral-600 leading-relaxed">
-
+      <div className="mx-auto max-w-4xl px-6 py-12">
+        <div className="space-y-8 text-[15px] leading-7 text-theme-muted">
           <section>
-            <h2 className="text-xl font-semibold text-neutral-900 mb-3">1. Information We Collect</h2>
+            <h2 className="rh-serif mb-3 text-2xl font-normal text-theme-ink">1. Information We Collect</h2>
             <p>When you use PaperPe, we collect the following information:</p>
-            <ul className="list-disc list-inside mt-2 space-y-1 ml-4">
-              <li><strong>Account Information:</strong> Name, email address (via Google OAuth)</li>
-              <li><strong>Payment Information:</strong> Order ID, payment status (processed by Razorpay — we do not store card details)</li>
-              <li><strong>Usage Data:</strong> Pages visited, features used, time spent on platform</li>
-              <li><strong>Device Information:</strong> Browser type, IP address, operating system</li>
+            <ul className="ml-5 mt-2 list-disc space-y-1">
+              <li><strong className="text-theme-ink">Account Information:</strong> Name, email address (via Google OAuth or email signup)</li>
+              <li><strong className="text-theme-ink">Payment Information:</strong> Order ID, payment status (processed by Razorpay — we do not store card details)</li>
+              <li><strong className="text-theme-ink">Usage Data:</strong> Pages visited, features used, time spent on platform</li>
+              <li><strong className="text-theme-ink">Device Information:</strong> Browser type, IP address, operating system</li>
             </ul>
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-neutral-900 mb-3">2. How We Use Your Information</h2>
-            <ul className="list-disc list-inside space-y-1 ml-4">
+            <h2 className="rh-serif mb-3 text-2xl font-normal text-theme-ink">2. How We Use Your Information</h2>
+            <ul className="ml-5 list-disc space-y-1">
               <li>To provide and maintain our services</li>
               <li>To process payments and deliver purchased products</li>
               <li>To send transactional emails (purchase confirmations, welcome emails)</li>
@@ -35,57 +39,48 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-neutral-900 mb-3">3. Data Storage and Security</h2>
-            <p>Your data is stored securely on Supabase (hosted in the EU). We implement industry-standard security measures including encryption in transit (HTTPS) and at rest. We do not store payment card information — all payment processing is handled by Razorpay, a PCI-DSS compliant payment gateway.</p>
+            <h2 className="rh-serif mb-3 text-2xl font-normal text-theme-ink">3. Data Storage and Security</h2>
+            <p>Your data is stored securely on Supabase with encryption in transit (HTTPS) and at rest. We do not store payment card information — all payment processing is handled by Razorpay, a PCI-DSS compliant payment gateway.</p>
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-neutral-900 mb-3">4. Third-Party Services</h2>
-            <p>We use the following third-party services:</p>
-            <ul className="list-disc list-inside mt-2 space-y-1 ml-4">
-              <li><strong>Google OAuth</strong> — for authentication</li>
-              <li><strong>Razorpay</strong> — for payment processing</li>
-              <li><strong>Resend</strong> — for transactional emails</li>
-              <li><strong>Vercel</strong> — for hosting</li>
-              <li><strong>Supabase</strong> — for database</li>
+            <h2 className="rh-serif mb-3 text-2xl font-normal text-theme-ink">4. Third-Party Services</h2>
+            <ul className="ml-5 mt-2 list-disc space-y-1">
+              <li><strong className="text-theme-ink">Google OAuth</strong> — for authentication</li>
+              <li><strong className="text-theme-ink">Razorpay</strong> — for payment processing</li>
+              <li><strong className="text-theme-ink">Resend</strong> — for transactional emails</li>
+              <li><strong className="text-theme-ink">Vercel</strong> — for hosting</li>
+              <li><strong className="text-theme-ink">Supabase</strong> — for database</li>
             </ul>
-            <p className="mt-2">Each third-party service has its own privacy policy governing their use of your data.</p>
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-neutral-900 mb-3">5. Cookies</h2>
-            <p>We use essential cookies for authentication sessions. We do not use advertising or tracking cookies. You can control cookie settings through your browser.</p>
+            <h2 className="rh-serif mb-3 text-2xl font-normal text-theme-ink">5. Cookies</h2>
+            <p>We use essential cookies for authentication sessions. We do not use advertising or tracking cookies.</p>
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-neutral-900 mb-3">6. Your Rights</h2>
-            <p>You have the right to:</p>
-            <ul className="list-disc list-inside mt-2 space-y-1 ml-4">
+            <h2 className="rh-serif mb-3 text-2xl font-normal text-theme-ink">6. Your Rights</h2>
+            <ul className="ml-5 mt-2 list-disc space-y-1">
               <li>Access the personal data we hold about you</li>
               <li>Request correction of inaccurate data</li>
               <li>Request deletion of your account and associated data</li>
               <li>Unsubscribe from marketing emails at any time</li>
             </ul>
-            <p className="mt-2">To exercise these rights, email us at <a href="mailto:hello@paperpe.in" className="text-[#00C076] hover:underline">hello@paperpe.in</a></p>
+            <p className="mt-2">
+              To exercise these rights, email{' '}
+              <a href="mailto:hello@paperpe.in" className="font-semibold text-[#009E04] hover:underline dark:text-[#CCFF00]">
+                hello@paperpe.in
+              </a>
+            </p>
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-neutral-900 mb-3">7. Data Retention</h2>
-            <p>We retain your account data for as long as your account is active. Purchase records are retained for 7 years as required by Indian tax law. You may request account deletion at any time.</p>
+            <h2 className="rh-serif mb-3 text-2xl font-normal text-theme-ink">7. Data Retention &amp; Eligibility</h2>
+            <p>We retain your account data while your account is active and purchase records for 7 years as required by Indian tax law. PaperPe is not intended for users under 18 years of age.</p>
           </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-neutral-900 mb-3">8. Children's Privacy</h2>
-            <p>PaperPe is not intended for users under 18 years of age. We do not knowingly collect personal information from minors.</p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-neutral-900 mb-3">9. Contact</h2>
-            <p>For privacy-related queries: <a href="mailto:hello@paperpe.in" className="text-[#00C076] hover:underline">hello@paperpe.in</a></p>
-          </section>
-
         </div>
       </div>
     </div>
-  )
+  );
 }

@@ -2,172 +2,124 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Lock, Eye, TrendingUp, TrendingDown, Users, Building2, AlertTriangle, Crown, Sparkles } from 'lucide-react';
+import { Lock, Crown, Building2, Users, ArrowUpRight } from 'lucide-react';
 
-const isPro = false; // Toggle this for demo
+const isPro = false;
 
 const bulkDeals = [
-  { date: '02 Mar', symbol: 'TATAELXSI', client: 'Morgan Stanley Asia', type: 'BUY', qty: '2,45,000', price: 6842, value: '167.6 Cr' },
-  { date: '02 Mar', symbol: 'ZOMATO', client: 'Goldman Sachs India', type: 'BUY', qty: '1,20,00,000', price: 182, value: '218.4 Cr' },
-  { date: '02 Mar', symbol: 'PAYTM', client: 'Softbank Vision Fund', type: 'SELL', qty: '85,00,000', price: 412, value: '350.2 Cr' },
-  { date: '01 Mar', symbol: 'ADANIENT', client: 'Elara Capital', type: 'BUY', qty: '15,00,000', price: 2456, value: '368.4 Cr' },
-  { date: '01 Mar', symbol: 'RELIANCE', client: 'Vanguard Group', type: 'BUY', qty: '8,50,000', price: 2890, value: '245.6 Cr' },
+  { date: '02 Mar', symbol: 'TATAELXSI', client: 'Morgan Stanley Asia', type: 'BUY', qty: '2,45,000', price: 6842 },
+  { date: '02 Mar', symbol: 'ZOMATO', client: 'Goldman Sachs India', type: 'BUY', qty: '1,20,00,000', price: 182 },
+  { date: '02 Mar', symbol: 'PAYTM', client: 'Softbank Vision Fund', type: 'SELL', qty: '85,00,000', price: 412 },
+  { date: '01 Mar', symbol: 'ADANIENT', client: 'Elara Capital', type: 'BUY', qty: '15,00,000', price: 2456 },
+  { date: '01 Mar', symbol: 'RELIANCE', client: 'Vanguard Group', type: 'BUY', qty: '8,50,000', price: 2890 },
 ];
 
 const insiderTrades = [
-  { date: '02 Mar', symbol: 'INFY', person: 'Salil Parekh (CEO)', relation: 'KMP', type: 'BUY', qty: '50,000', price: 1456, mode: 'Market' },
-  { date: '02 Mar', symbol: 'HDFCBANK', person: 'Sashidhar Jagdishan', relation: 'MD', type: 'BUY', qty: '25,000', price: 1623, mode: 'ESOP' },
-  { date: '01 Mar', symbol: 'TCS', person: 'K Krithivasan (CEO)', relation: 'KMP', type: 'SELL', qty: '10,000', price: 3845, mode: 'Market' },
-  { date: '01 Mar', symbol: 'BAJFINANCE', person: 'Promoter Group', relation: 'Promoter', type: 'BUY', qty: '1,00,000', price: 6890, mode: 'Block' },
-  { date: '28 Feb', symbol: 'ICICIBANK', person: 'Sandeep Bakhshi', relation: 'MD', type: 'BUY', qty: '75,000', price: 1087, mode: 'ESOP' },
-];
-
-const fiiDiiData = [
-  { date: '02 Mar', fii: { buy: 12450, sell: 8920, net: 3530 }, dii: { buy: 9800, sell: 11200, net: -1400 } },
-  { date: '01 Mar', fii: { buy: 15600, sell: 14200, net: 1400 }, dii: { buy: 8500, sell: 7800, net: 700 } },
-  { date: '28 Feb', fii: { buy: 18900, sell: 22400, net: -3500 }, dii: { buy: 14200, sell: 10800, net: 3400 } },
-];
-
-const sectorFlow = [
-  { sector: 'Banking', fiiNet: 2340, change: 12.5 },
-  { sector: 'IT', fiiNet: -1200, change: -5.2 },
-  { sector: 'Auto', fiiNet: 890, change: 8.1 },
-  { sector: 'Pharma', fiiNet: 450, change: 3.4 },
-  { sector: 'Metal', fiiNet: -780, change: -4.8 },
+  { date: '02 Mar', symbol: 'INFY', person: 'Salil Parekh (CEO)', relation: 'KMP', type: 'BUY', qty: '50,000', price: 1456 },
+  { date: '02 Mar', symbol: 'HDFCBANK', person: 'Sashidhar Jagdishan', relation: 'MD', type: 'BUY', qty: '25,000', price: 1623 },
+  { date: '01 Mar', symbol: 'TCS', person: 'K Krithivasan (CEO)', relation: 'KMP', type: 'SELL', qty: '10,000', price: 3845 },
 ];
 
 export default function InsiderPage() {
-  const [activeTab, setActiveTab] = useState('bulk');
+  const [activeTab, setActiveTab] = useState<'bulk' | 'insider' | 'fii-dii'>('bulk');
 
   return (
-    <div className="min-h-screen bg-white">
-      <div className="bg-gradient-to-b from-yellow-500/10 to-transparent py-12 px-6">
-        <div className="max-w-7xl mx-auto">
-          <div className="flex items-center gap-2 text-yellow-500 mb-4">
-            <Crown className="w-6 h-6" />
-            <span className="font-medium">Pro Feature</span>
+    <div className="min-h-screen bg-theme-soft text-theme-ink">
+      <section className="border-b border-theme-border bg-theme-bg px-6 py-14">
+        <div className="mx-auto max-w-7xl">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#CCFF00] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-black dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]">
+            <Crown className="h-3.5 w-3.5" /> PaperPe Pro Intelligence
           </div>
-          <h1 className="text-2xl md:text-4xl lg:text-5xl font-bold text-neutral-900 mb-4">Insider Trading Data</h1>
-          <p className="text-neutral-500 text-lg max-w-2xl">Track what the big players are doing. Bulk deals, block deals, FII/DII flows, and insider transactions - all in real-time.</p>
+          <h1 className="rh-serif mt-4 text-4xl font-normal md:text-5xl">Insider &amp; Institutional Flow</h1>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-theme-muted">
+            Track exchange-reported bulk deals, promoter transactions, and FII/DII net cash flows across NSE equities.
+          </p>
         </div>
-      </div>
+      </section>
 
-      <main className="max-w-7xl mx-auto px-6 py-8 relative">
+      <main className="relative mx-auto max-w-7xl px-6 py-12">
         {!isPro && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center" style={{top: '200px'}}>
-            <div className="bg-neutral-50/95 backdrop-blur-sm p-8 rounded-2xl border border-yellow-500/30 text-center max-w-md mx-4">
-              <div className="w-16 h-16 rounded-full bg-yellow-500/100/20 flex items-center justify-center mx-auto mb-4">
-                <Lock className="w-8 h-8 text-yellow-500" />
+          <div className="absolute inset-x-0 top-24 z-20 flex justify-center px-4">
+            <div className="rh-surface-panel w-full max-w-md border-[#0d0f0d]/30 p-8 text-center shadow-2xl dark:border-[#CCFF00]/45">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black">
+                <Lock className="h-6 w-6" />
               </div>
-              <h3 className="text-2xl font-bold text-neutral-900 mb-2">Unlock Insider Data</h3>
-              <p className="text-neutral-500 mb-6">Get access to bulk deals, insider trades, FII/DII flows and more with PaperPe Pro.</p>
-              <Link href="/#pricing" className="inline-block w-full py-4 bg-gradient-to-r from-yellow-500 to-[#00C076] text-black rounded-xl font-bold text-lg hover:opacity-90 transition-opacity">Upgrade for ₹499</Link>
-              <p className="text-sm text-neutral-500 mt-3">One-time payment. Lifetime access.</p>
+              <h2 className="rh-serif mt-5 text-3xl font-normal">Unlock Institutional Data</h2>
+              <p className="mt-2 text-sm leading-6 text-theme-muted">
+                Get real-time bulk deals, promoter disclosures, and FII/DII sector flows with PaperPe Pro tools.
+              </p>
+              <Link href="/indicators" className="rh-pill-dark mt-6 w-full">
+                Explore PaperPe Pro <ArrowUpRight className="h-4 w-4" />
+              </Link>
+              <p className="mt-3 text-xs text-theme-muted">One-time access · No recurring subscription</p>
             </div>
           </div>
         )}
 
-        <div className={`${!isPro ? 'blur-sm pointer-events-none select-none' : ''}`}>
-          <div className="flex gap-2 mb-8 overflow-x-auto">
-            {['bulk', 'insider', 'fii-dii', 'sector'].map(tab => (
-              <button key={tab} onClick={() => setActiveTab(tab)} className={`px-5 py-2.5 rounded-lg font-medium whitespace-nowrap transition-colors ${activeTab === tab ? 'bg-yellow-500/100 text-black' : 'bg-neutral-100 text-neutral-500 hover:text-neutral-900'}`}>
-                {tab === 'bulk' ? 'Bulk Deals' : tab === 'insider' ? 'Insider Trades' : tab === 'fii-dii' ? 'FII/DII' : 'Sector Flow'}
+        <div className={!isPro ? 'pointer-events-none select-none blur-sm' : ''}>
+          <div className="mb-6 flex gap-2">
+            {[
+              { id: 'bulk', label: 'Bulk Deals' },
+              { id: 'insider', label: 'Insider Trades' },
+              { id: 'fii-dii', label: 'FII / DII Flows' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id as any)}
+                className={`rounded-full px-5 py-2 text-xs font-semibold ${
+                  activeTab === tab.id
+                    ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
+                    : 'bg-theme-card text-theme-muted'
+                }`}
+              >
+                {tab.label}
               </button>
             ))}
           </div>
 
-          {activeTab === 'bulk' && (
-            <div className="bg-neutral-50 rounded-xl border border-neutral-200 overflow-hidden">
-              <div className="p-4 border-b border-neutral-200 flex items-center justify-between">
-                <h3 className="font-semibold text-neutral-900 flex items-center gap-2"><Building2 className="w-5 h-5 text-[#00C076]" />Bulk Deals (Last 7 Days)</h3>
-                <span className="text-sm text-neutral-500">Updated: 02 Mar 2026, 6:30 PM</span>
-              </div>
-              <table className="w-full">
-                <thead><tr className="border-b border-neutral-200 text-sm text-neutral-500"><th className="px-4 py-3 text-left">Date</th><th className="px-4 py-3 text-left">Symbol</th><th className="px-4 py-3 text-left">Client</th><th className="px-4 py-3 text-center">Type</th><th className="px-4 py-3 text-right">Qty</th><th className="px-4 py-3 text-right">Price</th><th className="px-4 py-3 text-right">Value</th></tr></thead>
-                <tbody>
-                  {bulkDeals.map((deal, i) => (
-                    <tr key={i} className="border-b border-neutral-200 hover:bg-neutral-50">
-                      <td className="px-4 py-3 text-neutral-500 text-sm">{deal.date}</td>
-                      <td className="px-4 py-3 text-neutral-900 font-medium">{deal.symbol}</td>
-                      <td className="px-4 py-3 text-neutral-600 text-sm">{deal.client}</td>
-                      <td className="px-4 py-3 text-center"><span className={`px-2 py-1 rounded text-xs font-medium ${deal.type === 'BUY' ? 'bg-[#00C076]/100/20 text-[#00C076]' : 'bg-red-500/100/20 text-red-400'}`}>{deal.type}</span></td>
-                      <td className="px-4 py-3 text-right text-neutral-600">{deal.qty}</td>
-                      <td className="px-4 py-3 text-right text-neutral-900">₹{deal.price}</td>
-                      <td className="px-4 py-3 text-right text-yellow-400 font-medium">{deal.value}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <div className="rh-surface-panel overflow-hidden">
+            <div className="flex items-center justify-between border-b border-theme-border px-6 py-4">
+              <span className="flex items-center gap-2 font-semibold">
+                {activeTab === 'bulk' ? <Building2 className="h-4 w-4 text-[#009E04]" /> : <Users className="h-4 w-4 text-[#009E04]" />}
+                Sample Institutional Feed
+              </span>
+              <span className="text-xs text-theme-muted">NSE Exchange Disclosures</span>
             </div>
-          )}
-
-          {activeTab === 'insider' && (
-            <div className="bg-neutral-50 rounded-xl border border-neutral-200 overflow-hidden">
-              <div className="p-4 border-b border-neutral-200 flex items-center justify-between">
-                <h3 className="font-semibold text-neutral-900 flex items-center gap-2"><Users className="w-5 h-5 text-purple-400" />Insider Transactions</h3>
-                <span className="text-sm text-neutral-500">Promoters, Directors, KMPs</span>
-              </div>
-              <table className="w-full">
-                <thead><tr className="border-b border-neutral-200 text-sm text-neutral-500"><th className="px-4 py-3 text-left">Date</th><th className="px-4 py-3 text-left">Symbol</th><th className="px-4 py-3 text-left">Person</th><th className="px-4 py-3 text-left">Relation</th><th className="px-4 py-3 text-center">Type</th><th className="px-4 py-3 text-right">Qty</th><th className="px-4 py-3 text-right">Price</th></tr></thead>
-                <tbody>
-                  {insiderTrades.map((trade, i) => (
-                    <tr key={i} className="border-b border-neutral-200 hover:bg-neutral-50">
-                      <td className="px-4 py-3 text-neutral-500 text-sm">{trade.date}</td>
-                      <td className="px-4 py-3 text-neutral-900 font-medium">{trade.symbol}</td>
-                      <td className="px-4 py-3 text-neutral-600 text-sm">{trade.person}</td>
-                      <td className="px-4 py-3"><span className="px-2 py-1 rounded text-xs bg-purple-500/100/20 text-purple-400">{trade.relation}</span></td>
-                      <td className="px-4 py-3 text-center"><span className={`px-2 py-1 rounded text-xs font-medium ${trade.type === 'BUY' ? 'bg-[#00C076]/100/20 text-[#00C076]' : 'bg-red-500/100/20 text-red-400'}`}>{trade.type}</span></td>
-                      <td className="px-4 py-3 text-right text-neutral-600">{trade.qty}</td>
-                      <td className="px-4 py-3 text-right text-neutral-900">₹{trade.price}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          {activeTab === 'fii-dii' && (
-            <div className="space-y-6">
-              <div className="grid md:grid-cols-2 gap-6">
-                <div className="bg-neutral-50 rounded-xl p-6 border border-neutral-200">
-                  <h3 className="font-semibold text-neutral-900 mb-4 flex items-center gap-2"><TrendingUp className="w-5 h-5 text-[#00C076]" />FII Activity</h3>
-                  <div className="text-2xl md:text-3xl font-bold text-[#00C076] mb-1">+₹3,530 Cr</div>
-                  <div className="text-sm text-neutral-500">Net buying today</div>
-                  <div className="mt-4 flex gap-4 text-sm"><div><span className="text-neutral-500">Buy:</span> <span className="text-[#00C076]">₹12,450 Cr</span></div><div><span className="text-neutral-500">Sell:</span> <span className="text-red-400">₹8,920 Cr</span></div></div>
-                </div>
-                <div className="bg-neutral-50 rounded-xl p-6 border border-neutral-200">
-                  <h3 className="font-semibold text-neutral-900 mb-4 flex items-center gap-2"><TrendingDown className="w-5 h-5 text-orange-400" />DII Activity</h3>
-                  <div className="text-2xl md:text-3xl font-bold text-red-400 mb-1">-₹1,400 Cr</div>
-                  <div className="text-sm text-neutral-500">Net selling today</div>
-                  <div className="mt-4 flex gap-4 text-sm"><div><span className="text-neutral-500">Buy:</span> <span className="text-[#00C076]">₹9,800 Cr</span></div><div><span className="text-neutral-500">Sell:</span> <span className="text-red-400">₹11,200 Cr</span></div></div>
-                </div>
-              </div>
-              <div className="bg-neutral-50 rounded-xl border border-neutral-200 overflow-hidden">
-                <div className="p-4 border-b border-neutral-200"><h3 className="font-semibold text-neutral-900">7-Day History</h3></div>
-                <table className="w-full"><thead><tr className="border-b border-neutral-200 text-sm text-neutral-500"><th className="px-4 py-3 text-left">Date</th><th className="px-4 py-3 text-right">FII Net</th><th className="px-4 py-3 text-right">DII Net</th><th className="px-4 py-3 text-right">Total</th></tr></thead>
-                  <tbody>{fiiDiiData.map((d, i) => (<tr key={i} className="border-b border-neutral-200"><td className="px-4 py-3 text-neutral-500">{d.date}</td><td className={`px-4 py-3 text-right font-medium ${d.fii.net >= 0 ? 'text-[#00C076]' : 'text-red-400'}`}>{d.fii.net >= 0 ? '+' : ''}₹{d.fii.net} Cr</td><td className={`px-4 py-3 text-right font-medium ${d.dii.net >= 0 ? 'text-[#00C076]' : 'text-red-400'}`}>{d.dii.net >= 0 ? '+' : ''}₹{d.dii.net} Cr</td><td className={`px-4 py-3 text-right font-medium ${(d.fii.net + d.dii.net) >= 0 ? 'text-[#00C076]' : 'text-red-400'}`}>{(d.fii.net + d.dii.net) >= 0 ? '+' : ''}₹{d.fii.net + d.dii.net} Cr</td></tr>))}</tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'sector' && (
-            <div className="bg-neutral-50 rounded-xl border border-neutral-200 overflow-hidden">
-              <div className="p-4 border-b border-neutral-200"><h3 className="font-semibold text-neutral-900">FII Sector-wise Flow (Today)</h3></div>
-              <div className="p-4 space-y-4">
-                {sectorFlow.map((s, i) => (
-                  <div key={i} className="flex items-center gap-4">
-                    <span className="w-20 text-neutral-900 font-medium">{s.sector}</span>
-                    <div className="flex-1 h-8 bg-neutral-50 rounded-lg overflow-hidden relative">
-                      <div className={`absolute top-0 h-full rounded-lg ${s.fiiNet >= 0 ? 'bg-[#00C076]/100/50 left-1/2' : 'bg-red-500/100/50 right-1/2'}`} style={{ width: `${Math.min(Math.abs(s.fiiNet) / 30, 50)}%` }}></div>
-                    </div>
-                    <span className={`w-24 text-right font-medium ${s.fiiNet >= 0 ? 'text-[#00C076]' : 'text-red-400'}`}>{s.fiiNet >= 0 ? '+' : ''}₹{s.fiiNet} Cr</span>
-                    <span className={`w-16 text-right text-sm ${s.change >= 0 ? 'text-[#00C076]' : 'text-red-400'}`}>{s.change >= 0 ? '+' : ''}{s.change}%</span>
-                  </div>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-theme-border bg-theme-soft text-left text-xs uppercase text-theme-muted">
+                  <th className="p-4">Date</th>
+                  <th className="p-4">Symbol</th>
+                  <th className="p-4">Entity</th>
+                  <th className="p-4 text-center">Side</th>
+                  <th className="p-4 text-right">Qty</th>
+                  <th className="p-4 text-right">Price</th>
+                </tr>
+              </thead>
+              <tbody className="rh-mono">
+                {(activeTab === 'insider' ? insiderTrades : bulkDeals).map((row: any, i) => (
+                  <tr key={i} className="border-b border-theme-border">
+                    <td className="p-4 text-theme-muted">{row.date}</td>
+                    <td className="p-4 font-semibold">{row.symbol}</td>
+                    <td className="font-sans p-4 text-theme-muted">{row.client || row.person}</td>
+                    <td className="p-4 text-center">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                          row.type === 'BUY'
+                            ? 'bg-[#00C805]/15 text-[#009E04] dark:text-[#00C805]'
+                            : 'bg-[#FF5000]/15 text-[#e04400] dark:text-[#FF5000]'
+                        }`}
+                      >
+                        {row.type}
+                      </span>
+                    </td>
+                    <td className="p-4 text-right">{row.qty}</td>
+                    <td className="p-4 text-right font-semibold">₹{row.price}</td>
+                  </tr>
                 ))}
-              </div>
-            </div>
-          )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </main>
     </div>

@@ -2,14 +2,19 @@
 
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { Calculator, TrendingUp, TrendingDown, Info, ChevronDown } from 'lucide-react';
+import { TrendingUp, TrendingDown, Info, ChevronDown, ArrowUpRight } from 'lucide-react';
 
 function normalCDF(x: number): number {
-  const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741, a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
+  const a1 = 0.254829592,
+    a2 = -0.284496736,
+    a3 = 1.421413741,
+    a4 = -1.453152027,
+    a5 = 1.061405429,
+    p = 0.3275911;
   const sign = x < 0 ? -1 : 1;
   x = Math.abs(x) / Math.sqrt(2);
   const t = 1.0 / (1.0 + p * x);
-  const y = 1.0 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+  const y = 1.0 - ((((a5 * t + a4) * t + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
   return 0.5 * (1.0 + sign * y);
 }
 
@@ -32,86 +37,108 @@ function blackScholes(S: number, K: number, T: number, r: number, sigma: number,
     theta = (-(S * normalPDF(d1) * sigma) / (2 * Math.sqrt(T)) + r * K * Math.exp(-r * T) * normalCDF(-d2)) / 365;
   }
   const gamma = normalPDF(d1) / (S * sigma * Math.sqrt(T));
-  const vega = S * normalPDF(d1) * Math.sqrt(T) / 100;
+  const vega = (S * normalPDF(d1) * Math.sqrt(T)) / 100;
   return { price, delta, gamma, theta, vega };
 }
 
 const PRESETS = [
-  { name: 'NIFTY', spot: 24000, strike: 24000, lot: 50 },
-  { name: 'BANKNIFTY', spot: 52000, strike: 52000, lot: 15 },
-  { name: 'FINNIFTY', spot: 23000, strike: 23000, lot: 40 },
-  { name: 'MIDCPNIFTY', spot: 12000, strike: 12000, lot: 75 },
+  { name: 'NIFTY', spot: 24350, strike: 24350, lot: 75 },
+  { name: 'BANKNIFTY', spot: 52180, strike: 52200, lot: 35 },
+  { name: 'FINNIFTY', spot: 23640, strike: 23650, lot: 65 },
+  { name: 'MIDCPNIFTY', spot: 12400, strike: 12400, lot: 75 },
 ];
 
 const GREEKS_INFO: Record<string, string> = {
-  Delta: 'Change in option price per ₹1 move in underlying. CE delta: 0 to 1. PE delta: -1 to 0.',
-  Gamma: 'Rate of change of Delta. High gamma = Delta changes quickly. Watch out near expiry.',
-  Theta: 'Daily time decay. Negative for buyers — options lose this much value per day.',
-  Vega: 'Change in option price per 1% change in IV. High vega = sensitive to volatility changes.',
+  Delta: 'Change in option price per ₹1 move in underlying. CE: 0 to 1, PE: -1 to 0.',
+  Gamma: 'Rate of change of Delta. Spikes sharply near expiry on ATM strikes.',
+  Theta: 'Daily time decay in rupees. Works against option buyers every session.',
+  Vega: 'Option price sensitivity to a 1% move in implied volatility (IV).',
 };
 
 function Tooltip({ text }: { text: string }) {
   const [show, setShow] = useState(false);
   return (
     <div className="relative inline-block">
-      <button onMouseEnter={() => setShow(true)} onMouseLeave={() => setShow(false)} className="text-neutral-500 hover:text-[#00C076] transition-colors ml-1">
-        <Info className="w-3.5 h-3.5" />
+      <button
+        type="button"
+        onMouseEnter={() => setShow(true)}
+        onMouseLeave={() => setShow(false)}
+        className="ml-1 text-theme-muted hover:text-[#008f04] dark:hover:text-[#CCFF00]"
+      >
+        <Info className="h-3.5 w-3.5" />
       </button>
       {show && (
-        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 bg-white text-neutral-900 text-xs p-3 rounded-lg shadow-xl shadow-black/30 z-10 leading-relaxed">
+        <div className="absolute bottom-full left-1/2 z-20 mb-2 w-56 -translate-x-1/2 rounded-xl border border-theme-border bg-theme-card p-3 text-xs leading-relaxed text-theme-ink shadow-xl">
           {text}
-          <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-900" />
         </div>
       )}
     </div>
   );
 }
 
-function InputField({ label, value, onChange, step = 1, tooltip }: { label: string; value: number; onChange: (v: number) => void; step?: number; tooltip?: string }) {
+function InputField({
+  label,
+  value,
+  onChange,
+  step = 1,
+  tooltip,
+}: {
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+  step?: number;
+  tooltip?: string;
+}) {
   return (
     <div>
-      <label className="flex items-center text-sm font-medium text-neutral-600 mb-1.5">
+      <label className="mb-1.5 flex items-center text-xs font-semibold uppercase tracking-wider text-theme-muted">
         {label} {tooltip && <Tooltip text={tooltip} />}
       </label>
       <input
         type="number"
         value={value}
         step={step}
-        onChange={e => onChange(Number(e.target.value))}
-        className="w-full px-4 py-2.5 border border-neutral-200 rounded-xl text-neutral-900 focus:outline-none focus:border-[#00C076] focus:border-[#00C076] focus:outline-none/10 transition-all text-sm"
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="rh-input rh-mono py-2.5"
       />
     </div>
   );
 }
 
 export default function CalculatorPage() {
-  const [spot, setSpot] = useState(24000);
-  const [strike, setStrike] = useState(24000);
+  const [spot, setSpot] = useState(24350);
+  const [strike, setStrike] = useState(24350);
   const [dte, setDte] = useState(7);
   const [iv, setIv] = useState(15);
   const [rfr, setRfr] = useState(6.5);
   const [type, setType] = useState<'CE' | 'PE'>('CE');
-  const [lotSize, setLotSize] = useState(50);
+  const [lotSize, setLotSize] = useState(75);
   const [premium, setPremium] = useState(150);
   const [qty, setQty] = useState(1);
   const [activePreset, setActivePreset] = useState('NIFTY');
   const [showGreeks, setShowGreeks] = useState(true);
 
-  const applyPreset = (p: typeof PRESETS[0]) => {
-    setSpot(p.spot); setStrike(p.strike); setLotSize(p.lot); setActivePreset(p.name);
+  const applyPreset = (p: (typeof PRESETS)[0]) => {
+    setSpot(p.spot);
+    setStrike(p.strike);
+    setLotSize(p.lot);
+    setActivePreset(p.name);
   };
 
-  const results = useMemo(() => blackScholes(spot, strike, dte / 365, rfr / 100, iv / 100, type), [spot, strike, dte, iv, rfr, type]);
+  const results = useMemo(
+    () => blackScholes(spot, strike, dte / 365, rfr / 100, iv / 100, type),
+    [spot, strike, dte, iv, rfr, type]
+  );
 
   const breakeven = type === 'CE' ? strike + premium : strike - premium;
   const maxLoss = premium * lotSize * qty;
   const intrinsic = type === 'CE' ? Math.max(0, spot - strike) : Math.max(0, strike - spot);
   const timeValue = Math.max(0, results.price - intrinsic);
-  const moneyness = spot === strike ? 'ATM' : (type === 'CE' ? (spot > strike ? 'ITM' : 'OTM') : (spot < strike ? 'ITM' : 'OTM'));
-  const moneynessColor = moneyness === 'ITM' ? 'text-[#00C076] bg-[#00C076]/10 border-green-200' : moneyness === 'OTM' ? 'text-red-600 bg-red-500/10 border-red-200' : 'text-[#00C076] bg-[#00C076]/10 border-[#00C076]/30';
+  const moneyness =
+    spot === strike ? 'ATM' : type === 'CE' ? (spot > strike ? 'ITM' : 'OTM') : spot < strike ? 'ITM' : 'OTM';
 
   const scenarios = useMemo(() => {
-    return [-5, -3, -2, -1, -0.5, 0, 0.5, 1, 2, 3, 5].map(pct => {
+    return [-5, -3, -2, -1, -0.5, 0, 0.5, 1, 2, 3, 5].map((pct) => {
       const newSpot = spot * (1 + pct / 100);
       const r = blackScholes(newSpot, strike, Math.max(dte - 1, 1) / 365, rfr / 100, iv / 100, type);
       const pnl = (r.price - premium) * lotSize * qty;
@@ -119,56 +146,75 @@ export default function CalculatorPage() {
     });
   }, [spot, strike, dte, iv, rfr, type, premium, lotSize, qty]);
 
-  const maxPnl = Math.max(...scenarios.map(s => Math.abs(s.pnl)));
+  const maxPnl = Math.max(...scenarios.map((s) => Math.abs(s.pnl)));
 
   return (
-    <div className="min-h-screen bg-neutral-50">
-      {/* Nav */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
-        {/* Page header */}
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-neutral-900 mb-1">Free Option Calculator</h1>
-          <p className="text-neutral-500 text-sm">Black-Scholes model · NIFTY, BANKNIFTY & MCX options · Greeks + P&L scenarios</p>
-        </div>
+    <div className="min-h-screen bg-theme-soft text-theme-ink">
+      <section className="border-b border-theme-border bg-theme-bg px-6 py-12">
+        <div className="mx-auto max-w-7xl">
+          <p className="rh-kicker">Black-Scholes Pricing</p>
+          <h1 className="rh-serif mt-2 text-3xl font-normal md:text-5xl">Option Greeks Calculator</h1>
+          <p className="mt-2 text-sm text-theme-muted">
+            Theoretical fair value, Delta, Gamma, Theta, Vega, and next-day spot P&amp;L scenarios.
+          </p>
 
-        {/* Preset buttons */}
-        <div className="flex flex-wrap gap-2 mb-6">
-          {PRESETS.map(p => (
-            <button key={p.name} onClick={() => applyPreset(p)}
-              className={`px-4 py-2 rounded-xl text-sm font-semibold border transition-all ${activePreset === p.name ? 'bg-[#00C076] text-white border-[#00C076] shadow-md shadow-black/20 shadow-blue-500/20' : 'bg-white text-neutral-500 border-[#e5e5e5] hover:border-[#00C076]/30'}`}>
-              {p.name}
-            </button>
-          ))}
+          <div className="mt-6 flex flex-wrap gap-2">
+            {PRESETS.map((p) => (
+              <button
+                key={p.name}
+                onClick={() => applyPreset(p)}
+                className={`rounded-full px-4 py-2 text-xs font-semibold transition-all ${
+                  activePreset === p.name
+                    ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
+                    : 'border border-theme-border bg-theme-soft text-theme-muted hover:text-theme-ink'
+                }`}
+              >
+                {p.name}
+              </button>
+            ))}
+          </div>
         </div>
+      </section>
 
-        <div className="grid xl:grid-cols-12 gap-5">
-          {/* LEFT: Inputs */}
+      <div className="mx-auto max-w-7xl px-6 py-10">
+        <div className="grid gap-6 xl:grid-cols-12">
           <div className="xl:col-span-3">
-            <div className="bg-white border border-neutral-200 rounded-2xl p-5 shadow-sm sticky top-24">
-              {/* CE/PE toggle */}
-              <div className="flex rounded-xl overflow-hidden border border-neutral-200 mb-5">
-                <button onClick={() => setType('CE')} className={`flex-1 py-3 text-sm font-bold transition-colors ${type === 'CE' ? 'bg-[#00C076]/100 text-white' : 'bg-white text-neutral-500 hover:bg-neutral-100'}`}>
+            <div className="rh-surface-panel sticky top-24 p-6">
+              <div className="mb-5 grid grid-cols-2 gap-1.5 rounded-full bg-theme-soft p-1">
+                <button
+                  onClick={() => setType('CE')}
+                  className={`rounded-full py-2 text-xs font-semibold transition-all ${
+                    type === 'CE' ? 'bg-[#00C805] text-black' : 'text-theme-muted'
+                  }`}
+                >
                   CALL (CE)
                 </button>
-                <button onClick={() => setType('PE')} className={`flex-1 py-3 text-sm font-bold transition-colors ${type === 'PE' ? 'bg-red-500/100 text-white' : 'bg-white text-neutral-500 hover:bg-neutral-100'}`}>
+                <button
+                  onClick={() => setType('PE')}
+                  className={`rounded-full py-2 text-xs font-semibold transition-all ${
+                    type === 'PE' ? 'bg-[#FF5000] text-white' : 'text-theme-muted'
+                  }`}
+                >
                   PUT (PE)
                 </button>
               </div>
 
               <div className="space-y-4">
-                <InputField label="Spot Price" value={spot} onChange={setSpot} tooltip="Current market price of NIFTY / BANKNIFTY / underlying" />
-                <InputField label="Strike Price" value={strike} onChange={setStrike} tooltip="The price at which option can be exercised" />
-                <InputField label="Days to Expiry" value={dte} onChange={setDte} tooltip="Number of calendar days remaining to expiry. NSE expiry is weekly (Thursday)." />
-                <InputField label="IV (%)" value={iv} onChange={setIv} step={0.5} tooltip="Implied Volatility. Check NSE India VIX or option chain for current IV." />
-                <InputField label="Risk-Free Rate (%)" value={rfr} onChange={setRfr} step={0.1} tooltip="RBI repo rate (~6.5%). Rarely needs to change." />
+                <InputField label="Spot Price" value={spot} onChange={setSpot} tooltip="Current underlying price" />
+                <InputField label="Strike Price" value={strike} onChange={setStrike} tooltip="Option strike price" />
+                <InputField label="Days to Expiry" value={dte} onChange={setDte} tooltip="Calendar days until expiry" />
+                <InputField label="IV (%)" value={iv} onChange={setIv} step={0.5} tooltip="Implied volatility" />
+                <InputField label="Risk-Free Rate (%)" value={rfr} onChange={setRfr} step={0.1} />
 
-                <div className="border-t border-neutral-200 pt-4">
-                  <p className="text-xs text-neutral-500 uppercase tracking-wider font-semibold mb-3">P&L Settings</p>
+                <div className="border-t border-theme-border pt-4">
+                  <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-theme-muted">
+                    Position Settings
+                  </p>
                   <div className="space-y-3">
-                    <InputField label="Premium Paid (₹)" value={premium} onChange={setPremium} tooltip="The price you paid / received for the option" />
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <InputField label="Premium Paid (₹)" value={premium} onChange={setPremium} />
+                    <div className="grid grid-cols-2 gap-3">
                       <InputField label="Lot Size" value={lotSize} onChange={setLotSize} />
-                      <InputField label="Qty (lots)" value={qty} onChange={setQty} />
+                      <InputField label="Lots" value={qty} onChange={setQty} />
                     </div>
                   </div>
                 </div>
@@ -176,150 +222,143 @@ export default function CalculatorPage() {
             </div>
           </div>
 
-          {/* MIDDLE: Results */}
-          <div className="xl:col-span-5 space-y-4">
-            {/* Premium card */}
-            <div className="bg-white border border-neutral-200 rounded-2xl p-5 shadow-sm">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="font-bold text-neutral-900">Theoretical Premium</h2>
-                <span className={`text-xs font-bold px-2.5 py-1 rounded-full border ${moneynessColor}`}>{moneyness}</span>
+          <div className="space-y-5 xl:col-span-5">
+            <div className="rounded-3xl border border-[#0d0f0d] bg-[#0d0f0d] p-7 text-white dark:border-[#CCFF00]/45 dark:bg-[#141714]">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#CCFF00]">
+                  Theoretical Fair Value
+                </p>
+                <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-[#CCFF00]">
+                  {moneyness}
+                </span>
               </div>
-              <div className="flex items-baseline gap-2 mb-4">
-                <span className="text-5xl font-black text-neutral-900">₹{results.price.toFixed(2)}</span>
-                <span className="text-neutral-500 text-sm">/ unit</span>
+              <div className="mt-3 flex items-baseline gap-2">
+                <span className="rh-mono text-5xl font-semibold text-white">₹{results.price.toFixed(2)}</span>
+                <span className="text-sm text-neutral-400">/ unit</span>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-center">
-                <div className="bg-neutral-50 rounded-xl p-3">
-                  <div className="text-xs text-neutral-500 mb-1">Intrinsic</div>
-                  <div className="font-bold text-neutral-900">₹{intrinsic.toFixed(2)}</div>
+              <div className="mt-6 grid grid-cols-3 gap-3 text-center">
+                <div className="rounded-2xl bg-white/[0.06] p-3">
+                  <p className="text-[11px] text-neutral-300">Intrinsic</p>
+                  <p className="rh-mono mt-1 font-semibold">₹{intrinsic.toFixed(2)}</p>
                 </div>
-                <div className="bg-neutral-50 rounded-xl p-3">
-                  <div className="text-xs text-neutral-500 mb-1">Time Value</div>
-                  <div className="font-bold text-[#00C076]">₹{timeValue.toFixed(2)}</div>
+                <div className="rounded-2xl bg-white/[0.06] p-3">
+                  <p className="text-[11px] text-neutral-300">Time Value</p>
+                  <p className="rh-mono mt-1 font-semibold text-[#00C805]">₹{timeValue.toFixed(2)}</p>
                 </div>
-                <div className="bg-neutral-50 rounded-xl p-3">
-                  <div className="text-xs text-neutral-500 mb-1">Total Cost</div>
-                  <div className="font-bold text-neutral-900">₹{(results.price * lotSize * qty).toLocaleString('en-IN', {maximumFractionDigits: 0})}</div>
+                <div className="rounded-2xl bg-white/[0.06] p-3">
+                  <p className="text-[11px] text-neutral-300">Lot Value</p>
+                  <p className="rh-mono mt-1 font-semibold">
+                    ₹{(results.price * lotSize * qty).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                  </p>
                 </div>
               </div>
             </div>
 
-            {/* Greeks */}
-            <div className="bg-white border border-neutral-200 rounded-2xl shadow-sm overflow-hidden">
-              <button onClick={() => setShowGreeks(!showGreeks)} className="w-full flex items-center justify-between p-5 text-left">
-                <h2 className="font-bold text-neutral-900">Option Greeks</h2>
-                <ChevronDown className={`w-5 h-5 text-neutral-500 transition-transform ${showGreeks ? 'rotate-180' : ''}`} />
+            <div className="rh-surface-panel overflow-hidden">
+              <button
+                onClick={() => setShowGreeks(!showGreeks)}
+                className="flex w-full items-center justify-between p-6 text-left"
+              >
+                <h2 className="font-semibold">Option Greeks</h2>
+                <ChevronDown className={`h-4 w-4 text-theme-muted transition-transform ${showGreeks ? 'rotate-180' : ''}`} />
               </button>
               {showGreeks && (
-                <div className="px-5 pb-5 grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3 px-6 pb-6">
                   {[
-                    { name: 'Delta', value: results.delta.toFixed(4), color: results.delta >= 0 ? 'text-[#00C076]' : 'text-red-600', bg: results.delta >= 0 ? 'bg-[#00C076]/10' : 'bg-red-500/10' },
-                    { name: 'Gamma', value: results.gamma.toFixed(6), color: 'text-[#00C076]', bg: 'bg-[#00C076]/10' },
-                    { name: 'Theta', value: results.theta.toFixed(4), color: 'text-[#00C076]', bg: 'bg-amber-500/10' },
-                    { name: 'Vega', value: results.vega.toFixed(4), color: 'text-purple-600', bg: 'bg-purple-500/10' },
-                  ].map(g => (
-                    <div key={g.name} className={`${g.bg} rounded-xl p-4`}>
-                      <div className="flex items-center text-xs font-semibold text-neutral-500 mb-2 uppercase tracking-wide">
+                    { name: 'Delta', value: results.delta.toFixed(4), accent: results.delta >= 0 ? 'text-[#009E04] dark:text-[#00C805]' : 'text-[#e04400] dark:text-[#FF5000]' },
+                    { name: 'Gamma', value: results.gamma.toFixed(6), accent: 'text-theme-ink' },
+                    { name: 'Theta', value: results.theta.toFixed(4), accent: 'text-[#e04400] dark:text-[#FF5000]' },
+                    { name: 'Vega', value: results.vega.toFixed(4), accent: 'text-theme-ink' },
+                  ].map((g) => (
+                    <div key={g.name} className="rounded-2xl bg-theme-soft p-4">
+                      <div className="flex items-center text-xs font-semibold uppercase text-theme-muted">
                         {g.name} <Tooltip text={GREEKS_INFO[g.name]} />
                       </div>
-                      <div className={`text-2xl font-black ${g.color}`}>{g.value}</div>
+                      <p className={`rh-mono mt-1.5 text-2xl font-semibold ${g.accent}`}>{g.value}</p>
                     </div>
                   ))}
                 </div>
               )}
             </div>
 
-            {/* Breakeven */}
-            <div className="bg-white border border-neutral-200 rounded-2xl p-5 shadow-sm">
-              <h2 className="font-bold text-neutral-900 mb-4">Breakeven & Risk</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-                <div className="text-center bg-[#00C076]/10 rounded-xl p-4">
-                  <div className="text-xs text-[#00C076] font-semibold mb-1 uppercase tracking-wide">Breakeven</div>
-                  <div className="text-2xl font-black text-[#00C076]">{breakeven.toFixed(0)}</div>
-                  <div className="text-xs text-[#00C076] mt-1">{type === 'CE' ? `+${(breakeven - spot).toFixed(0)} from spot` : `${(breakeven - spot).toFixed(0)} from spot`}</div>
+            <div className="rh-surface-panel p-6">
+              <h2 className="font-semibold">Breakeven &amp; Max Risk</h2>
+              <div className="mt-4 grid grid-cols-2 gap-4">
+                <div className="rounded-2xl bg-[#00C805]/10 p-4 text-center">
+                  <p className="text-xs font-semibold uppercase text-[#008f04] dark:text-[#00C805]">Breakeven</p>
+                  <p className="rh-mono mt-1 text-2xl font-semibold text-[#008f04] dark:text-[#00C805]">
+                    {breakeven.toFixed(0)}
+                  </p>
+                  <p className="rh-mono mt-0.5 text-xs text-[#008f04] dark:text-[#00C805]">
+                    {type === 'CE' ? `+${(breakeven - spot).toFixed(0)}` : `${(breakeven - spot).toFixed(0)}`} pts
+                  </p>
                 </div>
-                <div className="text-center bg-red-500/10 rounded-xl p-4">
-                  <div className="text-xs text-red-600 font-semibold mb-1 uppercase tracking-wide">Max Loss</div>
-                  <div className="text-2xl font-black text-red-700">₹{maxLoss.toLocaleString('en-IN')}</div>
-                  <div className="text-xs text-red-500 mt-1">{qty} lot{qty > 1 ? 's' : ''} × {lotSize}</div>
+                <div className="rounded-2xl bg-[#FF5000]/10 p-4 text-center">
+                  <p className="text-xs font-semibold uppercase text-[#e04400] dark:text-[#FF5000]">Max Buyer Loss</p>
+                  <p className="rh-mono mt-1 text-2xl font-semibold text-[#e04400] dark:text-[#FF5000]">
+                    ₹{maxLoss.toLocaleString('en-IN')}
+                  </p>
+                  <p className="rh-mono mt-0.5 text-xs text-[#e04400] dark:text-[#FF5000]">
+                    {qty} lot{qty > 1 ? 's' : ''} × {lotSize}
+                  </p>
                 </div>
               </div>
-              <p className="text-xs text-neutral-500 bg-neutral-50 rounded-lg p-3 leading-relaxed">
-                {type === 'CE'
-                  ? `${activePreset} must close above ₹${breakeven.toFixed(0)} at expiry to profit. Currently ${spot > breakeven ? '✅ profitable' : '❌ not profitable'}.`
-                  : `${activePreset} must close below ₹${breakeven.toFixed(0)} at expiry to profit. Currently ${spot < breakeven ? '✅ profitable' : '❌ not profitable'}.`}
-              </p>
             </div>
           </div>
 
-          {/* RIGHT: P&L scenarios */}
           <div className="xl:col-span-4">
-            <div className="bg-white border border-neutral-200 rounded-2xl p-5 shadow-sm h-full">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="font-bold text-neutral-900">P&L Scenarios</h2>
-                <span className="text-xs text-neutral-500">Tomorrow, same IV</span>
+            <div className="rh-surface-panel h-full p-6">
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="font-semibold">P&amp;L Scenarios</h2>
+                <span className="text-xs text-theme-muted">Next day, flat IV</span>
               </div>
-              <div className="space-y-1.5">
-                {scenarios.map((s, i) => {
-                  const barWidth = maxPnl > 0 ? Math.abs(s.pnl) / maxPnl * 100 : 0;
-                  const isCenter = s.pct === 0;
+              <div className="space-y-2">
+                {scenarios.map((s) => {
+                  const barWidth = maxPnl > 0 ? (Math.abs(s.pnl) / maxPnl) * 100 : 0;
                   return (
-                    <div key={i} className={`rounded-xl overflow-hidden ${isCenter ? 'ring-2 ring-blue-200' : ''}`}>
-                      <div className={`flex items-center justify-between px-3 py-2 ${s.pnl >= 0 ? 'bg-[#00C076]/10' : 'bg-red-500/10'}`}>
-                        <div className="flex items-center gap-2 min-w-0">
-                          {s.pct > 0 ? <TrendingUp className="w-3.5 h-3.5 text-[#00C076] shrink-0" /> : s.pct < 0 ? <TrendingDown className="w-3.5 h-3.5 text-red-500 shrink-0" /> : <div className="w-3.5 h-3.5 shrink-0" />}
-                          <span className={`text-sm font-bold ${s.pct > 0 ? 'text-green-700' : s.pct < 0 ? 'text-red-700' : 'text-gray-300'}`}>
+                    <div
+                      key={s.pct}
+                      className={`overflow-hidden rounded-2xl border ${
+                        s.pct === 0 ? 'border-theme-ink' : 'border-theme-border'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between px-3.5 py-2.5 text-sm">
+                        <div className="flex items-center gap-2">
+                          {s.pct > 0 ? (
+                            <TrendingUp className="h-3.5 w-3.5 text-[#009E04] dark:text-[#00C805]" />
+                          ) : s.pct < 0 ? (
+                            <TrendingDown className="h-3.5 w-3.5 text-[#e04400] dark:text-[#FF5000]" />
+                          ) : null}
+                          <span className="rh-mono font-semibold">
                             {s.pct === 0 ? 'Flat' : `${s.pct > 0 ? '+' : ''}${s.pct}%`}
                           </span>
-                          <span className="text-xs text-neutral-500 hidden sm:block">{s.newSpot.toLocaleString('en-IN')}</span>
+                          <span className="rh-mono text-xs text-theme-muted">{s.newSpot.toLocaleString('en-IN')}</span>
                         </div>
-                        <div className="text-right shrink-0 ml-2">
-                          <div className={`text-sm font-black ${s.pnl >= 0 ? 'text-green-700' : 'text-red-700'}`}>
-                            {s.pnl >= 0 ? '+' : ''}₹{Math.abs(Math.round(s.pnl)).toLocaleString('en-IN')}
-                          </div>
-                          <div className="text-xs text-neutral-500">₹{s.premium.toFixed(1)}</div>
+                        <div className="rh-mono text-right">
+                          <span className={`font-semibold ${s.pnl >= 0 ? 'text-[#009E04] dark:text-[#00C805]' : 'text-[#e04400] dark:text-[#FF5000]'}`}>
+                            {s.pnl >= 0 ? '+' : '−'}₹{Math.abs(Math.round(s.pnl)).toLocaleString('en-IN')}
+                          </span>
                         </div>
                       </div>
-                      {/* Bar indicator */}
-                      <div className={`h-0.5 ${s.pnl >= 0 ? 'bg-green-400' : 'bg-red-400'}`} style={{ width: `${barWidth}%` }} />
+                      <div
+                        className={`h-1 ${s.pnl >= 0 ? 'bg-[#00C805]' : 'bg-[#FF5000]'}`}
+                        style={{ width: `${barWidth}%` }}
+                      />
                     </div>
                   );
                 })}
               </div>
-              <p className="text-xs text-neutral-500 mt-3 text-center">Based on ₹{premium} premium · {qty} lot{qty > 1 ? 's' : ''} · {lotSize} qty/lot</p>
             </div>
           </div>
         </div>
 
-        {/* How to use */}
-        <div className="mt-8 bg-white border border-neutral-200 rounded-2xl p-6 shadow-sm">
-          <h2 className="text-lg font-bold text-neutral-900 mb-4">How to Use This Calculator</h2>
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 text-sm text-neutral-500">
-            <div>
-              <div className="font-semibold text-neutral-800 mb-2">1. Select Instrument</div>
-              <p>Click NIFTY, BANKNIFTY, etc. to load default lot sizes. Adjust spot & strike to your target levels.</p>
-            </div>
-            <div>
-              <div className="font-semibold text-neutral-800 mb-2">2. Enter IV</div>
-              <p>Get current IV from NSE option chain or check India VIX. Higher IV = more expensive options.</p>
-            </div>
-            <div>
-              <div className="font-semibold text-neutral-800 mb-2">3. Check Greeks</div>
-              <p>Delta tells position sensitivity. Theta shows daily decay cost. Don't ignore Theta on long options!</p>
-            </div>
-            <div>
-              <div className="font-semibold text-neutral-800 mb-2">4. Analyze P&L</div>
-              <p>Enter your actual premium paid to see real P&L at different price levels tomorrow.</p>
-            </div>
-          </div>
-        </div>
-
-        {/* CTA */}
-        <div className="mt-6 bg-gradient-to-r from-[#00C076] to-[#00a865] rounded-2xl p-6 text-white text-center">
-          <h3 className="text-lg font-bold mb-2">Practice options trading without risk</h3>
-          <p className="text-[#00C076]/40 text-sm mb-4">Get ₹10 Lakh virtual capital. Trade NIFTY & BANKNIFTY options risk-free.</p>
-          <Link href="/" className="inline-block bg-white text-[#00C076] font-bold px-8 py-3 rounded-xl hover:bg-neutral-100 transition-colors shadow-lg shadow-black/20">
-            Join Waitlist — It's Free
+        <div className="rh-surface-panel mt-8 p-8 text-center">
+          <h3 className="rh-serif text-3xl font-normal">Practice options risk-free</h3>
+          <p className="mt-2 text-sm text-theme-muted">
+            Test NIFTY &amp; BANKNIFTY strategies with ₹10 lakh virtual capital before risking real money.
+          </p>
+          <Link href="/signup" className="rh-pill-dark mt-5">
+            Start Free Practice <ArrowUpRight className="h-4 w-4" />
           </Link>
         </div>
       </div>

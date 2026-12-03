@@ -39,3 +39,6 @@ next-env.d.ts
 CREDENTIALS.md
 .env.local
 .env*.local
+
+.vercel
+.env*

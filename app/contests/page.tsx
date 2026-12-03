@@ -1,8 +1,7 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
-import { Trophy, Clock, Users, Gift, Zap, Target, TrendingUp, Calendar, Award } from 'lucide-react';
+import { Trophy, Clock, Users, Gift, Zap, Calendar, Award, ArrowUpRight } from 'lucide-react';
 
 const activeContests = [
   { id: 1, name: 'Weekly Options Challenge', prize: '10,000', participants: 234, endsIn: '2d 14h', type: 'Options', difficulty: 'All Levels', image: '🎯' },
@@ -23,92 +22,135 @@ const pastWinners = [
 
 export default function ContestsPage() {
   return (
-    <div className="min-h-screen bg-white">
-      <div className="bg-gradient-to-b from-purple-500/10 to-transparent py-12 px-6">
-        <div className="max-w-7xl mx-auto text-center">
-          <div className="flex items-center justify-center gap-2 text-purple-400 mb-4">
-            <Trophy className="w-6 h-6" />
-            <span className="font-medium">Trading Contests</span>
+    <div className="min-h-screen bg-theme-soft text-theme-ink">
+      <section className="border-b border-theme-border bg-theme-bg px-6 py-14 text-center">
+        <div className="mx-auto max-w-7xl">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#CCFF00] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-black dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]">
+            <Trophy className="h-3.5 w-3.5" /> Virtual Competitions
           </div>
-          <h1 className="text-2xl md:text-4xl lg:text-5xl font-bold text-neutral-900 mb-4">Win Real Prizes</h1>
-          <p className="text-neutral-500 text-lg max-w-2xl mx-auto">Compete in paper trading contests, prove your skills, and win cash prizes - all without risking real money!</p>
+          <h1 className="rh-serif mt-4 text-4xl font-normal md:text-5xl">Compete risk-free. Earn recognition.</h1>
+          <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-theme-muted">
+            Test your edge in structured weekly options, intraday, and MCX challenges with virtual capital.
+          </p>
         </div>
-      </div>
+      </section>
 
-      <main className="max-w-7xl mx-auto px-6 py-8">
-        <div className="grid md:grid-cols-4 gap-4 mb-12">
-          {[{ icon: Trophy, label: 'Total Prizes', value: '₹2.5L+', color: 'text-yellow-500' },
-            { icon: Users, label: 'Participants', value: '5,000+', color: 'text-[#00C076]' },
-            { icon: Award, label: 'Contests Held', value: '50+', color: 'text-purple-400' },
-            { icon: Gift, label: 'Winners', value: '500+', color: 'text-[#00C076]' }].map((stat, i) => (
-            <div key={i} className="bg-neutral-50 rounded-xl p-5 border border-neutral-200">
-              <stat.icon className={`w-5 h-5 ${stat.color} mb-3`} />
-              <div className="text-2xl font-bold text-neutral-900">{stat.value}</div>
-              <div className="text-sm text-neutral-500">{stat.label}</div>
+      <main className="mx-auto max-w-7xl px-6 py-10">
+        <div className="mb-12 grid grid-cols-2 gap-4 md:grid-cols-4">
+          {[
+            { icon: Trophy, label: 'Total Prizes', value: '₹2.5L+' },
+            { icon: Users, label: 'Participants', value: '5,000+' },
+            { icon: Award, label: 'Contests Held', value: '50+' },
+            { icon: Gift, label: 'Winners', value: '500+' },
+          ].map((stat) => (
+            <div key={stat.label} className="rh-surface-panel p-6">
+              <stat.icon className="mb-3 h-5 w-5 text-[#009E04] dark:text-[#CCFF00]" />
+              <p className="rh-mono text-2xl font-semibold">{stat.value}</p>
+              <p className="mt-1 text-xs text-theme-muted">{stat.label}</p>
             </div>
           ))}
         </div>
 
-        <h2 className="text-2xl font-bold text-neutral-900 mb-6 flex items-center gap-2"><Zap className="w-6 h-6 text-yellow-500" />Active Contests</h2>
-        <div className="grid md:grid-cols-3 gap-6 mb-12">
+        <h2 className="rh-serif mb-6 flex items-center gap-2 text-3xl font-normal">
+          <Zap className="h-6 w-6 text-[#009E04] dark:text-[#CCFF00]" /> Active Contests
+        </h2>
+        <div className="mb-12 grid gap-6 md:grid-cols-3">
           {activeContests.map((contest) => (
-            <div key={contest.id} className="bg-neutral-50 rounded-xl border border-neutral-200 overflow-hidden group hover:border-purple-500/50 transition-all">
-              <div className="h-32 bg-gradient-to-br from-purple-500/20 to-pink-500/20 flex items-center justify-center text-5xl">{contest.image}</div>
-              <div className="p-5">
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="px-2 py-1 rounded text-xs bg-purple-500/100/20 text-purple-400">{contest.type}</span>
-                  <span className="px-2 py-1 rounded text-xs bg-neutral-100 text-neutral-500">{contest.difficulty}</span>
+            <div key={contest.id} className="rh-card-light overflow-hidden">
+              <div className="flex h-32 items-center justify-center bg-[#0d0f0d] text-5xl dark:bg-[#1a1e1a]">
+                {contest.image}
+              </div>
+              <div className="p-6">
+                <div className="mb-3 flex items-center gap-2">
+                  <span className="rounded-full bg-[#0d0f0d] px-2.5 py-0.5 text-[11px] font-semibold text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black">
+                    {contest.type}
+                  </span>
+                  <span className="rounded-full bg-theme-soft px-2.5 py-0.5 text-[11px] font-medium text-theme-muted">
+                    {contest.difficulty}
+                  </span>
                 </div>
-                <h3 className="text-lg font-semibold text-neutral-900 mb-3 group-hover:text-purple-400 transition-colors">{contest.name}</h3>
-                <div className="flex items-center justify-between text-sm mb-4">
-                  <div className="flex items-center gap-1 text-neutral-500"><Users className="w-4 h-4" />{contest.participants}</div>
-                  <div className="flex items-center gap-1 text-orange-400"><Clock className="w-4 h-4" />{contest.endsIn}</div>
+                <h3 className="text-lg font-semibold">{contest.name}</h3>
+                <div className="mt-3 flex items-center justify-between text-xs text-theme-muted">
+                  <span className="flex items-center gap-1">
+                    <Users className="h-3.5 w-3.5" /> {contest.participants} traders
+                  </span>
+                  <span className="rh-mono flex items-center gap-1 font-semibold text-[#e04400] dark:text-[#FF5000]">
+                    <Clock className="h-3.5 w-3.5" /> {contest.endsIn}
+                  </span>
                 </div>
-                <div className="flex items-center justify-between">
-                  <div><div className="text-xs text-neutral-500">Prize Pool</div><div className="text-xl font-bold text-[#00C076]">₹{contest.prize}</div></div>
-                  <button className="px-4 py-2 bg-purple-500/100 hover:bg-purple-600 text-neutral-900 rounded-lg font-medium transition-colors">Join Now</button>
+                <div className="mt-6 flex items-center justify-between border-t border-theme-border pt-4">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-wider text-theme-muted">Prize Pool</p>
+                    <p className="rh-mono text-xl font-semibold text-[#009E04] dark:text-[#00C805]">₹{contest.prize}</p>
+                  </div>
+                  <Link href="/signup" className="rh-pill-dark px-4 py-2 text-xs">
+                    Join Free
+                  </Link>
                 </div>
               </div>
             </div>
           ))}
         </div>
 
-        <h2 className="text-2xl font-bold text-neutral-900 mb-6 flex items-center gap-2"><Calendar className="w-6 h-6 text-[#00C076]" />Upcoming Contests</h2>
-        <div className="grid md:grid-cols-2 gap-4 mb-12">
+        <h2 className="rh-serif mb-6 flex items-center gap-2 text-3xl font-normal">
+          <Calendar className="h-6 w-6 text-[#009E04] dark:text-[#CCFF00]" /> Upcoming Contests
+        </h2>
+        <div className="mb-12 grid gap-4 md:grid-cols-2">
           {upcomingContests.map((contest) => (
-            <div key={contest.id} className="bg-neutral-50 rounded-xl p-5 border border-neutral-200 flex items-center justify-between hover:border-[#00C076]/30 transition-all">
+            <div key={contest.id} className="rh-surface-panel flex items-center justify-between p-6">
               <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="px-2 py-1 rounded text-xs bg-[#00C076]/20 text-[#00C076]">{contest.type}</span>
-                  <span className="px-2 py-1 rounded text-xs bg-neutral-100 text-neutral-500">{contest.difficulty}</span>
+                <div className="mb-2 flex items-center gap-2">
+                  <span className="rounded-full bg-[#00C805]/15 px-2.5 py-0.5 text-xs font-semibold text-[#009E04] dark:text-[#00C805]">
+                    {contest.type}
+                  </span>
+                  <span className="rounded-full bg-theme-soft px-2.5 py-0.5 text-xs text-theme-muted">
+                    {contest.difficulty}
+                  </span>
                 </div>
-                <h3 className="text-lg font-semibold text-neutral-900">{contest.name}</h3>
-                <div className="flex items-center gap-4 mt-2 text-sm">
-                  <span className="text-[#00C076] font-medium">₹{contest.prize} prize</span>
-                  <span className="text-neutral-500">Starts in {contest.startsIn}</span>
-                </div>
+                <h3 className="text-lg font-semibold">{contest.name}</h3>
+                <p className="mt-1 text-xs text-theme-muted">
+                  <span className="rh-mono font-semibold text-[#009E04] dark:text-[#00C805]">₹{contest.prize}</span> · Starts in {contest.startsIn}
+                </p>
               </div>
-              <button className="px-4 py-2 bg-neutral-50 hover:bg-neutral-100 text-neutral-900 rounded-lg font-medium transition-colors">Remind Me</button>
+              <Link href="/signup" className="rh-pill-outline-light px-4 py-2 text-xs">
+                Notify me
+              </Link>
             </div>
           ))}
         </div>
 
-        <h2 className="text-2xl font-bold text-neutral-900 mb-6 flex items-center gap-2"><Award className="w-6 h-6 text-yellow-500" />Recent Winners</h2>
-        <div className="bg-neutral-50 rounded-xl border border-neutral-200 overflow-hidden">
-          <table className="w-full">
-            <thead><tr className="border-b border-neutral-200"><th className="px-6 py-4 text-left text-sm text-neutral-500">Contest</th><th className="px-6 py-4 text-left text-sm text-neutral-500">Winner</th><th className="px-6 py-4 text-right text-sm text-neutral-500">Prize</th><th className="px-6 py-4 text-right text-sm text-neutral-500">Returns</th></tr></thead>
-            <tbody>
-              {pastWinners.map((w, i) => (
-                <tr key={i} className="border-b border-neutral-200"><td className="px-6 py-4 text-neutral-900">{w.contest}</td><td className="px-6 py-4"><span className="flex items-center gap-2"><Trophy className="w-4 h-4 text-yellow-500" /><span className="text-neutral-900 font-medium">{w.winner}</span></span></td><td className="px-6 py-4 text-right text-[#00C076] font-semibold">₹{w.prize}</td><td className="px-6 py-4 text-right text-[#00C076]">{w.returns}</td></tr>
+        <h2 className="rh-serif mb-6 flex items-center gap-2 text-3xl font-normal">
+          <Award className="h-6 w-6 text-[#009E04] dark:text-[#CCFF00]" /> Recent Winners
+        </h2>
+        <div className="rh-surface-panel overflow-hidden">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-theme-border bg-theme-soft text-left text-xs uppercase text-theme-muted">
+                <th className="px-6 py-4">Contest</th>
+                <th className="px-6 py-4">Winner</th>
+                <th className="px-6 py-4 text-right">Prize</th>
+                <th className="px-6 py-4 text-right">Returns</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-theme-border">
+              {pastWinners.map((w) => (
+                <tr key={w.contest}>
+                  <td className="px-6 py-4 font-medium">{w.contest}</td>
+                  <td className="px-6 py-4 font-semibold">🏆 {w.winner}</td>
+                  <td className="rh-mono px-6 py-4 text-right font-semibold text-[#009E04] dark:text-[#00C805]">₹{w.prize}</td>
+                  <td className="rh-mono px-6 py-4 text-right font-semibold text-[#009E04] dark:text-[#00C805]">{w.returns}</td>
+                </tr>
               ))}
             </tbody>
           </table>
         </div>
 
-        <div className="mt-12 p-8 bg-gradient-to-r from-purple-500/20 to-pink-500/20 rounded-2xl border border-purple-500/30 text-center">
-          <h3 className="text-2xl font-bold text-neutral-900 mb-2">Host Your Own Contest</h3>
-          <p className="text-neutral-600 mb-6 max-w-xl mx-auto">Want to create a private contest for your trading community or friends? Upgrade to Pro!</p>
-          <Link href="/#pricing" className="inline-block px-8 py-4 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl font-semibold hover:opacity-90 transition-opacity">Upgrade to Pro</Link>
+        <div className="rh-surface-panel mt-10 p-8 text-center">
+          <h3 className="rh-serif text-3xl font-normal">Want pro indicators for your next contest?</h3>
+          <p className="mt-2 text-sm text-theme-muted">Pair paper contests with ARIA SUPREME and OI Pulse.</p>
+          <Link href="/indicators" className="rh-pill-dark mt-6">
+            Explore Indicators <ArrowUpRight className="h-4 w-4" />
+          </Link>
         </div>
       </main>
     </div>

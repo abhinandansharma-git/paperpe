@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Check, Zap, Target, Shield, X, LogIn, UserPlus } from 'lucide-react';
+import { Check, Zap, Target, Shield, X, LogIn, UserPlus, ArrowUpRight, Sparkles } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { buildPaymentVerifyPayload } from '@/lib/commerce/checkout.js';
 
@@ -20,8 +20,8 @@ const indicators = [
     price: 2999,
     originalPrice: 5999,
     badge: 'FLAGSHIP',
-    badgeColor: 'from-[#00C076] to-purple-500',
-    description: 'Our most powerful indicator combining 7 professional modules into one. Get clear buy/sell signals, trend detection, smart money tracking, and regime identification - all calibrated for Indian markets.',
+    description:
+      'Our most powerful indicator combining 7 professional modules into one. Get clear buy/sell signals, trend detection, smart money tracking, and regime identification — all calibrated for Indian markets.',
     features: [
       'Score-based signals (0-100) for clear decisions',
       'Multi-timeframe trend alignment',
@@ -31,7 +31,7 @@ const indicators = [
       'Support/Resistance auto-detection',
       'Works on NIFTY, BANKNIFTY, stocks, MCX',
     ],
-    highlight: true
+    highlight: true,
   },
   {
     id: 'oi-pulse',
@@ -40,8 +40,8 @@ const indicators = [
     price: 999,
     originalPrice: 1999,
     badge: 'POPULAR',
-    badgeColor: 'from-[#00C076] to-green-500',
-    description: 'Track smart money through Open Interest changes. Know when institutions are building positions and in which direction.',
+    description:
+      'Track smart money through Open Interest changes. Know when institutions are building positions and in which direction.',
     features: [
       'Real-time OI change tracking',
       'Put-Call ratio analysis',
@@ -49,7 +49,7 @@ const indicators = [
       'Institutional position detection',
       'OI-based support/resistance',
     ],
-    highlight: false
+    highlight: false,
   },
   {
     id: 'fear-greed',
@@ -58,15 +58,15 @@ const indicators = [
     price: 499,
     originalPrice: 999,
     badge: 'STARTER',
-    badgeColor: 'from-[#00C076] to-[#00C076]',
-    description: 'Visual fear and greed indicator for timing entries. Buy when others are fearful, sell when greedy.',
+    description:
+      'Visual fear and greed indicator for timing entries. Buy when others are fearful, sell when greedy.',
     features: [
       'Real-time sentiment scoring',
       'Historical sentiment overlay',
       'Extreme fear/greed alerts',
       'Works on any timeframe',
     ],
-    highlight: false
+    highlight: false,
   },
   {
     id: 'smart-sr',
@@ -75,15 +75,15 @@ const indicators = [
     price: 999,
     originalPrice: 1999,
     badge: 'ESSENTIAL',
-    badgeColor: 'from-cyan-500 to-blue-500',
-    description: 'Auto-detect key support and resistance levels that actually matter. No more guessing where to place stops and targets.',
+    description:
+      'Auto-detect key support and resistance levels that actually matter. No more guessing where to place stops and targets.',
     features: [
       'Auto-detected key levels',
       'Strength scoring for each level',
       'Dynamic updates as price moves',
       'Works on all instruments',
     ],
-    highlight: false
+    highlight: false,
   },
 ];
 
@@ -93,7 +93,7 @@ const bundle = {
   price: 3999,
   originalPrice: 8996,
   includes: ['ARIA SUPREME', 'OI Pulse', 'Fear & Greed Meter', 'Smart S/R'],
-  savings: 4997
+  savings: 4997,
 };
 
 const PENDING_PRODUCT_STORAGE_KEY = 'paperpe:pending-product';
@@ -102,16 +102,14 @@ const SUPPORT_EMAIL = 'hello@paperpe.in';
 export default function IndicatorsPage() {
   const [showModal, setShowModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<{id: string, name: string, price: number} | null>(null);
+  const [selectedProduct, setSelectedProduct] = useState<{ id: string; name: string; price: number } | null>(null);
   const [formData, setFormData] = useState({ name: '', email: '', phone: '' });
   const [loading, setLoading] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [authLoading, setAuthLoading] = useState(false);
 
-  const syncCheckoutToUser = (nextUser: any, product: { id: string, name: string, price: number } | null) => {
-    if (!nextUser || !product) {
-      return;
-    }
+  const syncCheckoutToUser = (nextUser: any, product: { id: string; name: string; price: number } | null) => {
+    if (!nextUser || !product) return;
 
     setSelectedProduct(product);
     setShowAuthModal(false);
@@ -124,14 +122,10 @@ export default function IndicatorsPage() {
   };
 
   const restorePendingCheckout = (nextUser: any) => {
-    if (!nextUser || typeof window === 'undefined') {
-      return false;
-    }
+    if (!nextUser || typeof window === 'undefined') return false;
 
     const pendingProduct = window.sessionStorage.getItem(PENDING_PRODUCT_STORAGE_KEY);
-    if (!pendingProduct) {
-      return false;
-    }
+    if (!pendingProduct) return false;
 
     try {
       const parsedProduct = JSON.parse(pendingProduct);
@@ -149,18 +143,14 @@ export default function IndicatorsPage() {
       setUser(user);
       restorePendingCheckout(user);
     });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       const sessionUser = session?.user ?? null;
       setUser(sessionUser);
 
-      if (restorePendingCheckout(sessionUser)) {
-        return;
-      }
-
-      // If user just logged in and has a pending product, proceed to checkout
-      if (sessionUser && selectedProduct) {
-        syncCheckoutToUser(sessionUser, selectedProduct);
-      }
+      if (restorePendingCheckout(sessionUser)) return;
+      if (sessionUser && selectedProduct) syncCheckoutToUser(sessionUser, selectedProduct);
     });
     return () => subscription.unsubscribe();
   }, [selectedProduct]);
@@ -179,9 +169,11 @@ export default function IndicatorsPage() {
     });
   };
 
-  const handleBuyClick = async (product: {id: string, name: string, price: number}) => {
+  const handleBuyClick = async (product: { id: string; name: string; price: number }) => {
     setSelectedProduct(product);
-    const { data: { user: currentUser } } = await supabase.auth.getUser();
+    const {
+      data: { user: currentUser },
+    } = await supabase.auth.getUser();
     if (!currentUser) {
       if (typeof window !== 'undefined') {
         window.sessionStorage.setItem(PENDING_PRODUCT_STORAGE_KEY, JSON.stringify(product));
@@ -196,7 +188,7 @@ export default function IndicatorsPage() {
     setAuthLoading(true);
     await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback?redirect=${encodeURIComponent('/indicators')}` }
+      options: { redirectTo: `${window.location.origin}/auth/callback?redirect=${encodeURIComponent('/indicators')}` },
     });
   };
 
@@ -217,7 +209,6 @@ export default function IndicatorsPage() {
     }
 
     try {
-      // Create order
       const res = await fetch('/api/payment/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -231,7 +222,6 @@ export default function IndicatorsPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
 
-      // Open Razorpay
       const options = {
         key: data.keyId,
         amount: data.amount,
@@ -244,21 +234,22 @@ export default function IndicatorsPage() {
           email: formData.email,
           contact: formData.phone,
         },
-        theme: { color: '#3B82F6' },
+        theme: { color: '#00C805' },
         handler: async (response: any) => {
-          // Verify payment
           const verifyRes = await fetch('/api/payment/verify', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(buildPaymentVerifyPayload({
-              response,
-              email: formData.email,
-              phone: formData.phone,
-              productId: data.productId || selectedProduct.id,
-              productName: data.productName,
-              userId: user?.id,
-              amount: selectedProduct.price,
-            })),
+            body: JSON.stringify(
+              buildPaymentVerifyPayload({
+                response,
+                email: formData.email,
+                phone: formData.phone,
+                productId: data.productId || selectedProduct.id,
+                productName: data.productName,
+                userId: user?.id,
+                amount: selectedProduct.price,
+              })
+            ),
           });
 
           const verifyData = await verifyRes.json();
@@ -286,63 +277,72 @@ export default function IndicatorsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white">
-      {/* Hero */}
-      <section className="relative py-20 px-4 md:px-6 overflow-hidden">
-        <div className="absolute inset-0 bg-mesh" />
-        <div className="absolute inset-0 bg-dots opacity-30" />
-        <div className="max-w-4xl mx-auto text-center relative z-10">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-[#00C076]/10 border border-[#00C076]/20 rounded-full text-[#00C076] text-sm font-medium mb-6 animate-fade-in-up">
-            <span className="w-2 h-2 bg-[#00C076] rounded-full animate-pulse" />
-            Built for Indian F&O traders
+    <div className="min-h-screen bg-theme-bg text-theme-ink">
+      <section className="relative overflow-hidden bg-theme-bg px-6 py-20 md:py-24">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(204,255,0,0.14),transparent_55%)]" />
+        <div className="relative mx-auto max-w-4xl text-center">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#CCFF00] px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-black dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]">
+            <Sparkles className="h-3.5 w-3.5" /> Built for Indian F&amp;O traders
           </div>
-          <h1 className="text-3xl md:text-5xl lg:text-6xl font-bold text-neutral-900 mb-6 animate-fade-in-up" style={{animationDelay:'0.1s'}}>
-            Stop Guessing.<br />
-            <span className="text-gradient">Start Trading with Clarity.</span>
+          <h1 className="rh-serif mt-6 text-4xl font-normal leading-[0.98] text-theme-ink sm:text-5xl lg:text-6xl">
+            Stop guessing. Trade the Indian session with clarity.
           </h1>
-          <p className="text-lg md:text-xl text-neutral-500 max-w-2xl mx-auto mb-8 animate-fade-in-up" style={{animationDelay:'0.2s'}}>
-            Professional TradingView indicators that tell you exactly when to enter and exit. Calibrated for NIFTY, BANKNIFTY & Indian markets. One-time payment, lifetime access.
+          <p className="mx-auto mt-6 max-w-2xl text-[17px] leading-7 text-theme-muted">
+            Professional TradingView Pine Script indicators calibrated for NIFTY, BANKNIFTY, Indian equities, and MCX. Pay once, keep lifetime access.
           </p>
-          <div className="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-8 text-sm text-neutral-500 animate-fade-in-up" style={{animationDelay:'0.3s'}}>
-            <span className="flex items-center gap-2"><Check className="w-4 h-4 text-[#00C076]" /> Works on free TradingView</span>
-            <span className="flex items-center gap-2"><Check className="w-4 h-4 text-[#00C076]" /> NIFTY & BANKNIFTY tested</span>
-            <span className="flex items-center gap-2"><Check className="w-4 h-4 text-[#00C076]" /> Lifetime updates included</span>
-          </div>
-          <div className="flex items-center justify-center gap-3 mt-8 text-xs text-neutral-500 animate-fade-in-up" style={{animationDelay:'0.4s'}}>
-            <div className="flex -space-x-2">
-              {['🟢','🔵','🟣','🟡','🔴'].map((c,i) => (
-                <div key={i} className="w-7 h-7 rounded-full bg-neutral-50 border-2 border-white flex items-center justify-center text-xs">{c}</div>
-              ))}
-            </div>
-            <span>Trusted by <strong className="text-neutral-900">100+</strong> Indian traders</span>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-sm text-theme-muted">
+            <span className="flex items-center gap-2">
+              <Check className="h-4 w-4 text-[#009E04] dark:text-[#CCFF00]" /> Works on free TradingView
+            </span>
+            <span className="flex items-center gap-2">
+              <Check className="h-4 w-4 text-[#009E04] dark:text-[#CCFF00]" /> NIFTY &amp; BANKNIFTY tested
+            </span>
+            <span className="flex items-center gap-2">
+              <Check className="h-4 w-4 text-[#009E04] dark:text-[#CCFF00]" /> Lifetime updates included
+            </span>
           </div>
         </div>
       </section>
 
-      {/* Bundle Offer */}
-      <section className="py-8 px-6">
-        <div className="max-w-4xl mx-auto">
-          <div className="bg-gradient-to-r from-[#00C076] to-[#00a8ff] rounded-2xl p-8 text-white animate-pulse-glow relative overflow-hidden">
-            <div className="absolute inset-0 animate-shimmer" />
-            <div className="flex flex-col items-center justify-between gap-6 text-center md:text-left">
+      {/* Featured Bundle Card */}
+      <section className="bg-theme-bg px-6 pb-20 pt-2">
+        <div className="mx-auto max-w-5xl">
+          <div className="relative overflow-hidden rounded-[2rem] border border-[#0d0f0d] bg-[#0d0f0d] p-8 text-white dark:border-[#CCFF00]/45 dark:bg-[#141714] md:p-10">
+            <div className="relative flex flex-col justify-between gap-8 md:flex-row md:items-center">
               <div>
-                <span className="text-sm font-medium text-white/80">BEST VALUE</span>
-                <h2 className="text-2xl font-bold mt-1 mb-2">Complete Bundle - All 4 Indicators</h2>
-                <p className="text-white/80">Get everything for one low price. Save ₹{bundle.savings.toLocaleString()}</p>
-                <div className="flex items-center gap-2 mt-3 flex-wrap">
-                  {bundle.includes.map((name, i) => (
-                    <span key={i} className="text-xs bg-neutral-100 px-2 py-1 rounded">{name}</span>
+                <span className="inline-block rounded-full bg-[#CCFF00] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-black">
+                  Best Value · Save ₹{bundle.savings.toLocaleString('en-IN')}
+                </span>
+                <h2 className="rh-serif mt-4 text-3xl font-normal text-white md:text-4xl">
+                  Complete Bundle — All 4 Indicators
+                </h2>
+                <p className="mt-2 max-w-xl text-sm leading-6 text-neutral-300">
+                  Unlock our entire TradingView stack in a single lifetime license. Built to work together across trend, OI, sentiment, and key levels.
+                </p>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  {bundle.includes.map((name) => (
+                    <span
+                      key={name}
+                      className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-neutral-200"
+                    >
+                      {name}
+                    </span>
                   ))}
                 </div>
               </div>
-              <div className="text-center md:text-right">
-                <div className="text-neutral-900/60 line-through">₹{bundle.originalPrice.toLocaleString()}</div>
-                <div className="text-3xl md:text-4xl font-bold">₹{bundle.price.toLocaleString()}</div>
-                <button 
+              <div className="shrink-0 text-left md:text-right">
+                <p className="rh-mono text-sm text-neutral-400 line-through">
+                  ₹{bundle.originalPrice.toLocaleString('en-IN')}
+                </p>
+                <p className="rh-mono text-4xl font-semibold text-[#CCFF00] md:text-5xl">
+                  ₹{bundle.price.toLocaleString('en-IN')}
+                </p>
+                <p className="mt-1 text-xs text-neutral-400">One-time payment</p>
+                <button
                   onClick={() => handleBuyClick({ id: bundle.id, name: bundle.name, price: bundle.price })}
-                  className="mt-4 bg-white text-[#00C076] px-8 py-3 rounded-xl font-semibold hover:bg-neutral-100 transition-colors"
+                  className="rh-pill-neon mt-5 w-full md:w-auto"
                 >
-                  Buy Bundle
+                  Get Complete Bundle <ArrowUpRight className="h-4 w-4" />
                 </button>
               </div>
             </div>
@@ -351,37 +351,82 @@ export default function IndicatorsPage() {
       </section>
 
       {/* Individual Indicators */}
-      <section className="relative py-16 px-6 overflow-hidden">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-2xl font-bold text-neutral-900 mb-8 text-center">Or Buy Individually</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {indicators.map((ind, i) => (
-              <div key={i} className={`bg-white border rounded-2xl p-6 ${ind.highlight ? 'border-[#00C076]/30 ring-2 ring-blue-100' : 'border-[#e5e5e5]'}`}>
-                <div className="flex items-center justify-between mb-4">
-                  <div>
-                    <span className={`text-xs bg-gradient-to-r ${ind.badgeColor} text-white px-2 py-1 rounded-full`}>{ind.badge}</span>
-                    <h3 className="text-xl font-bold text-neutral-900 mt-2">{ind.name}</h3>
-                    <p className="text-neutral-500 text-sm">{ind.tagline}</p>
+      <section className="border-y border-theme-border bg-theme-soft px-6 py-20 md:py-24">
+        <div className="mx-auto max-w-6xl">
+          <div className="mb-12 text-center">
+            <p className="rh-kicker">Individual Modules</p>
+            <h2 className="rh-serif mt-3 text-4xl font-normal text-theme-ink md:text-5xl">
+              Or pick the exact signal you need
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            {indicators.map((ind) => (
+              <div
+                key={ind.id}
+                className={`flex flex-col justify-between rounded-3xl border p-8 transition-all duration-300 hover:-translate-y-0.5 ${
+                  ind.highlight
+                    ? 'border-[#0d0f0d] bg-[#0d0f0d] text-white dark:border-[#CCFF00]/45 dark:bg-[#141714]'
+                    : 'border-theme-border bg-theme-card text-theme-ink'
+                }`}
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <span
+                        className={`inline-block rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] ${
+                          ind.highlight
+                            ? 'bg-[#CCFF00] text-black'
+                            : 'bg-theme-soft text-[#008f04] dark:text-[#CCFF00]'
+                        }`}
+                      >
+                        {ind.badge}
+                      </span>
+                      <h3 className="rh-serif mt-4 text-3xl font-normal">{ind.name}</h3>
+                      <p className={`mt-1 text-sm ${ind.highlight ? 'text-neutral-300' : 'text-theme-muted'}`}>
+                        {ind.tagline}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className={`rh-mono text-xs line-through ${ind.highlight ? 'text-neutral-400' : 'text-theme-muted'}`}>
+                        ₹{ind.originalPrice.toLocaleString('en-IN')}
+                      </p>
+                      <p className="rh-mono text-3xl font-semibold">₹{ind.price.toLocaleString('en-IN')}</p>
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <div className="text-neutral-500 line-through text-sm">₹{ind.originalPrice.toLocaleString()}</div>
-                    <div className="text-2xl font-bold text-neutral-900">₹{ind.price.toLocaleString()}</div>
-                  </div>
+
+                  <p className={`mt-5 text-sm leading-6 ${ind.highlight ? 'text-neutral-300' : 'text-theme-muted'}`}>
+                    {ind.description}
+                  </p>
+
+                  <ul className="mt-6 space-y-2.5">
+                    {ind.features.map((f, j) => (
+                      <li
+                        key={j}
+                        className={`flex items-start gap-2.5 text-sm ${
+                          ind.highlight ? 'text-neutral-200' : 'text-theme-muted'
+                        }`}
+                      >
+                        <Check
+                          className={`mt-0.5 h-4 w-4 shrink-0 ${
+                            ind.highlight ? 'text-[#CCFF00]' : 'text-[#009E04] dark:text-[#CCFF00]'
+                          }`}
+                        />
+                        {f}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <p className="text-neutral-500 text-sm mb-4 leading-relaxed">{ind.description}</p>
-                <ul className="space-y-2 mb-6">
-                  {ind.features.map((f, j) => (
-                    <li key={j} className="flex items-start gap-2 text-sm text-neutral-500">
-                      <Check className="w-4 h-4 text-[#00C076] flex-shrink-0 mt-0.5" />
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-                <button 
+
+                <button
                   onClick={() => handleBuyClick({ id: ind.id, name: ind.name, price: ind.price })}
-                  className="w-full bg-white hover:bg-neutral-100 text-neutral-900 py-3 rounded-xl font-medium transition-colors"
+                  className={`mt-8 w-full rounded-full py-3.5 text-sm font-semibold transition-all ${
+                    ind.highlight
+                      ? 'bg-[#CCFF00] text-black hover:bg-[#d9ff33]'
+                      : 'bg-[#0d0f0d] text-white hover:bg-neutral-800 dark:bg-[#CCFF00] dark:text-black dark:hover:bg-[#d9ff33]'
+                  }`}
                 >
-                  Buy {ind.name} - ₹{ind.price.toLocaleString()}
+                  Buy {ind.name} — ₹{ind.price.toLocaleString('en-IN')}
                 </button>
               </div>
             ))}
@@ -390,21 +435,23 @@ export default function IndicatorsPage() {
       </section>
 
       {/* Why Choose Us */}
-      <section className="py-16 px-6 bg-neutral-50">
-        <div className="max-w-4xl mx-auto">
-          <h2 className="text-2xl font-bold text-neutral-900 mb-8 text-center">Why Traders Choose PaperPe Indicators</h2>
-          <div className="grid md:grid-cols-3 gap-6">
+      <section className="bg-theme-bg px-6 py-20">
+        <div className="mx-auto max-w-5xl">
+          <h2 className="rh-serif text-center text-3xl font-normal text-theme-ink md:text-4xl">
+            Why traders choose PaperPe indicators
+          </h2>
+          <div className="mt-12 grid gap-8 md:grid-cols-3">
             {[
-              { icon: Target, title: 'India-Focused', desc: 'Calibrated for NSE, MCX timings and volatility patterns' },
-              { icon: Zap, title: 'Clear Signals', desc: 'No ambiguity. Score-based system tells you exactly what to do' },
-              { icon: Shield, title: 'One-Time Payment', desc: 'Pay once, use forever. No subscriptions, no recurring fees' },
-            ].map((item, i) => (
-              <div key={i} className="text-center">
-                <div className="w-12 h-12 bg-[#00C076]/10 rounded-xl flex items-center justify-center mx-auto mb-4">
-                  <item.icon className="w-6 h-6 text-[#00C076]" />
+              { icon: Target, title: 'India-Focused', desc: 'Calibrated specifically for NSE, BANKNIFTY, and MCX timings and volatility regimes.' },
+              { icon: Zap, title: 'Clear Signals', desc: 'Zero guesswork. Score-based entries and levels tell you what the chart is doing.' },
+              { icon: Shield, title: 'One-Time Payment', desc: 'Pay once and keep it forever. No monthly SaaS subscription traps.' },
+            ].map((item) => (
+              <div key={item.title} className="rounded-3xl border border-theme-border bg-theme-soft p-7">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black">
+                  <item.icon className="h-5 w-5" />
                 </div>
-                <h3 className="font-semibold text-neutral-900 mb-2">{item.title}</h3>
-                <p className="text-neutral-500 text-sm">{item.desc}</p>
+                <h3 className="mt-5 text-lg font-semibold text-theme-ink">{item.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-theme-muted">{item.desc}</p>
               </div>
             ))}
           </div>
@@ -412,19 +459,33 @@ export default function IndicatorsPage() {
       </section>
 
       {/* FAQ */}
-      <section className="relative py-16 px-6 overflow-hidden">
-        <div className="max-w-3xl mx-auto">
-          <h2 className="text-2xl font-bold text-neutral-900 mb-8 text-center">Frequently Asked Questions</h2>
-          <div className="space-y-4">
+      <section className="border-t border-theme-border bg-theme-soft px-6 py-20">
+        <div className="mx-auto max-w-3xl">
+          <h2 className="rh-serif text-center text-3xl font-normal text-theme-ink md:text-4xl">
+            Frequently asked questions
+          </h2>
+          <div className="mt-10 divide-y divide-theme-border border-y border-theme-border">
             {[
-              { q: 'How do I receive my indicator right now?', a: 'After purchase, our team delivers your access manually on WhatsApp or email. Your dashboard will show the delivery status, and direct downloads will appear there once file access is enabled.' },
-              { q: 'Do I need TradingView Premium?', a: 'No, these work on free TradingView accounts. Premium is only needed if you want to use more than 3 indicators on one chart.' },
-              { q: 'Can I use on multiple devices?', a: 'Yes, once added to your TradingView account, it works everywhere you log in.' },
-              { q: 'Is there a refund policy?', a: 'Due to the digital nature of the product, we do not offer refunds. Please review the features carefully before purchasing.' },
-            ].map((faq, i) => (
-              <div key={i} className="bg-white border border-neutral-200 rounded-xl p-6">
-                <h3 className="font-semibold text-neutral-900 mb-2">{faq.q}</h3>
-                <p className="text-neutral-500 text-sm">{faq.a}</p>
+              {
+                q: 'How do I receive my indicator right now?',
+                a: 'After purchase, our team delivers your access manually on WhatsApp or email. Your dashboard shows the live delivery status, and direct downloads appear there once file access is enabled.',
+              },
+              {
+                q: 'Do I need TradingView Premium?',
+                a: 'No, all indicators run on free TradingView accounts. TradingView Premium is only needed if you want more than 3 indicators active on a single pane.',
+              },
+              {
+                q: 'Can I use it across multiple devices?',
+                a: 'Yes. Once added to your TradingView account, it syncs across desktop web, mobile, and tablet.',
+              },
+              {
+                q: 'Is there a refund policy?',
+                a: 'Because digital Pine Script access cannot be returned once delivered, sales are final by default except for duplicate or undelivered orders. See our refund policy page for full details.',
+              },
+            ].map((faq) => (
+              <div key={faq.q} className="py-6">
+                <h3 className="text-base font-semibold text-theme-ink">{faq.q}</h3>
+                <p className="mt-2 text-sm leading-6 text-theme-muted">{faq.a}</p>
               </div>
             ))}
           </div>
@@ -433,111 +494,132 @@ export default function IndicatorsPage() {
 
       {/* Payment Modal */}
       {showModal && selectedProduct && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl p-6 max-w-md w-full">
-            <h3 className="text-xl font-bold text-neutral-900 mb-2">Buy {selectedProduct.name}</h3>
-            <p className="text-neutral-500 mb-4">Amount: <span className="font-bold text-neutral-900">₹{selectedProduct.price.toLocaleString()}</span></p>
-            
-            <div className="space-y-3 mb-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl border border-theme-border bg-theme-card p-7 text-theme-ink shadow-2xl">
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="rh-kicker">Checkout</p>
+                <h3 className="rh-serif mt-1 text-2xl font-normal">Buy {selectedProduct.name}</h3>
+              </div>
+              <button onClick={() => setShowModal(false)} className="text-theme-muted hover:text-theme-ink">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="mt-2 text-sm text-theme-muted">
+              Total payable:{' '}
+              <span className="rh-mono font-semibold text-[#008f04] dark:text-[#CCFF00]">
+                ₹{selectedProduct.price.toLocaleString('en-IN')}
+              </span>
+            </p>
+
+            <div className="mt-6 space-y-3">
               <input
                 type="text"
-                placeholder="Your Name"
+                placeholder="Your Full Name"
                 value={formData.name}
-                onChange={(e) => setFormData({...formData, name: e.target.value})}
-                className="w-full px-4 py-3 border border-neutral-200 rounded-xl focus:outline-none focus:border-[#00C076] focus:outline-none"
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                className="rh-input"
               />
               <input
                 type="email"
                 placeholder="Email Address"
                 value={formData.email}
-                onChange={(e) => setFormData({...formData, email: e.target.value})}
-                className="w-full px-4 py-3 border border-neutral-200 rounded-xl focus:outline-none focus:border-[#00C076] focus:outline-none"
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                className="rh-input"
               />
               <input
                 type="tel"
                 placeholder="WhatsApp Number"
                 value={formData.phone}
-                onChange={(e) => setFormData({...formData, phone: e.target.value})}
-                className="w-full px-4 py-3 border border-neutral-200 rounded-xl focus:outline-none focus:border-[#00C076] focus:outline-none"
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                className="rh-input"
               />
             </div>
 
-            <div className="flex gap-3">
+            <div className="mt-6 flex gap-3">
               <button
                 onClick={() => setShowModal(false)}
-                className="flex-1 py-3 border border-neutral-200 rounded-xl text-neutral-500 hover:bg-neutral-100"
+                className="flex-1 rounded-full border border-theme-border py-3 text-sm font-medium text-theme-muted hover:text-theme-ink"
               >
                 Cancel
               </button>
               <button
                 onClick={handlePayment}
                 disabled={loading}
-                className="flex-1 py-3 bg-[#00a865] text-neutral-900 rounded-xl font-semibold hover:bg-[#00a865] disabled:opacity-50"
+                className="rh-pill-dark flex-1 py-3 disabled:opacity-50"
               >
-                {loading ? 'Processing...' : `Pay ₹${selectedProduct.price.toLocaleString()}`}
+                {loading ? 'Processing...' : `Pay ₹${selectedProduct.price.toLocaleString('en-IN')}`}
               </button>
             </div>
-            
-            <p className="text-center text-neutral-500 text-xs mt-4">
-              🔒 Secure payment via Razorpay. Delivery is currently handled manually on WhatsApp or email.
+
+            <p className="mt-4 text-center text-xs text-theme-muted">
+              Secured by Razorpay. Delivery is handled via WhatsApp, email, and your PaperPe dashboard.
             </p>
           </div>
         </div>
       )}
 
-      {/* Auth Modal — shown when unauthenticated user clicks Buy */}
+      {/* Auth Modal */}
       {showAuthModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white border border-neutral-200 rounded-2xl p-6 md:p-8 max-w-sm w-full mx-4 shadow-2xl">
-            <div className="flex items-center justify-between mb-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <div className="mx-4 w-full max-w-sm rounded-3xl border border-theme-border bg-theme-card p-7 text-theme-ink shadow-2xl">
+            <div className="mb-6 flex items-center justify-between">
               <div>
-                <h3 className="text-xl font-bold text-neutral-900">Sign in to continue</h3>
-                <p className="text-neutral-500 text-sm mt-1">Create an account to purchase indicators</p>
+                <h3 className="rh-serif text-2xl font-normal">Sign in to continue</h3>
+                <p className="mt-1 text-sm text-theme-muted">Attach this purchase to your PaperPe account</p>
               </div>
-              <button onClick={() => setShowAuthModal(false)} className="text-neutral-500 hover:text-neutral-900 transition-colors">
-                <X className="w-5 h-5" />
+              <button onClick={() => setShowAuthModal(false)} className="text-theme-muted hover:text-theme-ink">
+                <X className="h-5 w-5" />
               </button>
             </div>
 
             {selectedProduct && (
-              <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-4 mb-6">
-                <p className="text-neutral-500 text-xs mb-1">You're buying</p>
-                <p className="text-neutral-900 font-semibold">{selectedProduct.name}</p>
-                <p className="text-[#00C076] font-bold text-lg mt-1">₹{selectedProduct.price.toLocaleString()}</p>
+              <div className="mb-6 rounded-2xl border border-theme-border bg-theme-soft p-4">
+                <p className="text-xs text-theme-muted">Selected item</p>
+                <p className="mt-0.5 font-semibold">{selectedProduct.name}</p>
+                <p className="rh-mono mt-1 text-lg font-semibold text-[#008f04] dark:text-[#CCFF00]">
+                  ₹{selectedProduct.price.toLocaleString('en-IN')}
+                </p>
               </div>
             )}
 
             <button
               onClick={handleGoogleLogin}
               disabled={authLoading}
-              className="w-full flex items-center justify-center gap-3 bg-white hover:bg-neutral-100 text-neutral-900 font-semibold py-3 px-4 rounded-xl transition-colors mb-3 disabled:opacity-60"
+              className="mb-3 flex w-full items-center justify-center gap-3 rounded-full border border-theme-border bg-theme-soft px-4 py-3 text-sm font-semibold text-theme-ink transition-colors hover:border-theme-ink disabled:opacity-60"
             >
-              <svg className="w-5 h-5" viewBox="0 0 24 24">
-                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+              <svg className="h-5 w-5" viewBox="0 0 24 24">
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
               </svg>
               {authLoading ? 'Redirecting...' : 'Continue with Google'}
             </button>
 
             <div className="relative my-4">
-              <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-neutral-200" /></div>
-              <div className="relative flex justify-center text-xs text-neutral-500"><span className="bg-white px-3">or</span></div>
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-theme-border" />
+              </div>
+              <div className="relative flex justify-center text-xs text-theme-muted">
+                <span className="bg-theme-card px-3">or</span>
+              </div>
             </div>
 
             <div className="flex gap-3">
-              <Link href={`/login?redirect=/indicators`} className="flex-1 flex items-center justify-center gap-2 bg-neutral-50 border border-neutral-200 hover:border-gray-600 text-neutral-600 hover:text-neutral-900 py-3 rounded-xl text-sm font-medium transition-all">
-                <LogIn className="w-4 h-4" /> Log in
+              <Link
+                href="/login?redirect=/indicators"
+                className="flex flex-1 items-center justify-center gap-2 rounded-full border border-theme-border py-2.5 text-sm font-medium text-theme-ink hover:bg-theme-soft"
+              >
+                <LogIn className="h-4 w-4" /> Log in
               </Link>
-              <Link href={`/signup?redirect=/indicators`} className="flex-1 flex items-center justify-center gap-2 bg-[#00C076]/10 border border-[#00C076]/30 hover:bg-[#00C076]/20 text-[#00C076] py-3 rounded-xl text-sm font-medium transition-all">
-                <UserPlus className="w-4 h-4" /> Sign up
+              <Link
+                href="/signup?redirect=/indicators"
+                className="rh-pill-dark flex-1 py-2.5 text-sm"
+              >
+                <UserPlus className="h-4 w-4" /> Sign up
               </Link>
             </div>
-
-            <p className="text-center text-neutral-500 text-xs mt-4">
-              🔒 Your data is safe. We use Google OAuth.
-            </p>
           </div>
         </div>
       )}

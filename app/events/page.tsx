@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { Zap } from 'lucide-react';
 
 interface CalEvent {
   date: string;
@@ -12,13 +13,11 @@ interface CalEvent {
 }
 
 const EVENTS: CalEvent[] = [
-  // RBI 2026
   { date: '2026-04-09', label: 'RBI Monetary Policy', type: 'rbi', impact: 'high', note: 'Repo rate decision at 10:00 AM IST' },
   { date: '2026-06-06', label: 'RBI Monetary Policy', type: 'rbi', impact: 'high', note: 'Repo rate decision at 10:00 AM IST' },
   { date: '2026-08-08', label: 'RBI Monetary Policy', type: 'rbi', impact: 'high', note: 'Repo rate decision at 10:00 AM IST' },
   { date: '2026-10-08', label: 'RBI Monetary Policy', type: 'rbi', impact: 'high', note: 'Repo rate decision at 10:00 AM IST' },
   { date: '2026-12-05', label: 'RBI Monetary Policy', type: 'rbi', impact: 'high', note: 'Repo rate decision at 10:00 AM IST' },
-  // FOMC 2026
   { date: '2026-03-19', label: 'US FOMC Meeting', type: 'fomc', impact: 'high', note: 'Fed rate decision ~2:00 AM IST next day' },
   { date: '2026-05-07', label: 'US FOMC Meeting', type: 'fomc', impact: 'high', note: 'Fed rate decision ~2:00 AM IST next day' },
   { date: '2026-06-18', label: 'US FOMC Meeting', type: 'fomc', impact: 'high', note: 'Fed rate decision ~2:00 AM IST next day' },
@@ -26,36 +25,27 @@ const EVENTS: CalEvent[] = [
   { date: '2026-09-17', label: 'US FOMC Meeting', type: 'fomc', impact: 'high', note: 'Fed rate decision ~2:00 AM IST next day' },
   { date: '2026-10-29', label: 'US FOMC Meeting', type: 'fomc', impact: 'high', note: 'Fed rate decision ~2:00 AM IST next day' },
   { date: '2026-12-17', label: 'US FOMC Meeting', type: 'fomc', impact: 'high', note: 'Fed rate decision ~2:00 AM IST next day' },
-  // NIFTY Monthly expiry (last Thursday)
-  { date: '2026-03-26', label: 'NIFTY Monthly Expiry', type: 'expiry', impact: 'medium', note: 'Max OI positions close — expect higher volatility' },
-  { date: '2026-04-30', label: 'NIFTY Monthly Expiry', type: 'expiry', impact: 'medium', note: 'Max OI positions close — expect higher volatility' },
-  { date: '2026-05-28', label: 'NIFTY Monthly Expiry', type: 'expiry', impact: 'medium', note: 'Max OI positions close — expect higher volatility' },
-  { date: '2026-06-25', label: 'NIFTY Monthly Expiry', type: 'expiry', impact: 'medium', note: 'Max OI positions close — expect higher volatility' },
-  { date: '2026-07-30', label: 'NIFTY Monthly Expiry', type: 'expiry', impact: 'medium', note: 'Max OI positions close — expect higher volatility' },
-  { date: '2026-08-27', label: 'NIFTY Monthly Expiry', type: 'expiry', impact: 'medium', note: 'Max OI positions close — expect higher volatility' },
-  { date: '2026-09-24', label: 'NIFTY Monthly Expiry', type: 'expiry', impact: 'medium', note: 'Max OI positions close — expect higher volatility' },
-  { date: '2026-10-29', label: 'NIFTY Monthly Expiry', type: 'expiry', impact: 'medium', note: 'Max OI positions close — expect higher volatility' },
-  { date: '2026-11-26', label: 'NIFTY Monthly Expiry', type: 'expiry', impact: 'medium', note: 'Max OI positions close — expect higher volatility' },
-  { date: '2026-12-31', label: 'NIFTY Monthly Expiry', type: 'expiry', impact: 'medium', note: 'Max OI positions close — expect higher volatility' },
-  // Budget
+  { date: '2026-03-26', label: 'NIFTY Monthly Expiry', type: 'expiry', impact: 'medium', note: 'Max OI positions roll — expect higher volatility' },
+  { date: '2026-04-30', label: 'NIFTY Monthly Expiry', type: 'expiry', impact: 'medium', note: 'Max OI positions roll — expect higher volatility' },
+  { date: '2026-05-28', label: 'NIFTY Monthly Expiry', type: 'expiry', impact: 'medium', note: 'Max OI positions roll — expect higher volatility' },
+  { date: '2026-06-25', label: 'NIFTY Monthly Expiry', type: 'expiry', impact: 'medium', note: 'Max OI positions roll — expect higher volatility' },
+  { date: '2026-07-30', label: 'NIFTY Monthly Expiry', type: 'expiry', impact: 'medium', note: 'Max OI positions roll — expect higher volatility' },
+  { date: '2026-08-27', label: 'NIFTY Monthly Expiry', type: 'expiry', impact: 'medium', note: 'Max OI positions roll — expect higher volatility' },
+  { date: '2026-09-24', label: 'NIFTY Monthly Expiry', type: 'expiry', impact: 'medium', note: 'Max OI positions roll — expect higher volatility' },
+  { date: '2026-10-29', label: 'NIFTY Monthly Expiry', type: 'expiry', impact: 'medium', note: 'Max OI positions roll — expect higher volatility' },
+  { date: '2026-11-26', label: 'NIFTY Monthly Expiry', type: 'expiry', impact: 'medium', note: 'Max OI positions roll — expect higher volatility' },
+  { date: '2026-12-31', label: 'NIFTY Monthly Expiry', type: 'expiry', impact: 'medium', note: 'Max OI positions roll — expect higher volatility' },
   { date: '2027-02-01', label: 'Union Budget 2027-28', type: 'budget', impact: 'high', note: 'Finance Minister speech starts ~11:00 AM IST' },
-  // Other
-  { date: '2026-04-01', label: 'New Financial Year', type: 'other', impact: 'low', note: 'FII/DII repositioning, can cause gap opens' },
-  { date: '2026-03-21', label: 'Holi (Market Holiday)', type: 'other', impact: 'low', note: 'NSE/BSE closed — no trading' },
-  { date: '2026-04-14', label: 'Dr Ambedkar Jayanti (Market Holiday)', type: 'other', impact: 'low', note: 'NSE/BSE closed' },
-  { date: '2026-04-17', label: 'Good Friday (Market Holiday)', type: 'other', impact: 'low', note: 'NSE/BSE closed' },
-  { date: '2026-05-01', label: 'Maharashtra Day (Market Holiday)', type: 'other', impact: 'low', note: 'NSE/BSE closed' },
+  { date: '2026-04-01', label: 'New Financial Year', type: 'other', impact: 'low', note: 'FII/DII repositioning, watch gap opens' },
 ];
 
-const TYPE_CONFIG = {
-  rbi:    { color: '#00C076', bg: 'rgba(0,192,118,0.12)',    label: 'RBI' },
-  fomc:   { color: '#58a6ff', bg: 'rgba(88,166,255,0.12)',  label: 'FOMC' },
-  expiry: { color: '#f0883e', bg: 'rgba(240,136,62,0.12)',  label: 'Expiry' },
-  budget: { color: '#bc8cff', bg: 'rgba(188,140,255,0.12)', label: 'Budget' },
-  other:  { color: '#737373', bg: 'rgba(139,148,158,0.12)', label: 'Holiday' },
+const TYPE_STYLES: Record<CalEvent['type'], { label: string; badge: string }> = {
+  rbi: { label: 'RBI', badge: 'bg-[#00C805]/15 text-[#009E04] dark:text-[#00C805]' },
+  fomc: { label: 'FOMC', badge: 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black' },
+  expiry: { label: 'Expiry', badge: 'bg-amber-500/15 text-amber-700 dark:text-amber-400' },
+  budget: { label: 'Budget', badge: 'bg-[#FF5000]/15 text-[#e04400] dark:text-[#FF5000]' },
+  other: { label: 'Calendar', badge: 'bg-theme-soft text-theme-muted' },
 };
-
-const IMPACT_COLOR = { high: '#f85149', medium: '#f0883e', low: '#737373' };
 
 const today = new Date().toISOString().split('T')[0];
 
@@ -67,149 +57,141 @@ function daysFromNow(dateStr: string): number {
 }
 
 function formatDate(dateStr: string): string {
-  const d = new Date(dateStr);
-  return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(dateStr).toLocaleDateString('en-IN', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
 }
 
 export default function EventsCalendar() {
   const [filter, setFilter] = useState<'all' | 'rbi' | 'fomc' | 'expiry' | 'budget'>('all');
 
-  const upcoming = EVENTS
-    .filter(e => e.date >= today)
-    .filter(e => filter === 'all' || e.type === filter)
+  const upcoming = EVENTS.filter((e) => e.date >= today)
+    .filter((e) => filter === 'all' || e.type === filter)
     .sort((a, b) => a.date.localeCompare(b.date));
 
-  const next5 = EVENTS
-    .filter(e => e.date >= today && e.impact === 'high')
+  const nextHigh = EVENTS.filter((e) => e.date >= today && e.impact === 'high')
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 3);
 
-  const filterBtnStyle = (active: boolean): React.CSSProperties => ({
-    padding: '7px 16px', borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: 'pointer',
-    background: active ? 'rgba(0,192,118,0.15)' : '#f5f5f5',
-    color: active ? '#00C076' : '#737373',
-    border: active ? '1px solid rgba(0,192,118,0.4)' : '1px solid #d4d4d4',
-  });
-
   return (
-    <div style={{ minHeight: '100vh', background: '#ffffff', color: '#171717', fontFamily: 'Inter, system-ui, sans-serif' }}>
-      <nav style={{ borderBottom: '1px solid #e5e5e5', padding: '14px 24px', display: 'flex', alignItems: 'center', gap: 16 }}>
-        <Link href="/" style={{ color: '#00C076', fontWeight: 700, fontSize: 18, textDecoration: 'none' }}>PaperPe</Link>
-        <span style={{ color: '#d4d4d4' }}>›</span>
-        <span style={{ color: '#737373', fontSize: 14 }}>F&amp;O Events Calendar</span>
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: 12 }}>
-          <Link href="/brokerage-calculator" style={{ color: '#737373', fontSize: 13, textDecoration: 'none' }}>Brokerage</Link>
-          <Link href="/position-sizing-calculator" style={{ color: '#737373', fontSize: 13, textDecoration: 'none' }}>Position Sizing</Link>
-          <Link href="/options-pl-calculator" style={{ color: '#737373', fontSize: 13, textDecoration: 'none' }}>Options P&amp;L</Link>
-        </div>
-      </nav>
-
-      <div style={{ maxWidth: 900, margin: '0 auto', padding: '40px 24px' }}>
-        <div style={{ marginBottom: 32 }}>
-          <h1 style={{ fontSize: 28, fontWeight: 700, margin: '0 0 8px' }}>F&amp;O Events Calendar 2026</h1>
-          <p style={{ color: '#737373', margin: 0, fontSize: 15 }}>
-            RBI policy dates, FOMC meetings, monthly expiries, and market holidays. Bookmark this page — check it before every trade.
+    <div className="min-h-screen bg-theme-soft text-theme-ink">
+      <section className="border-b border-theme-border bg-theme-bg px-6 py-14">
+        <div className="mx-auto max-w-5xl">
+          <p className="rh-kicker">Macro &amp; Expiry Schedule</p>
+          <h1 className="rh-serif mt-3 text-4xl font-normal md:text-5xl">F&amp;O Events Calendar 2026</h1>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-theme-muted">
+            RBI policy decisions, US FOMC meetings, NIFTY monthly expiries, and Union Budget sessions. Check this before sizing overnight option positions.
           </p>
-        </div>
 
-        {/* Upcoming high-impact events */}
-        <div style={{ marginBottom: 32 }}>
-          <h2 style={{ fontSize: 15, fontWeight: 600, marginBottom: 12, color: '#737373' }}>⚡ Next High-Impact Events</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
-            {next5.map(e => {
+          <div className="mt-8 grid gap-4 md:grid-cols-3">
+            {nextHigh.map((e) => {
               const days = daysFromNow(e.date);
-              const cfg = TYPE_CONFIG[e.type];
               return (
-                <div key={e.date + e.label} style={{ background: cfg.bg, border: `1px solid ${cfg.color}40`, borderRadius: 12, padding: 18 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                    <span style={{ fontSize: 11, fontWeight: 600, color: cfg.color, background: `${cfg.color}20`, padding: '2px 8px', borderRadius: 4 }}>
-                      {cfg.label}
+                <div key={e.date + e.label} className="rounded-2xl border border-theme-border bg-theme-soft p-5">
+                  <div className="flex items-center justify-between">
+                    <span className="rounded-full bg-[#0d0f0d] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black">
+                      {TYPE_STYLES[e.type].label}
                     </span>
-                    <span style={{ fontSize: 11, color: days <= 7 ? '#f85149' : '#737373' }}>
-                      {days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `${days} days`}
+                    <span className={`rh-mono text-xs font-semibold ${days <= 7 ? 'text-[#e04400] dark:text-[#FF5000]' : 'text-theme-muted'}`}>
+                      {days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `${days}d away`}
                     </span>
                   </div>
-                  <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>{e.label}</div>
-                  <div style={{ fontSize: 12, color: '#737373' }}>{formatDate(e.date)}</div>
+                  <p className="mt-3 font-semibold">{e.label}</p>
+                  <p className="mt-1 text-xs text-theme-muted">{formatDate(e.date)}</p>
                 </div>
               );
             })}
           </div>
         </div>
+      </section>
 
-        {/* Filter */}
-        <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
-          {(['all', 'rbi', 'fomc', 'expiry', 'budget'] as const).map(f => (
-            <button key={f} onClick={() => setFilter(f)} style={filterBtnStyle(filter === f)}>
-              {f === 'all' ? 'All Events' : f === 'rbi' ? '🟢 RBI Policy' : f === 'fomc' ? '🔵 FOMC' : f === 'expiry' ? '🟠 Monthly Expiry' : '🟣 Budget'}
+      <main className="mx-auto max-w-5xl px-6 py-10">
+        <div className="mb-6 flex flex-wrap gap-2">
+          {(['all', 'rbi', 'fomc', 'expiry', 'budget'] as const).map((f) => (
+            <button
+              key={f}
+              onClick={() => setFilter(f)}
+              className={`rounded-full px-4 py-2 text-xs font-semibold transition-all ${
+                filter === f
+                  ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
+                  : 'border border-theme-border bg-theme-card text-theme-muted'
+              }`}
+            >
+              {f === 'all'
+                ? 'All Events'
+                : f === 'rbi'
+                  ? 'RBI Policy'
+                  : f === 'fomc'
+                    ? 'FOMC'
+                    : f === 'expiry'
+                      ? 'Monthly Expiry'
+                      : 'Union Budget'}
             </button>
           ))}
         </div>
 
-        {/* Events list */}
-        <div style={{ background: '#fafafa', border: '1px solid #e5e5e5', borderRadius: 12, overflow: 'hidden' }}>
-          {upcoming.length === 0 && (
-            <div style={{ padding: 32, textAlign: 'center', color: '#737373' }}>No upcoming events in this category</div>
+        <div className="rh-surface-panel overflow-hidden">
+          {upcoming.length === 0 ? (
+            <div className="p-10 text-center text-sm text-theme-muted">No upcoming events in this category.</div>
+          ) : (
+            <div className="divide-y divide-theme-border">
+              {upcoming.map((e) => {
+                const days = daysFromNow(e.date);
+                const cfg = TYPE_STYLES[e.type];
+                const isSoon = days <= 7;
+                return (
+                  <div
+                    key={e.date + e.label}
+                    className={`flex flex-wrap items-center gap-4 px-6 py-4 ${isSoon ? 'bg-[#FF5000]/[0.05]' : ''}`}
+                  >
+                    <div className="w-16 text-center">
+                      <p className={`rh-mono text-2xl font-semibold ${isSoon ? 'text-[#e04400] dark:text-[#FF5000]' : ''}`}>
+                        {new Date(e.date).getDate()}
+                      </p>
+                      <p className="text-[11px] uppercase text-theme-muted">
+                        {new Date(e.date).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}
+                      </p>
+                    </div>
+                    <span className={`rounded-full px-3 py-1 text-xs font-semibold ${cfg.badge}`}>{cfg.label}</span>
+                    <div className="min-w-[200px] flex-1">
+                      <p className="font-semibold">{e.label}</p>
+                      {e.note && <p className="text-xs text-theme-muted">{e.note}</p>}
+                    </div>
+                    <div className="text-right">
+                      <span
+                        className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase ${
+                          e.impact === 'high' ? 'bg-[#FF5000]/15 text-[#e04400] dark:text-[#FF5000]' : 'bg-theme-soft text-theme-muted'
+                        }`}
+                      >
+                        {e.impact} impact
+                      </span>
+                      <p className={`rh-mono mt-1 text-xs ${isSoon ? 'text-[#e04400] dark:text-[#FF5000]' : 'text-theme-muted'}`}>
+                        {days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `${days}d away`}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           )}
-          {upcoming.map((e, i) => {
-            const days = daysFromNow(e.date);
-            const cfg = TYPE_CONFIG[e.type];
-            const isSoon = days <= 7;
-            return (
-              <div key={e.date + e.label} style={{
-                padding: '16px 24px',
-                borderBottom: i < upcoming.length - 1 ? '1px solid #e5e5e5' : 'none',
-                background: isSoon ? 'rgba(248,81,73,0.03)' : 'transparent',
-                display: 'flex', alignItems: 'center', gap: 16,
-              }}>
-                {/* Date */}
-                <div style={{ minWidth: 80, textAlign: 'center' }}>
-                  <div style={{ fontSize: 20, fontWeight: 700, color: isSoon ? '#f85149' : '#171717' }}>
-                    {new Date(e.date).getDate()}
-                  </div>
-                  <div style={{ fontSize: 11, color: '#737373' }}>
-                    {new Date(e.date).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}
-                  </div>
-                </div>
-
-                {/* Tag */}
-                <div style={{ minWidth: 80 }}>
-                  <span style={{ fontSize: 11, fontWeight: 600, color: cfg.color, background: cfg.bg, padding: '3px 10px', borderRadius: 6 }}>
-                    {cfg.label}
-                  </span>
-                </div>
-
-                {/* Details */}
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 2 }}>{e.label}</div>
-                  {e.note && <div style={{ fontSize: 12, color: '#737373' }}>{e.note}</div>}
-                </div>
-
-                {/* Impact + days */}
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: 11, color: IMPACT_COLOR[e.impact], background: `${IMPACT_COLOR[e.impact]}15`, padding: '2px 8px', borderRadius: 4, marginBottom: 4, display: 'inline-block' }}>
-                    {e.impact} impact
-                  </div>
-                  <div style={{ fontSize: 12, color: isSoon ? '#f85149' : '#737373', display: 'block' }}>
-                    {days === 0 ? '🔴 Today' : days === 1 ? '🟡 Tomorrow' : `${days}d away`}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
         </div>
 
-        {/* Info box */}
-        <div style={{ marginTop: 24, background: 'rgba(0,192,118,0.05)', border: '1px solid rgba(0,192,118,0.15)', borderRadius: 12, padding: 20 }}>
-          <h3 style={{ margin: '0 0 10px', fontSize: 14, fontWeight: 600, color: '#00C076' }}>Why event dates matter more than most traders realise</h3>
-          <p style={{ margin: 0, fontSize: 14, color: '#737373', lineHeight: 1.7 }}>
-            RBI and FOMC events cause IV spikes before the announcement and IV crush immediately after.
-            Options bought the day before at elevated IV often lose value even when the market moves your way.
-            The traders who profit on event days are usually the ones who planned 3–5 days in advance — not the ones reacting on the day.
-            Simulate event trades on <Link href="/" style={{ color: '#00C076' }}>PaperPe</Link> to build your event playbook before real money is at stake.
+        <div className="rh-surface-panel mt-8 p-7">
+          <p className="rh-kicker flex items-center gap-2">
+            <Zap className="h-4 w-4" /> Why event dates move option premiums
+          </p>
+          <p className="mt-3 text-sm leading-7 text-theme-muted">
+            RBI and FOMC announcements trigger implied volatility (IV) expansion beforehand followed by rapid IV crush immediately after the release. Simulate event setups on{' '}
+            <Link href="/trade" className="font-semibold text-[#008f04] underline dark:text-[#CCFF00]">
+              PaperPe
+            </Link>{' '}
+            before deploying real capital.
           </p>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

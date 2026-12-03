@@ -2,133 +2,74 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Play, Clock, BookOpen, Trophy, ChevronRight, Star, Users, BarChart2 } from 'lucide-react';
+import { Play, Clock, BookOpen, ChevronRight, Star, Users } from 'lucide-react';
 
 const courses = [
-  {
-    id: 1,
-    title: 'Stock Market Basics',
-    description: 'Learn the fundamentals of stock markets, how they work, and key terminology.',
-    duration: '45 min',
-    lessons: 8,
-    level: 'Beginner',
-    image: '📈',
-    enrolled: 2340,
-  },
-  {
-    id: 2,
-    title: 'Technical Analysis 101',
-    description: 'Master candlestick patterns, support/resistance, and trend identification.',
-    duration: '2 hrs',
-    lessons: 15,
-    level: 'Beginner',
-    image: '📊',
-    enrolled: 1890,
-  },
-  {
-    id: 3,
-    title: 'Options Trading Fundamentals',
-    description: 'Understand calls, puts, strike prices, expiry, and basic options strategies.',
-    duration: '3 hrs',
-    lessons: 20,
-    level: 'Intermediate',
-    image: '🎯',
-    enrolled: 1560,
-  },
-  {
-    id: 4,
-    title: 'Risk Management',
-    description: 'Learn position sizing, stop losses, and how to protect your capital.',
-    duration: '1.5 hrs',
-    lessons: 10,
-    level: 'Beginner',
-    image: '🛡️',
-    enrolled: 2100,
-  },
-  {
-    id: 5,
-    title: 'Reading Option Chain',
-    description: 'Decode OI, IV, PCR, and use option chain data to predict market direction.',
-    duration: '2.5 hrs',
-    lessons: 12,
-    level: 'Intermediate',
-    image: '🔍',
-    enrolled: 980,
-  },
-  {
-    id: 6,
-    title: 'Intraday Trading Strategies',
-    description: 'Proven strategies for day trading including ORB, VWAP, and momentum plays.',
-    duration: '4 hrs',
-    lessons: 25,
-    level: 'Advanced',
-    image: '⚡',
-    enrolled: 750,
-  },
+  { id: 1, title: 'Stock Market Basics', description: 'Learn the fundamentals of Indian stock markets, order types, and market structure.', duration: '45 min', lessons: 8, level: 'Beginner', image: '📈', enrolled: 2340 },
+  { id: 2, title: 'Technical Analysis 101', description: 'Master candlestick patterns, support/resistance, and trend identification.', duration: '2 hrs', lessons: 15, level: 'Beginner', image: '📊', enrolled: 1890 },
+  { id: 3, title: 'Options Trading Fundamentals', description: 'Understand calls, puts, strike prices, expiry, and core options strategies.', duration: '3 hrs', lessons: 20, level: 'Intermediate', image: '🎯', enrolled: 1560 },
+  { id: 4, title: 'Risk Management', description: 'Learn position sizing, stop losses, and how to protect your trading capital.', duration: '1.5 hrs', lessons: 10, level: 'Beginner', image: '🛡️', enrolled: 2100 },
+  { id: 5, title: 'Reading Option Chain', description: 'Decode OI, IV, PCR, and use option chain data to gauge institutional bias.', duration: '2.5 hrs', lessons: 12, level: 'Intermediate', image: '🔍', enrolled: 980 },
+  { id: 6, title: 'Intraday Trading Strategies', description: 'Structured setups for day trading including ORB, VWAP, and momentum plays.', duration: '4 hrs', lessons: 25, level: 'Advanced', image: '⚡', enrolled: 750 },
 ];
 
 const articles = [
-  { title: 'What is Paper Trading?', readTime: '5 min', category: 'Basics' },
-  { title: 'Top 5 Mistakes New Traders Make', readTime: '8 min', category: 'Tips' },
-  { title: 'How to Build a Trading Plan', readTime: '10 min', category: 'Strategy' },
-  { title: 'Understanding Market Volatility', readTime: '7 min', category: 'Concepts' },
+  { title: 'Why 95% of F&O Traders Lose Money', readTime: '11 min', category: 'Psychology', slug: 'why-95-percent-traders-lose-money' },
+  { title: 'How to Actually Read an Option Chain', readTime: '10 min', category: 'Options', slug: 'how-to-read-option-chain' },
+  { title: 'Position Sizing: The Key to Surviving', readTime: '9 min', category: 'Risk Management', slug: 'position-sizing-guide' },
+  { title: 'Theta Decay & Time Value Explained', readTime: '9 min', category: 'Options', slug: 'theta-decay-options' },
 ];
 
 export default function LearnPage() {
   const [selectedLevel, setSelectedLevel] = useState('All');
 
-  const filteredCourses = selectedLevel === 'All' 
-    ? courses 
-    : courses.filter(c => c.level === selectedLevel);
+  const filteredCourses =
+    selectedLevel === 'All' ? courses : courses.filter((c) => c.level === selectedLevel);
 
   return (
-    <div className="min-h-screen bg-white">
-      {/* Hero */}
-      <div className="bg-gradient-to-b from-[#00C076]/10 to-transparent py-16 px-6">
-        <div className="max-w-7xl mx-auto">
-          <div className="flex items-center gap-2 text-[#00C076] text-sm mb-4">
-            <BookOpen className="w-4 h-4" />
-            Learning Center
+    <div className="min-h-screen bg-theme-soft text-theme-ink transition-colors">
+      <section className="border-b border-theme-border bg-theme-bg px-6 py-16 text-theme-ink">
+        <div className="mx-auto max-w-7xl">
+          <div className="rh-kicker inline-flex items-center gap-2 rounded-full bg-[#00C805]/10 px-3.5 py-1 dark:bg-[#CCFF00]/15">
+            <BookOpen className="h-3.5 w-3.5" /> Learning Center
           </div>
-          <h1 className="text-2xl md:text-4xl lg:text-5xl font-bold text-neutral-900 mb-4">
-            Learn to Trade Like a Pro
+          <h1 className="rh-serif mt-5 text-4xl font-normal text-theme-ink md:text-6xl">
+            Learn to trade with discipline.
           </h1>
-          <p className="text-xl text-neutral-500 max-w-2xl">
-            Free courses and articles to help you master the markets. Learn at your own pace, practice risk-free.
+          <p className="mt-4 max-w-2xl text-[17px] leading-7 text-theme-muted">
+            Free courses and deep-dive articles for Indian markets. Study at your own pace and practice every concept risk-free.
           </p>
         </div>
-      </div>
+      </section>
 
-      <main className="max-w-7xl mx-auto px-6 py-12">
-        {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
+      <main className="mx-auto max-w-7xl px-6 py-12">
+        <div className="mb-12 grid grid-cols-2 gap-4 md:grid-cols-4">
           {[
             { icon: BookOpen, label: 'Courses', value: '12+' },
-            { icon: Users, label: 'Students', value: '5,000+' },
+            { icon: Users, label: 'Learners', value: '5,000+' },
             { icon: Clock, label: 'Hours of Content', value: '20+' },
             { icon: Star, label: 'Avg Rating', value: '4.8' },
-          ].map((stat, i) => (
-            <div key={i} className="bg-neutral-50 rounded-xl p-5 border border-neutral-200">
-              <stat.icon className="w-5 h-5 text-[#00C076] mb-3" />
-              <div className="text-2xl font-bold text-neutral-900">{stat.value}</div>
-              <div className="text-sm text-neutral-500">{stat.label}</div>
+          ].map((stat) => (
+            <div key={stat.label} className="rh-surface-panel p-6">
+              <stat.icon className="mb-3 h-5 w-5 text-[#009E04] dark:text-[#CCFF00]" />
+              <p className="rh-mono text-2xl font-semibold text-theme-ink">{stat.value}</p>
+              <p className="mt-1 text-xs text-theme-muted">{stat.label}</p>
             </div>
           ))}
         </div>
 
-        {/* Courses Section */}
-        <div className="mb-12">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold text-neutral-900">Featured Courses</h2>
-            <div className="flex items-center gap-2">
-              {['All', 'Beginner', 'Intermediate', 'Advanced'].map(level => (
+        <div className="mb-14">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+            <h2 className="rh-serif text-3xl font-normal text-theme-ink">Structured Courses</h2>
+            <div className="flex flex-wrap gap-2">
+              {['All', 'Beginner', 'Intermediate', 'Advanced'].map((level) => (
                 <button
                   key={level}
                   onClick={() => setSelectedLevel(level)}
-                  className={`px-4 py-2 rounded-lg text-sm transition-colors ${
+                  className={`rounded-full px-4 py-2 text-xs font-semibold transition-all ${
                     selectedLevel === level
-                      ? 'bg-[#00C076] text-white'
-                      : 'bg-neutral-100 text-neutral-500 hover:text-neutral-900'
+                      ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
+                      : 'border border-theme-border bg-theme-card text-theme-muted hover:text-theme-ink'
                   }`}
                 >
                   {level}
@@ -137,46 +78,40 @@ export default function LearnPage() {
             </div>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {filteredCourses.map((course) => (
               <div
                 key={course.id}
-                className="bg-neutral-50 rounded-xl border border-neutral-200 overflow-hidden group hover:border-[#00C076]/50 transition-all cursor-pointer"
+                className="rh-card-light flex flex-col overflow-hidden"
               >
-                <div className="h-32 bg-gradient-to-br from-[#00C076]/20 to-blue-500/20 flex items-center justify-center text-5xl">
+                <div className="flex h-32 items-center justify-center border-b border-theme-border bg-theme-elevated text-5xl">
                   {course.image}
                 </div>
-                <div className="p-5">
-                  <div className="flex items-center gap-2 mb-3">
-                    <span className={`px-2 py-1 rounded text-xs ${
-                      course.level === 'Beginner' ? 'bg-[#00C076]/100/20 text-[#00C076]' :
-                      course.level === 'Intermediate' ? 'bg-yellow-500/100/20 text-yellow-400' :
-                      'bg-red-500/100/20 text-red-400'
-                    }`}>
-                      {course.level}
-                    </span>
-                    <span className="text-neutral-500 text-xs flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {course.duration}
-                    </span>
-                  </div>
-                  <h3 className="text-lg font-semibold text-neutral-900 mb-2 group-hover:text-[#00C076] transition-colors">
-                    {course.title}
-                  </h3>
-                  <p className="text-neutral-500 text-sm mb-4 line-clamp-2">
-                    {course.description}
-                  </p>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4 text-sm text-neutral-500">
-                      <span>{course.lessons} lessons</span>
-                      <span className="flex items-center gap-1">
-                        <Users className="w-3 h-3" />
-                        {course.enrolled.toLocaleString()}
+                <div className="flex flex-1 flex-col justify-between p-6">
+                  <div>
+                    <div className="mb-3 flex items-center gap-2">
+                      <span className="rounded-full bg-[#00C805]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#009E04] dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]">
+                        {course.level}
+                      </span>
+                      <span className="flex items-center gap-1 text-xs text-theme-muted">
+                        <Clock className="h-3 w-3" /> {course.duration}
                       </span>
                     </div>
-                    <button className="p-2 rounded-full bg-[#00C076]/20 text-[#00C076] group-hover:bg-[#00C076] group-hover:text-neutral-900 transition-all">
-                      <Play className="w-4 h-4" />
-                    </button>
+                    <h3 className="text-lg font-semibold text-theme-ink">{course.title}</h3>
+                    <p className="mt-2 text-sm leading-6 text-theme-muted">{course.description}</p>
+                  </div>
+                  <div className="mt-5 flex items-center justify-between border-t border-theme-border pt-4">
+                    <div className="rh-mono flex items-center gap-3 text-xs text-theme-muted">
+                      <span>{course.lessons} lessons</span>
+                      <span>{course.enrolled.toLocaleString('en-IN')} enrolled</span>
+                    </div>
+                    <Link
+                      href="/blog"
+                      className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0d0f0d] text-[#CCFF00] transition-transform hover:scale-105 dark:bg-[#CCFF00] dark:text-black"
+                      aria-label={`Open ${course.title}`}
+                    >
+                      <Play className="h-3.5 w-3.5 fill-current" />
+                    </Link>
                   </div>
                 </div>
               </div>
@@ -184,27 +119,31 @@ export default function LearnPage() {
           </div>
         </div>
 
-        {/* Articles Section */}
         <div>
-          <h2 className="text-2xl font-bold text-neutral-900 mb-6">Latest Articles</h2>
-          <div className="grid md:grid-cols-2 gap-4">
-            {articles.map((article, i) => (
-              <div
-                key={i}
-                className="bg-neutral-50 rounded-xl p-5 border border-neutral-200 flex items-center justify-between group hover:border-[#00C076]/50 transition-all cursor-pointer"
+          <div className="mb-6 flex items-center justify-between">
+            <h2 className="rh-serif text-3xl font-normal text-theme-ink">Essential Reading</h2>
+            <Link href="/blog" className="text-sm font-semibold text-[#009E04] hover:underline dark:text-[#CCFF00]">
+              Browse all 27 guides →
+            </Link>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            {articles.map((article) => (
+              <Link
+                key={article.slug}
+                href={`/blog/${article.slug}`}
+                className="rh-card-light flex items-center justify-between p-6"
               >
                 <div>
-                  <span className="text-xs text-[#00C076] mb-1 block">{article.category}</span>
-                  <h3 className="text-neutral-900 font-medium group-hover:text-[#00C076] transition-colors">
-                    {article.title}
-                  </h3>
-                  <span className="text-sm text-neutral-500 flex items-center gap-1 mt-2">
-                    <Clock className="w-3 h-3" />
-                    {article.readTime} read
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#009E04] dark:text-[#CCFF00]">
+                    {article.category}
+                  </span>
+                  <h3 className="mt-1 font-semibold text-theme-ink">{article.title}</h3>
+                  <span className="mt-2 flex items-center gap-1 text-xs text-theme-muted">
+                    <Clock className="h-3 w-3" /> {article.readTime} read
                   </span>
                 </div>
-                <ChevronRight className="w-5 h-5 text-neutral-500 group-hover:text-[#00C076] transition-colors" />
-              </div>
+                <ChevronRight className="h-5 w-5 text-theme-muted" />
+              </Link>
             ))}
           </div>
         </div>

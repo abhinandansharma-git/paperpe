@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { Bell, Plus, Trash2, TrendingUp, TrendingDown, Check, X, Volume2 } from 'lucide-react';
 
 const existingAlerts = [
@@ -13,9 +12,9 @@ const existingAlerts = [
 ];
 
 const popularAlerts = [
-  { symbol: 'NIFTY', level: 22500, reason: 'Key resistance' },
-  { symbol: 'BANKNIFTY', level: 48000, reason: 'Psychological level' },
-  { symbol: 'GOLD', level: 62000, reason: 'All-time high' },
+  { symbol: 'NIFTY', level: 24500, reason: 'Key round resistance' },
+  { symbol: 'BANKNIFTY', level: 52500, reason: 'Psychological pivot' },
+  { symbol: 'GOLDM', level: 79000, reason: 'Breakout watch' },
 ];
 
 export default function AlertsPage() {
@@ -25,76 +24,158 @@ export default function AlertsPage() {
   const [newCondition, setNewCondition] = useState('above');
   const [newPrice, setNewPrice] = useState('');
 
-  return (
-    <div className="min-h-screen bg-white">
-      <main className="max-w-4xl mx-auto px-6 py-8">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-neutral-900 flex items-center gap-3"><Bell className="w-8 h-8 text-[#00C076]" />Price Alerts</h1>
-            <p className="text-neutral-500 mt-1">Get notified when price hits your target</p>
-          </div>
-          <button onClick={() => setShowCreate(true)} className="px-5 py-3 bg-[#00C076] hover:bg-[#00a865] text-white rounded-xl font-semibold flex items-center gap-2 transition-colors"><Plus className="w-5 h-5" />Create Alert</button>
-        </div>
+  const addAlert = () => {
+    if (!newSymbol.trim() || !newPrice) return;
+    setAlerts([
+      ...alerts,
+      {
+        id: Date.now(),
+        symbol: newSymbol.trim().toUpperCase(),
+        condition: newCondition,
+        price: parseFloat(newPrice),
+        current: parseFloat(newPrice),
+        status: 'active',
+      },
+    ]);
+    setShowCreate(false);
+    setNewSymbol('');
+    setNewPrice('');
+  };
 
+  return (
+    <div className="min-h-screen bg-theme-soft text-theme-ink">
+      <section className="border-b border-theme-border bg-theme-bg px-6 py-12">
+        <div className="mx-auto flex max-w-4xl flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p className="rh-kicker">Level Triggers</p>
+            <h1 className="rh-serif mt-2 text-4xl font-normal">Price Alerts</h1>
+            <p className="mt-1 text-sm text-theme-muted">
+              Monitor NIFTY, MCX, and NSE equity levels without staring at screens all day.
+            </p>
+          </div>
+          <button onClick={() => setShowCreate(true)} className="rh-pill-dark">
+            <Plus className="h-4 w-4" /> Create Alert
+          </button>
+        </div>
+      </section>
+
+      <main className="mx-auto max-w-4xl px-6 py-10">
         {showCreate && (
-          <div className="bg-neutral-50 rounded-xl p-6 border border-[#00C076]/30 mb-8">
-            <h3 className="text-lg font-semibold text-neutral-900 mb-4">New Alert</h3>
-            <div className="grid md:grid-cols-4 gap-4">
-              <input type="text" placeholder="Symbol (e.g. NIFTY)" value={newSymbol} onChange={(e) => setNewSymbol(e.target.value.toUpperCase())} className="bg-neutral-50 border border-neutral-200 rounded-lg px-4 py-3 text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:border-[#00C076]" />
-              <select value={newCondition} onChange={(e) => setNewCondition(e.target.value)} className="bg-neutral-50 border border-neutral-200 rounded-lg px-4 py-3 text-neutral-900 focus:outline-none focus:border-[#00C076]">
+          <div className="rh-surface-panel mb-8 p-6">
+            <h2 className="mb-4 text-base font-semibold">New Price Alert</h2>
+            <div className="grid gap-3 md:grid-cols-4">
+              <input
+                type="text"
+                placeholder="Symbol (e.g. NIFTY)"
+                value={newSymbol}
+                onChange={(e) => setNewSymbol(e.target.value.toUpperCase())}
+                className="rh-input"
+              />
+              <select value={newCondition} onChange={(e) => setNewCondition(e.target.value)} className="rh-input">
                 <option value="above">Price Above</option>
                 <option value="below">Price Below</option>
               </select>
-              <input type="number" placeholder="Target Price" value={newPrice} onChange={(e) => setNewPrice(e.target.value)} className="bg-neutral-50 border border-neutral-200 rounded-lg px-4 py-3 text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:border-[#00C076]" />
+              <input
+                type="number"
+                placeholder="Target Price"
+                value={newPrice}
+                onChange={(e) => setNewPrice(e.target.value)}
+                className="rh-input rh-mono"
+              />
               <div className="flex gap-2">
-                <button onClick={() => { setAlerts([...alerts, { id: Date.now(), symbol: newSymbol, condition: newCondition, price: parseFloat(newPrice), current: 0, status: 'active' }]); setShowCreate(false); setNewSymbol(''); setNewPrice(''); }} className="flex-1 py-3 bg-[#00C076] hover:bg-[#00a865] text-white rounded-lg font-medium">Create</button>
-                <button onClick={() => setShowCreate(false)} className="px-4 py-3 bg-neutral-50 hover:bg-neutral-100 text-neutral-500 rounded-lg"><X className="w-5 h-5" /></button>
+                <button onClick={addAlert} className="rh-pill-dark flex-1 text-xs">
+                  Save
+                </button>
+                <button
+                  onClick={() => setShowCreate(false)}
+                  className="rounded-full border border-theme-border px-3 text-theme-muted hover:text-theme-ink"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
             </div>
           </div>
         )}
 
-        <div className="bg-neutral-50 rounded-xl border border-neutral-200 overflow-hidden mb-8">
-          <div className="p-4 border-b border-neutral-200 flex items-center justify-between">
-            <h3 className="font-semibold text-neutral-900">Your Alerts ({alerts.length})</h3>
-            <div className="flex items-center gap-2 text-sm text-neutral-500"><Volume2 className="w-4 h-4" />Sound on</div>
+        <div className="rh-surface-panel mb-8 overflow-hidden">
+          <div className="flex items-center justify-between border-b border-theme-border px-6 py-4">
+            <h2 className="flex items-center gap-2 font-semibold">
+              <Bell className="h-4 w-4 text-[#009E04] dark:text-[#CCFF00]" /> Your Alerts ({alerts.length})
+            </h2>
+            <span className="flex items-center gap-1.5 text-xs text-theme-muted">
+              <Volume2 className="h-3.5 w-3.5" /> Sound enabled
+            </span>
           </div>
-          <div className="divide-y divide-white/5">
+          <div className="divide-y divide-theme-border">
             {alerts.map((alert) => (
-              <div key={alert.id} className={`p-4 flex items-center justify-between ${alert.status === 'triggered' ? 'bg-[#00C076]/100/10' : ''}`}>
+              <div
+                key={alert.id}
+                className={`flex items-center justify-between px-6 py-4 ${
+                  alert.status === 'triggered' ? 'bg-[#00C805]/[0.06]' : ''
+                }`}
+              >
                 <div className="flex items-center gap-4">
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center ${alert.condition === 'above' ? 'bg-[#00C076]/100/20' : 'bg-red-500/100/20'}`}>
-                    {alert.condition === 'above' ? <TrendingUp className="w-5 h-5 text-[#00C076]" /> : <TrendingDown className="w-5 h-5 text-red-400" />}
+                  <div
+                    className={`flex h-10 w-10 items-center justify-center rounded-full ${
+                      alert.condition === 'above'
+                        ? 'bg-[#00C805]/15 text-[#009E04] dark:text-[#00C805]'
+                        : 'bg-[#FF5000]/15 text-[#e04400] dark:text-[#FF5000]'
+                    }`}
+                  >
+                    {alert.condition === 'above' ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
                   </div>
                   <div>
-                    <div className="font-semibold text-neutral-900">{alert.symbol}</div>
-                    <div className="text-sm text-neutral-500">{alert.condition === 'above' ? 'Above' : 'Below'} ₹{alert.price.toLocaleString()}</div>
+                    <p className="font-semibold">{alert.symbol}</p>
+                    <p className="rh-mono text-xs text-theme-muted">
+                      {alert.condition === 'above' ? 'Above' : 'Below'} ₹{alert.price.toLocaleString('en-IN')}
+                    </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-6">
+                <div className="flex items-center gap-5">
                   {alert.status === 'triggered' ? (
-                    <div className="flex items-center gap-2 text-[#00C076]"><Check className="w-5 h-5" /><span className="text-sm">Triggered at {alert.triggeredAt}</span></div>
+                    <span className="flex items-center gap-1.5 rounded-full bg-[#00C805]/15 px-3 py-1 text-xs font-semibold text-[#009E04] dark:text-[#00C805]">
+                      <Check className="h-3.5 w-3.5" /> Triggered {alert.triggeredAt}
+                    </span>
                   ) : (
-                    <div className="text-right"><div className="text-neutral-900 font-medium">₹{alert.current?.toLocaleString()}</div><div className="text-xs text-neutral-500">Current</div></div>
+                    <div className="text-right">
+                      <p className="rh-mono font-semibold">₹{alert.current.toLocaleString('en-IN')}</p>
+                      <p className="text-[11px] text-theme-muted">Reference</p>
+                    </div>
                   )}
-                  <button className="p-2 text-neutral-500 hover:text-red-400 transition-colors"><Trash2 className="w-5 h-5" /></button>
+                  <button
+                    onClick={() => setAlerts(alerts.filter((a) => a.id !== alert.id))}
+                    className="rounded-full p-2 text-theme-muted transition-colors hover:bg-[#FF5000]/10 hover:text-[#e04400] dark:hover:text-[#FF5000]"
+                    aria-label="Delete alert"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="bg-neutral-50 rounded-xl p-6 border border-neutral-200">
-          <h3 className="font-semibold text-neutral-900 mb-4">Popular Alerts</h3>
-          <div className="grid md:grid-cols-3 gap-4">
-            {popularAlerts.map((alert, i) => (
-              <button key={i} className="p-4 bg-neutral-50 hover:bg-neutral-100 rounded-lg text-left transition-colors group">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-medium text-neutral-900">{alert.symbol}</span>
-                  <Plus className="w-4 h-4 text-neutral-500 group-hover:text-[#00C076]" />
+        <div className="rh-surface-panel p-6">
+          <h2 className="mb-4 font-semibold">Popular Key Levels</h2>
+          <div className="grid gap-4 md:grid-cols-3">
+            {popularAlerts.map((alert) => (
+              <button
+                key={alert.symbol}
+                onClick={() => {
+                  setNewSymbol(alert.symbol);
+                  setNewPrice(String(alert.level));
+                  setShowCreate(true);
+                }}
+                className="rounded-2xl border border-theme-border bg-theme-soft p-4 text-left transition-all hover:border-theme-ink"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold">{alert.symbol}</span>
+                  <Plus className="h-4 w-4 text-[#009E04] dark:text-[#CCFF00]" />
                 </div>
-                <div className="text-lg font-semibold text-orange-400">₹{alert.level.toLocaleString()}</div>
-                <div className="text-xs text-neutral-500">{alert.reason}</div>
+                <p className="rh-mono mt-2 text-lg font-semibold text-[#009E04] dark:text-[#00C805]">
+                  ₹{alert.level.toLocaleString('en-IN')}
+                </p>
+                <p className="text-xs text-theme-muted">{alert.reason}</p>
               </button>
             ))}
           </div>

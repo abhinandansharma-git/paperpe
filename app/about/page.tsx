@@ -1,64 +1,61 @@
-import Link from 'next/link'
+import Link from 'next/link';
+import { ArrowUpRight, Check } from 'lucide-react';
 
 export default function About() {
   return (
-    <main className="min-h-screen">
-      <section className="px-6 pb-20 pt-16">
-        <div className="max-w-3xl mx-auto">
-          <h1 className="text-4xl font-bold mb-8">About PaperPe</h1>
-          
-          <div className="prose prose-lg">
-            <p className="text-xl text-neutral-500 mb-8">
-              We're building India's best paper trading platform because we believe everyone deserves to learn trading without risking their savings.
-            </p>
+    <main className="min-h-screen bg-theme-bg text-theme-ink transition-colors">
+      <section className="border-b border-theme-border bg-theme-soft px-6 py-20 text-theme-ink">
+        <div className="mx-auto max-w-4xl">
+          <p className="rh-kicker">Our Mission</p>
+          <h1 className="rh-serif mt-4 text-4xl font-normal leading-[1.03] text-theme-ink md:text-6xl">
+            Everyone deserves a safe place to learn the markets before risking savings.
+          </h1>
+          <p className="mt-6 max-w-2xl text-[17px] leading-7 text-theme-muted">
+            PaperPe is built in India for Indian retail traders — combining NSE index F&amp;O and MCX commodity simulation with transparent risk tools.
+          </p>
+        </div>
+      </section>
 
-            <h2 className="text-2xl font-bold mt-12 mb-4">Why we built this</h2>
-            <p className="text-neutral-500 mb-6">
-              Too many first-time traders lose money in their first month. Not because they're bad at trading, 
-              but because they never had a safe place to practice. Real market data, real strategies, zero risk — 
-              that's what PaperPe offers.
-            </p>
-
-            <h2 className="text-2xl font-bold mt-12 mb-4">What makes us different</h2>
-            <ul className="space-y-4 text-neutral-500">
-              <li className="flex gap-3">
-                <span className="text-[#00C076] font-bold">✓</span>
-                <span><strong>Real-time MCX & F&O data</strong> — Same prices your broker sees</span>
-              </li>
-              <li className="flex gap-3">
-                <span className="text-[#00C076] font-bold">✓</span>
-                <span><strong>Realistic execution</strong> — Proper lot sizes, margins, and slippage</span>
-              </li>
-              <li className="flex gap-3">
-                <span className="text-[#00C076] font-bold">✓</span>
-                <span><strong>Built for India</strong> — MCX commodities, Nifty, Bank Nifty</span>
-              </li>
-              <li className="flex gap-3">
-                <span className="text-[#00C076] font-bold">✓</span>
-                <span><strong>Free forever</strong> — No hidden charges, no premium tiers</span>
-              </li>
-            </ul>
-
-            <h2 className="text-2xl font-bold mt-12 mb-4">Made in India 🇮🇳</h2>
-            <p className="text-neutral-500">
-              PaperPe is proudly built in India, for Indian traders. We understand the nuances of MCX 
-              trading hours, F&O expiries, and what Indian retail traders actually need.
+      <section className="mx-auto max-w-4xl px-6 py-16">
+        <div className="space-y-12">
+          <div>
+            <h2 className="rh-serif text-3xl font-normal text-theme-ink">Why we built PaperPe</h2>
+            <p className="mt-4 text-[17px] leading-7 text-theme-muted">
+              Too many first-time traders lose capital in their very first month — not because they lack intelligence, but because they never practiced contract sizing, expiry decay, and risk limits in realistic conditions first.
             </p>
           </div>
 
-          <div className="mt-12 pt-8 border-t">
-            <Link 
-              href="/#join" 
-              className="inline-flex items-center gap-2 bg-[#00C076]/100 hover:bg-[#00a865] text-white px-8 py-4 rounded-xl font-semibold transition-all"
-            >
-              Join the waitlist
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-              </svg>
+          <div className="rh-surface-panel bg-theme-soft p-8">
+            <h2 className="rh-serif text-3xl font-normal text-theme-ink">What makes us different</h2>
+            <ul className="mt-6 space-y-4 text-[15px] text-theme-muted">
+              {[
+                { title: 'Real Indian market contracts', desc: 'NIFTY, BANKNIFTY, GOLDM, SILVERM, and CRUDEOILM mechanics.' },
+                { title: 'Honest math before entry', desc: 'Brokerage, STT, SPAN margin, Greeks, Max Pain, and PCR built in.' },
+                { title: 'Built for India', desc: 'Aligned to NSE 9:15 AM – 3:30 PM and MCX evening trading hours.' },
+                { title: 'Free practice & free calculators', desc: 'Zero hidden charges or KYC hurdles to begin learning.' },
+              ].map((item) => (
+                <li key={item.title} className="flex items-start gap-3">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black">
+                    <Check className="h-3 w-3" />
+                  </span>
+                  <span>
+                    <strong className="text-theme-ink">{item.title}</strong> — {item.desc}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 border-t border-theme-border pt-8">
+            <Link href="/signup" className="rh-pill-dark">
+              Create free account <ArrowUpRight className="h-4 w-4 text-[#CCFF00] dark:text-black" />
+            </Link>
+            <Link href="/tools" className="rh-pill-outline-light">
+              Explore free tools
             </Link>
           </div>
         </div>
       </section>
     </main>
-  )
+  );
 }

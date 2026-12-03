@@ -1,4 +1,4 @@
-﻿# CLAUDE.md - PaperPe Project
+# CLAUDE.md - PaperPe Project
 
 ## FIRST: Start dev server
 ```bash
@@ -13,79 +13,75 @@ India\'s first paper trading platform for MCX & F&O. Practice trading with ₹10
 **Twitter:** @paperpe_in
 **Reddit:** u/Paperpe_in
 
-## Current Task: Make Landing Page WORLD CLASS
+## Current Progress: Site-Wide Robinhood Redesign & Light/Dark Theme
 
-The landing page exists but needs polish. Make it premium quality like Groww/Zerodha.
+All public pages, tools, calculators, auth flows, blog/learning routes, and navigation have been redesigned using a Robinhood-inspired editorial design system with full Light & Dark mode support.
 
-### What exists:
-- [x] Header with logo + nav
-- [x] Hero section with email signup
-- [x] Live trading chart simulation
-- [x] Stats section (500+ traders, etc.)
-- [x] Analytics preview (portfolio, win rate)
-- [x] Features section (4 cards)
-- [x] API code example
-- [x] Pricing (Free + Early Bird ₹499 lifetime)
-- [x] Final CTA
-- [x] Footer
-- [x] Security headers configured
+### Completed:
+- [x] **Design system & tokens** — `Newsreader` editorial serif + `GeistSans` + `JetBrains Mono`, neon volt (`#CCFF00`) & market accents (`#00C805` / `#FF5000`), high-contrast Light (`#ffffff` / `#f4f6f1` / `#0d0f0d`) and Dark (`#000000` / `#0b0d0b` / `#121512` / `#f7f8f5`) CSS variables in `app/globals.css` and `tailwind.config.ts`
+- [x] **Light / Dark theme switcher** — `components/ThemeProvider.tsx` (`paperpe-theme` `localStorage`, defaults to dark), anti-flash script in `app/layout.tsx`, and `Sun`/`Moon` toggle buttons in `components/SiteNav.tsx` (desktop + mobile drawer)
+- [x] **Navigation & Footer** — Updated `components/SiteNav.tsx` (dropdown menus, theme toggle, responsive mobile menu, fixed `dark:bg-[#000000]/95` dark header + light/dark dropdown/drawer contrast) and `components/SiteFooter.tsx`
+- [x] **Resilient local dev & build without `.env.local`** — Safe placeholder client fallback + `isSupabaseConfigured` flag in `lib/supabase.ts`, with config guards in `app/login/page.tsx` and `app/signup/page.tsx` so all 42 routes render HTTP 200 locally and `npm run build` (63/63 routes) succeeds even before `.env.local` is created
+- [x] **Homepage (`app/page.tsx`)** — Ticker strip, hero, metrics bar, sticky 3D phone showcase, markets grid, TradingView indicators showcase, calculators/tools grid, 3-step onboarding (`Sign up → Practice → Master`), FAQ accordion, and CTA manifesto
+- [x] **Commerce, Account & Admin** — `app/indicators/page.tsx` (Razorpay + Supabase checkout preserved), `app/dashboard/page.tsx`, `app/trade/page.tsx`, and `app/admin/page.tsx` (Light/Dark theme tokens + header theme switcher)
+- [x] **Legacy cleanup** — Removed unused `components/Header.tsx` and `components/Navigation.tsx` (zero active imports)
+- [x] **Market Views, Tools & Calculators** — `charts`, `options`, `screener`, `today`, `mood`, `news`, `events`, `insider`, `leaderboard`, `contests`, `journal`, `analytics`, `alerts`, `brokers`, `tools/*`, `calculator`, `brokerage-calculator`, `options-pl-calculator`, `position-sizing-calculator`, `max-pain`, `pcr`
+- [x] **Education, Auth, Info & Legal** — `learn`, `blog`, `blog/[slug]`, `login`, `signup`, `forgot-password`, `auth/callback`, `about`, `contact`, `support`, `legal/privacy`, `legal/terms`, `legal/refund`
+- [x] **Security headers** — CSP, HSTS, X-Frame-Options configured in `next.config.js`
 
-### What needs improvement:
-1. **FAQ section** - Add common questions about paper trading
-2. **How it works** - 3-step visual (Sign up → Practice → Master)
-3. **Mobile responsiveness** - Test and fix any issues
-4. **Testimonials** - Add 3 realistic Indian trader testimonials
-5. **Trust badges** - "Secure", "No real money", "Free forever tier"
-6. **Logo** - Ensure logo displays correctly in header
-7. **Animations** - Smooth scroll, subtle hover effects
-8. **Loading states** - Skeleton loaders if needed
-9. **Error handling** - Form validation, user feedback
-10. **SEO** - Meta tags, OG image, descriptions
+### Remaining / Next:
+1. Configure local `.env.local` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, Razorpay keys) when testing live authentication and Razorpay checkout flows
+2. Live browser QA across routes in both Light and Dark themes via `npm run dev` (`http://localhost:3001`)
 
 ### Design Philosophy
-**Groww warmth + Zerodha trust** — NOT generic AI aesthetic
+**Robinhood-inspired Editorial Finance + High-Contrast Clarity**
 
-- Clean, minimal, confident
-- Warm orange (#F97316) as primary
-- Dark navy background
-- Trust signals matter (this is finance)
-- Mobile-first (India = phones)
-- Fast, no bloat
+- Editorial serif display (`Newsreader`) paired with clean sans (`GeistSans`) and tabular figures (`JetBrains Mono`)
+- Theme-aware surfaces (`theme-bg`, `theme-soft`, `theme-card`, `theme-elevated`, `theme-ink`, `theme-muted`, `theme-border`)
+- Market-native accents (`#CCFF00` neon volt in dark mode, `#009E04` / `#00C805` bullish green, `#FF5000` bearish orange)
+- Mobile-first responsive layouts across calculators, option chain tools, and blog guides
 
 ## Stack
 - **Framework:** Next.js 14 (App Router)
 - **Language:** TypeScript
-- **Styling:** Tailwind CSS
-- **Database:** Supabase (PostgreSQL)
+- **Styling:** Tailwind CSS (`darkMode: 'class'`) + CSS custom properties
+- **Database & Auth:** Supabase (PostgreSQL + Google OAuth / Email)
+- **Payments:** Razorpay (`app/api/payment/*`)
 
 ## Key Files
 ```
+tailwind.config.ts        # Theme color tokens & darkMode: 'class'
 app/
-├── page.tsx              # Main page (imports components)
-├── layout.tsx            # Root layout
-├── globals.css           # Tailwind + custom styles
-└── api/waitlist/route.ts # Waitlist API (rate-limited)
+├── layout.tsx            # Root layout, anti-flash theme script, ThemeProvider, SiteNav/Footer
+├── globals.css           # Light (:root) & Dark (html.dark) CSS vars + .rh-* utilities
+├── page.tsx              # Redesigned landing page
+├── indicators/page.tsx   # Pine Script catalog & Razorpay checkout
+├── dashboard/page.tsx    # User portfolio, purchases & profile
+├── trade/page.tsx        # Paper trading sandbox preview
+├── blog/ & learn/        # Guides, markdown renderer, courses
+├── login/ signup/ auth/  # Supabase auth & PKCE callback
+├── tools/ & *-calculator/# Brokerage, margin, position size, options P&L, Max Pain, PCR
+└── api/                  # NSE, market quotes, Razorpay payment & admin APIs
 
 components/
-├── Header.tsx            # Logo + nav
-├── Hero.tsx              # Hero + email form
-├── TradingChart.tsx      # Live chart simulation
-├── SocialProof.tsx       # Stats
-├── PerformanceStats.tsx  # Analytics preview
-├── Features.tsx          # Feature cards
-├── CodeExample.tsx       # API example
-├── Pricing.tsx           # Free + Early Bird
-├── FinalCTA.tsx          # Bottom CTA
-└── ... 
+├── ThemeProvider.tsx     # Light/Dark context & localStorage persistence
+├── SiteNav.tsx           # Active navbar + Light/Dark toggle
+└── SiteFooter.tsx        # Active theme-aware footer
 
-public/
-└── logo.png              # PaperPe logo
+lib/
+└── supabase.ts           # Supabase client + isSupabaseConfigured safe fallback
+
+tests/
+└── run-commerce-tests.mjs # Commerce & admin fulfillment tests
 ```
 
 ## Commands
+Run commands from inside the nested project root (`D:\Antigravity\paperpe-master\paperpe-master`):
 ```bash
-npm run dev    # Dev server (localhost:3001)
-npm run build  # Production build
+npm run dev       # Dev server (http://localhost:3001) — 42/42 routes HTTP 200
+npm test          # Commerce unit tests (10/10 passing)
+npx tsc --noEmit  # TypeScript check (passing)
+npm run build     # Production build (63/63 routes passing)
 ```
 
 ## Owner

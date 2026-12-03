@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { Clock, ChevronRight, BookOpen } from 'lucide-react';
 
@@ -27,7 +28,6 @@ const posts = [
   { slug: 'position-sizing-guide', title: 'Position Sizing: The Key to Surviving as a Trader', excerpt: 'Learn the 2% rule and other position sizing techniques. Never blow up your account with proper risk management.', category: 'Risk Management', readTime: '9 min', date: 'Feb 27, 2026' },
   { slug: 'india-vix-explained', title: 'India VIX Explained: How to Use the Fear Index', excerpt: 'What is India VIX and why does it matter? Learn to use the volatility index to time your trades better.', category: 'Market Analysis', readTime: '7 min', date: 'Feb 26, 2026' },
   { slug: 'best-time-to-trade', title: 'Best Time to Trade NIFTY Options: Hour by Hour', excerpt: 'Not all market hours are equal. Discover the best and worst times to trade NIFTY options for maximum profits.', category: 'Strategies', readTime: '8 min', date: 'Feb 26, 2026' },
-  // ── Hindi Articles ──
   { slug: 'nifty-options-trading-hindi', title: 'NIFTY Options Trading कैसे करें: Beginners के लिए Complete Guide', excerpt: 'NIFTY options क्या होता है, Call और Put कैसे काम करते हैं, Strike Price कैसे चुनें — सब कुछ हिंदी में, बिना confusion के।', category: 'Hindi', readTime: '12 min', date: 'Mar 15, 2026' },
   { slug: 'fo-mein-loss-kyun-hota-hai', title: 'F&O में Loss क्यों होता है? 95% Traders की 7 सबसे बड़ी गलतियाँ', excerpt: 'SEBI का data कहता है 95% F&O traders lose money। PaperPe पर हजारों trades analyze करने के बाद हमने जाना — loss का pattern हर बार same होता है।', category: 'Hindi', readTime: '10 min', date: 'Mar 15, 2026' },
   { slug: 'option-chain-kaise-padhein', title: 'Option Chain कैसे पढ़ें: Support, Resistance और Market Direction का Secret', excerpt: 'Option Chain वो X-Ray है जो market की असली हालत दिखाती है। Open Interest, PCR, Max Pain — सब हिंदी में step-by-step समझो।', category: 'Hindi', readTime: '11 min', date: 'Mar 15, 2026' },
@@ -37,72 +37,74 @@ const posts = [
 const categories = ['All', 'Options', 'Commodities', 'Strategies', 'Trading Psychology', 'Risk Management', 'Market Analysis', 'Brokers', 'Hindi'];
 
 export default function BlogPage() {
+  const [selectedCategory, setSelectedCategory] = useState('All');
+
+  const visiblePosts =
+    selectedCategory === 'All' ? posts : posts.filter((p) => p.category === selectedCategory);
+
   return (
-    <div className="min-h-screen bg-white">
-      {/* Hero */}
-      <section className="py-16 px-6 bg-gradient-to-b from-white to-neutral-50">
-        <div className="max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-[#00C076]/10 border border-[#00C076]/20 rounded-full text-[#00C076] text-sm font-medium mb-6">
-            <BookOpen className="w-4 h-4" /> Free Learning Resources
+    <div className="min-h-screen bg-theme-soft text-theme-ink transition-colors">
+      <section className="border-b border-theme-border bg-theme-bg px-6 py-16 text-theme-ink">
+        <div className="mx-auto max-w-4xl text-center">
+          <div className="rh-kicker inline-flex items-center gap-2 rounded-full bg-[#00C805]/10 px-4 py-1.5 dark:bg-[#CCFF00]/15">
+            <BookOpen className="h-3.5 w-3.5" /> Editorial Guides
           </div>
-          <h1 className="text-2xl md:text-4xl lg:text-5xl font-bold text-neutral-900 mb-4">Trading Guides & Tutorials</h1>
-          <p className="text-xl text-neutral-500 max-w-2xl mx-auto">
-            Learn trading from scratch. Free guides on options, commodities, risk management, and strategies - written for Indian traders.
+          <h1 className="rh-serif mt-5 text-4xl font-normal text-theme-ink md:text-6xl">
+            Trading Guides &amp; Playbooks
+          </h1>
+          <p className="mx-auto mt-4 max-w-2xl text-[17px] leading-7 text-theme-muted">
+            Free guides on NSE options, MCX commodities, risk sizing, and trader psychology — written for Indian markets.
           </p>
         </div>
       </section>
 
-      {/* Categories */}
-      <section className="py-6 px-6 border-b border-neutral-200">
-        <div className="max-w-6xl mx-auto">
-          <div className="flex items-center gap-2 overflow-x-auto pb-2">
-            {categories.map((cat, i) => (
-              <button key={i} className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${i === 0 ? 'bg-[#00C076] text-white' : 'bg-neutral-50 text-neutral-500 hover:bg-[#e5e5e5]'}`}>
-                {cat}
-              </button>
-            ))}
-          </div>
+      <section className="border-b border-theme-border bg-theme-bg px-6 py-5">
+        <div className="mx-auto flex max-w-6xl gap-2 overflow-x-auto pb-1">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setSelectedCategory(cat)}
+              className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition-all ${
+                selectedCategory === cat
+                  ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
+                  : 'bg-theme-soft text-theme-muted hover:text-theme-ink'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
         </div>
       </section>
 
-      {/* Posts Grid */}
-      <section className="relative py-12 px-6 overflow-hidden">
-        <div className="max-w-6xl mx-auto">
-          <div className="grid md:grid-cols-2 gap-6">
-            {posts.map((post, i) => (
-              <Link key={i} href={`/blog/${post.slug}`} className="group block">
-                <article className="bg-white border border-neutral-200 rounded-2xl p-6 hover:border-[#00C076]/30 hover:shadow-lg hover:shadow-black/30 shadow-black/20 transition-all h-full">
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className="text-xs bg-[#00C076]/10 text-[#00C076] px-2 py-1 rounded">{post.category}</span>
-                    <span className="text-xs text-neutral-500 flex items-center gap-1"><Clock className="w-3 h-3" /> {post.readTime}</span>
+      <section className="px-6 py-12">
+        <div className="mx-auto max-w-6xl">
+          <div className="grid gap-6 md:grid-cols-2">
+            {visiblePosts.map((post) => (
+              <Link key={post.slug} href={`/blog/${post.slug}`} className="group block">
+                <article className="rh-card-light flex h-full flex-col justify-between p-7">
+                  <div>
+                    <div className="mb-3 flex items-center gap-3">
+                      <span className="rounded-full bg-[#0d0f0d] px-3 py-0.5 text-[11px] font-semibold text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black">
+                        {post.category}
+                      </span>
+                      <span className="flex items-center gap-1 text-xs text-theme-muted">
+                        <Clock className="h-3 w-3" /> {post.readTime}
+                      </span>
+                    </div>
+                    <h2 className="rh-serif text-2xl font-normal text-theme-ink transition-colors group-hover:text-[#009E04] dark:group-hover:text-[#CCFF00]">
+                      {post.title}
+                    </h2>
+                    <p className="mt-3 text-sm leading-6 text-theme-muted">{post.excerpt}</p>
                   </div>
-                  <h2 className="text-xl font-bold text-neutral-900 group-hover:text-[#00C076] transition-colors mb-3">{post.title}</h2>
-                  <p className="text-neutral-500 text-sm leading-relaxed mb-4">{post.excerpt}</p>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-neutral-500">{post.date}</span>
-                    <span className="text-[#00C076] text-sm font-medium flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      Read more <ChevronRight className="w-4 h-4" />
+                  <div className="mt-6 flex items-center justify-between border-t border-theme-border pt-4 text-xs">
+                    <span className="text-theme-muted">{post.date}</span>
+                    <span className="inline-flex items-center gap-1 font-semibold text-theme-ink group-hover:text-[#009E04] dark:group-hover:text-[#CCFF00]">
+                      Read article <ChevronRight className="h-3.5 w-3.5" />
                     </span>
                   </div>
                 </article>
               </Link>
             ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="py-16 px-6 bg-neutral-50">
-        <div className="max-w-2xl mx-auto text-center">
-          <h2 className="text-2xl font-bold text-neutral-900 mb-4">Ready to practice what you learned?</h2>
-          <p className="text-neutral-500 mb-6">Apply your knowledge with Rs 10 Lakh virtual capital. Zero risk.</p>
-          <div className="flex items-center justify-center gap-4">
-            <Link href="/" className="bg-[#00C076] hover:bg-[#00a865] text-white px-6 py-3 rounded-lg font-medium transition-colors">
-              Join Waitlist
-            </Link>
-            <Link href="/tools" className="text-neutral-500 hover:text-[#00C076] font-medium transition-colors">
-              Try Free Tools
-            </Link>
           </div>
         </div>
       </section>

@@ -2,50 +2,38 @@
 
 import { useState, useCallback } from 'react';
 import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
 
 const LOTS: Record<string, { lotSize: number; label: string }> = {
-  NIFTY:       { lotSize: 75,  label: 'NIFTY 50' },
-  BANKNIFTY:   { lotSize: 35,  label: 'BANKNIFTY' },
-  FINNIFTY:    { lotSize: 65,  label: 'FINNIFTY' },
-  MIDCPNIFTY:  { lotSize: 75,  label: 'MIDCPNIFTY' },
-  STOCK:       { lotSize: 1,   label: 'Stock Options' },
+  NIFTY: { lotSize: 75, label: 'NIFTY 50' },
+  BANKNIFTY: { lotSize: 35, label: 'BANKNIFTY' },
+  FINNIFTY: { lotSize: 65, label: 'FINNIFTY' },
+  MIDCPNIFTY: { lotSize: 75, label: 'MIDCPNIFTY' },
+  STOCK: { lotSize: 1, label: 'Stock Options' },
 };
 
 function calcBrokerage(instrument: string, type: 'options' | 'futures', buyPrice: number, sellPrice: number, lots: number) {
   const lotSize = LOTS[instrument]?.lotSize ?? 75;
   const qty = lots * lotSize;
-  const buyTurnover  = buyPrice  * qty;
+  const buyTurnover = buyPrice * qty;
   const sellTurnover = sellPrice * qty;
   const totalTurnover = buyTurnover + sellTurnover;
 
-  const brokerage = 20 * 2; // ₹20 per order × 2
-
-  // STT — sell side only
-  const sttRate = type === 'options' ? 0.000625 : 0.0001; // 0.0625% options, 0.01% futures
+  const brokerage = 20 * 2;
+  const sttRate = type === 'options' ? 0.000625 : 0.0001;
   const stt = sttRate * sellTurnover;
-
-  // NSE transaction charges
   const exchangeRate = type === 'options' ? 0.0000535 : 0.0000019;
   const exchangeCharges = exchangeRate * totalTurnover;
-
-  // GST 18% on brokerage + exchange
   const gst = 0.18 * (brokerage + exchangeCharges);
-
-  // SEBI ₹10 per crore
   const sebi = (totalTurnover / 10_000_000) * 10;
-
-  // Stamp duty 0.003% on buy side
   const stampDuty = 0.00003 * buyTurnover;
 
   const total = brokerage + stt + exchangeCharges + gst + sebi + stampDuty;
   const pnl = (sellPrice - buyPrice) * qty;
   const netPnl = pnl - total;
-  const breakeven = buyPrice + (total / qty);
+  const breakeven = qty > 0 ? buyPrice + total / qty : buyPrice;
 
-  return {
-    brokerage, stt, exchangeCharges, gst, sebi, stampDuty,
-    total, pnl, netPnl, breakeven, qty, buyTurnover, sellTurnover,
-  };
+  return { brokerage, stt, exchangeCharges, gst, sebi, stampDuty, total, pnl, netPnl, breakeven, qty, buyTurnover, sellTurnover };
 }
 
 const fmt = (n: number) => '₹' + Math.abs(n).toFixed(2);
@@ -65,141 +53,124 @@ export default function BrokerageCalculator() {
     return calcBrokerage(instrument, type, b, s, l);
   }, [instrument, type, buyPrice, sellPrice, lots])();
 
-  const inputStyle: React.CSSProperties = {
-    background: '#fafafa', border: '1px solid #d4d4d4', borderRadius: 8,
-    color: '#171717', padding: '10px 14px', fontSize: 15, width: '100%',
-    outline: 'none',
-  };
-  const labelStyle: React.CSSProperties = { fontSize: 12, color: '#737373', marginBottom: 4, display: 'block' };
-  const rowStyle: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '9px 0', borderBottom: '1px solid #e5e5e5' };
-
   return (
-    <div style={{ minHeight: '100vh', background: '#ffffff', color: '#171717', fontFamily: 'Inter, system-ui, sans-serif' }}>
-      {/* Nav */}
-      <nav style={{ borderBottom: '1px solid #e5e5e5', padding: '14px 24px', display: 'flex', alignItems: 'center', gap: 16 }}>
-        <Link href="/" style={{ color: '#00C076', fontWeight: 700, fontSize: 18, textDecoration: 'none' }}>PaperPe</Link>
-        <span style={{ color: '#d4d4d4' }}>›</span>
-        <span style={{ color: '#737373', fontSize: 14 }}>Brokerage Calculator</span>
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: 12 }}>
-          <Link href="/position-sizing-calculator" style={{ color: '#737373', fontSize: 13, textDecoration: 'none' }}>Position Sizing</Link>
-          <Link href="/options-pl-calculator" style={{ color: '#737373', fontSize: 13, textDecoration: 'none' }}>Options P&amp;L</Link>
-          <Link href="/events" style={{ color: '#737373', fontSize: 13, textDecoration: 'none' }}>Events Calendar</Link>
-        </div>
-      </nav>
-
-      <div style={{ maxWidth: 800, margin: '0 auto', padding: '40px 24px' }}>
-        <div style={{ marginBottom: 32 }}>
-          <h1 style={{ fontSize: 28, fontWeight: 700, margin: '0 0 8px' }}>F&amp;O Brokerage Calculator</h1>
-          <p style={{ color: '#737373', margin: 0, fontSize: 15 }}>
-            Exact all-in cost per trade — brokerage, STT, exchange charges, GST, SEBI, stamp duty. Most traders underestimate this by 40%.
+    <div className="min-h-screen bg-theme-soft text-theme-ink">
+      <section className="border-b border-theme-border bg-theme-bg px-6 py-12">
+        <div className="mx-auto max-w-4xl">
+          <Link href="/tools" className="inline-flex items-center gap-1.5 text-xs font-medium text-theme-muted hover:text-theme-ink">
+            <ArrowLeft className="h-3.5 w-3.5" /> All Calculators
+          </Link>
+          <h1 className="rh-serif mt-3 text-3xl font-normal md:text-4xl">F&amp;O Brokerage Calculator</h1>
+          <p className="mt-2 text-sm text-theme-muted">
+            Exact all-in cost per trade — brokerage, STT, exchange fees, GST, SEBI charges, and stamp duty.
           </p>
         </div>
+      </section>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
-          {/* Inputs */}
-          <div style={{ background: '#fafafa', border: '1px solid #e5e5e5', borderRadius: 12, padding: 24 }}>
-            <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 20px', color: '#171717' }}>Trade Details</h2>
+      <div className="mx-auto max-w-4xl px-6 py-10">
+        <div className="grid gap-6 md:grid-cols-2">
+          <div className="rh-surface-panel space-y-4 p-7">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-theme-muted">Trade Details</h2>
 
-            <div style={{ marginBottom: 16 }}>
-              <label style={labelStyle}>Instrument</label>
-              <select value={instrument} onChange={e => setInstrument(e.target.value)} style={inputStyle}>
-                {Object.entries(LOTS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-theme-muted">Instrument</label>
+              <select value={instrument} onChange={(e) => setInstrument(e.target.value)} className="rh-input font-medium">
+                {Object.entries(LOTS).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v.label}
+                  </option>
+                ))}
               </select>
             </div>
 
-            <div style={{ marginBottom: 16 }}>
-              <label style={labelStyle}>Trade Type</label>
-              <div style={{ display: 'flex', gap: 8 }}>
-                {(['options', 'futures'] as const).map(t => (
-                  <button key={t} onClick={() => setType(t)} style={{
-                    flex: 1, padding: '9px', borderRadius: 8, fontSize: 14, fontWeight: 500, cursor: 'pointer',
-                    background: type === t ? '#00C076' : '#f5f5f5',
-                    color: type === t ? '#000' : '#737373',
-                    border: type === t ? '1px solid #00C076' : '1px solid #d4d4d4',
-                  }}>
-                    {t.charAt(0).toUpperCase() + t.slice(1)}
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-theme-muted">Trade Type</label>
+              <div className="grid grid-cols-2 gap-2">
+                {(['options', 'futures'] as const).map((t) => (
+                  <button
+                    key={t}
+                    onClick={() => setType(t)}
+                    className={`rounded-full py-2.5 text-xs font-semibold capitalize transition-all ${
+                      type === t ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black' : 'bg-theme-soft text-theme-muted'
+                    }`}
+                  >
+                    {t}
                   </button>
                 ))}
               </div>
             </div>
 
-            <div style={{ marginBottom: 16 }}>
-              <label style={labelStyle}>Buy Price (₹)</label>
-              <input type="number" value={buyPrice} onChange={e => setBuyPrice(e.target.value)} style={inputStyle} min="0" step="0.05" />
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-theme-muted">Buy Price (₹)</label>
+              <input type="number" value={buyPrice} onChange={(e) => setBuyPrice(e.target.value)} min="0" step="0.05" className="rh-input rh-mono" />
             </div>
 
-            <div style={{ marginBottom: 16 }}>
-              <label style={labelStyle}>Sell Price (₹)</label>
-              <input type="number" value={sellPrice} onChange={e => setSellPrice(e.target.value)} style={inputStyle} min="0" step="0.05" />
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-theme-muted">Sell Price (₹)</label>
+              <input type="number" value={sellPrice} onChange={(e) => setSellPrice(e.target.value)} min="0" step="0.05" className="rh-input rh-mono" />
             </div>
 
-            <div style={{ marginBottom: 0 }}>
-              <label style={labelStyle}>Number of Lots</label>
-              <input type="number" value={lots} onChange={e => setLots(e.target.value)} style={inputStyle} min="1" step="1" />
-              <div style={{ fontSize: 12, color: '#737373', marginTop: 4 }}>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-theme-muted">Number of Lots</label>
+              <input type="number" value={lots} onChange={(e) => setLots(e.target.value)} min="1" step="1" className="rh-input rh-mono" />
+              <p className="rh-mono mt-1.5 text-xs text-theme-muted">
                 {LOTS[instrument]?.lotSize} units/lot × {lots} = {result.qty} units
-              </div>
+              </p>
             </div>
           </div>
 
-          {/* Results */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {/* P&L Summary */}
-            <div style={{
-              background: result.netPnl >= 0 ? 'rgba(0,192,118,0.08)' : 'rgba(248,81,73,0.08)',
-              border: `1px solid ${result.netPnl >= 0 ? 'rgba(0,192,118,0.3)' : 'rgba(248,81,73,0.3)'}`,
-              borderRadius: 12, padding: 20,
-            }}>
-              <div style={{ fontSize: 12, color: '#737373', marginBottom: 4 }}>Net P&amp;L (after all charges)</div>
-              <div style={{ fontSize: 28, fontWeight: 700, color: result.netPnl >= 0 ? '#00C076' : '#f85149' }}>
-                {result.netPnl >= 0 ? '+' : ''}{fmt(result.netPnl)}
-              </div>
-              <div style={{ fontSize: 13, color: '#737373', marginTop: 4 }}>
-                Gross P&amp;L: {result.pnl >= 0 ? '+' : ''}{fmt(result.pnl)} — Charges: {fmt(result.total)}
-              </div>
+          <div className="space-y-4">
+            <div className="rounded-3xl border border-[#0d0f0d] bg-[#0d0f0d] p-6 text-white dark:border-[#CCFF00]/45 dark:bg-[#141714]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-neutral-400">Net P&amp;L (after charges)</p>
+              <p className={`rh-mono mt-1 text-3xl font-semibold ${result.netPnl >= 0 ? 'text-[#00C805]' : 'text-[#FF5000]'}`}>
+                {result.netPnl >= 0 ? '+' : '−'}
+                {fmt(result.netPnl)}
+              </p>
+              <p className="rh-mono mt-1 text-xs text-neutral-400">
+                Gross P&amp;L: {result.pnl >= 0 ? '+' : '−'}
+                {fmt(result.pnl)} · Charges: {fmt(result.total)}
+              </p>
             </div>
 
-            {/* Breakeven */}
-            <div style={{ background: '#fafafa', border: '1px solid #e5e5e5', borderRadius: 12, padding: 20 }}>
-              <div style={{ fontSize: 12, color: '#737373', marginBottom: 4 }}>Breakeven Price</div>
-              <div style={{ fontSize: 22, fontWeight: 700, color: '#171717' }}>₹{fmtN(result.breakeven, 2)}</div>
-              <div style={{ fontSize: 13, color: '#737373' }}>
-                Need {fmtN(result.breakeven - (parseFloat(buyPrice)||0), 2)} pts move just to cover charges
-              </div>
+            <div className="rh-surface-panel p-6">
+              <p className="text-xs font-semibold uppercase tracking-wider text-theme-muted">Breakeven Price</p>
+              <p className="rh-mono mt-1 text-2xl font-semibold">₹{fmtN(result.breakeven, 2)}</p>
+              <p className="mt-1 text-xs text-theme-muted">
+                Needs +{fmtN(result.breakeven - (parseFloat(buyPrice) || 0), 2)} pts just to cover charges
+              </p>
             </div>
 
-            {/* Charges breakdown */}
-            <div style={{ background: '#fafafa', border: '1px solid #e5e5e5', borderRadius: 12, padding: 20 }}>
-              <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 12, color: '#171717' }}>Charges Breakdown</div>
-              {[
-                ['Brokerage (₹20×2)', result.brokerage],
-                ['STT', result.stt],
-                ['Exchange charges', result.exchangeCharges],
-                ['GST (18%)', result.gst],
-                ['SEBI charges', result.sebi],
-                ['Stamp duty', result.stampDuty],
-              ].map(([label, val]) => (
-                <div key={label as string} style={rowStyle}>
-                  <span style={{ fontSize: 13, color: '#737373' }}>{label as string}</span>
-                  <span style={{ fontSize: 13, color: '#171717', fontWeight: 500 }}>{fmt(val as number)}</span>
+            <div className="rh-surface-panel p-6">
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-theme-muted">Charges Breakdown</h3>
+              <div className="divide-y divide-theme-border text-sm">
+                {[
+                  ['Brokerage (₹20×2)', result.brokerage],
+                  ['STT', result.stt],
+                  ['Exchange charges', result.exchangeCharges],
+                  ['GST (18%)', result.gst],
+                  ['SEBI charges', result.sebi],
+                  ['Stamp duty', result.stampDuty],
+                ].map(([label, val]) => (
+                  <div key={label as string} className="flex justify-between py-2.5">
+                    <span className="text-theme-muted">{label as string}</span>
+                    <span className="rh-mono font-medium">{fmt(val as number)}</span>
+                  </div>
+                ))}
+                <div className="flex justify-between pt-3 font-semibold">
+                  <span>Total Charges</span>
+                  <span className="rh-mono text-[#e04400] dark:text-[#FF5000]">{fmt(result.total)}</span>
                 </div>
-              ))}
-              <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 10, marginTop: 2 }}>
-                <span style={{ fontSize: 14, fontWeight: 600, color: '#171717' }}>Total Charges</span>
-                <span style={{ fontSize: 14, fontWeight: 700, color: '#f85149' }}>{fmt(result.total)}</span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Info box */}
-        <div style={{ marginTop: 24, background: 'rgba(0,192,118,0.05)', border: '1px solid rgba(0,192,118,0.15)', borderRadius: 12, padding: 20 }}>
-          <p style={{ margin: 0, fontSize: 14, color: '#737373', lineHeight: 1.6 }}>
-            <strong style={{ color: '#00C076' }}>Why this matters:</strong> On a ₹7,500 options position, you pay ~₹55 just to enter and exit.
-            That is 0.7% cost before a single rupee of profit. Trade 10 times a day and you need ₹550 in profits just to break even on costs alone.
-            Fewer, higher-conviction trades win. Practice finding those setups on{' '}
-            <Link href="/" style={{ color: '#00C076' }}>PaperPe</Link> — free paper trading with real market data.
-          </p>
+        <div className="rh-surface-panel mt-6 p-6 text-sm leading-6 text-theme-muted">
+          <strong className="text-theme-ink">Why transaction friction matters:</strong> Overtrading multiplies STT and exchange fees silently. Fewer, higher-conviction setups win. Practice filtering setups on{' '}
+          <Link href="/" className="font-semibold text-[#008f04] underline dark:text-[#CCFF00]">
+            PaperPe
+          </Link>
+          .
         </div>
       </div>
     </div>

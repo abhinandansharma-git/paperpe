@@ -1,8 +1,6 @@
 'use client';
 
-import { useState } from 'react';
-import Link from 'next/link';
-import { BarChart3, TrendingUp, TrendingDown, Target, Clock, Calendar, PieChart, Activity, Award, Zap } from 'lucide-react';
+import { BarChart3, TrendingUp, Target, Clock, PieChart, Activity, Award, Zap } from 'lucide-react';
 
 const monthlyData = [12, 8, -5, 15, 22, -3, 18, 25, 10, -8, 30, 28];
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -15,12 +13,12 @@ const tradesByInstrument = [
 ];
 
 const tradesByTime = [
-  { time: '9:15-10:00', trades: 34, winRate: 58 },
-  { time: '10:00-11:00', trades: 28, winRate: 71 },
-  { time: '11:00-12:00', trades: 15, winRate: 60 },
-  { time: '12:00-14:00', trades: 12, winRate: 50 },
-  { time: '14:00-15:00', trades: 22, winRate: 68 },
-  { time: '15:00-15:30', trades: 7, winRate: 43 },
+  { time: '09:15–10:00', trades: 34, winRate: 58 },
+  { time: '10:00–11:00', trades: 28, winRate: 71 },
+  { time: '11:00–12:00', trades: 15, winRate: 60 },
+  { time: '12:00–14:00', trades: 12, winRate: 50 },
+  { time: '14:00–15:00', trades: 22, winRate: 68 },
+  { time: '15:00–15:30', trades: 7, winRate: 43 },
 ];
 
 const achievements = [
@@ -38,61 +36,79 @@ export default function AnalyticsPage() {
   const maxPnl = Math.max(...monthlyData.map(Math.abs));
 
   return (
-    <div className="min-h-screen bg-white">
-      <main className="max-w-7xl mx-auto px-6 py-8">
-        <div className="flex items-center justify-between mb-8">
+    <div className="min-h-screen bg-theme-soft text-theme-ink">
+      <section className="border-b border-theme-border bg-theme-bg px-6 py-12">
+        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-neutral-900">Trading Analytics</h1>
-            <p className="text-neutral-500">Deep insights into your trading performance</p>
+            <p className="rh-kicker">Performance Breakdown</p>
+            <h1 className="rh-serif mt-2 text-4xl font-normal">Trading Analytics</h1>
+            <p className="mt-1 text-sm text-theme-muted">
+              Audit win rate by instrument, session window, and monthly equity variance.
+            </p>
           </div>
-          <select className="bg-neutral-50 border border-neutral-200 rounded-lg px-4 py-2 text-neutral-900">
+          <select className="rounded-full border border-theme-border bg-theme-soft px-5 py-2.5 text-sm font-medium text-theme-ink focus:border-theme-ink focus:outline-none">
             <option>Last 30 Days</option>
             <option>Last 90 Days</option>
             <option>This Year</option>
             <option>All Time</option>
           </select>
         </div>
+      </section>
 
-        <div className="grid md:grid-cols-4 gap-4 mb-8">
-          {[{ icon: TrendingUp, label: 'Total P&L', value: '+₹56,000', color: 'text-[#00C076]', bg: 'bg-[#00C076]/100/10' },
-            { icon: Target, label: 'Win Rate', value: '64.5%', color: 'text-[#00C076]', bg: 'bg-[#00C076]/10' },
-            { icon: Activity, label: 'Total Trades', value: '118', color: 'text-purple-400', bg: 'bg-purple-500/100/10' },
-            { icon: Zap, label: 'Best Streak', value: '12 days', color: 'text-orange-400', bg: 'bg-[#00C076]/10' }].map((stat, i) => (
-            <div key={i} className="bg-neutral-50 rounded-xl p-5 border border-neutral-200">
-              <div className={`w-10 h-10 rounded-lg ${stat.bg} flex items-center justify-center mb-3`}><stat.icon className={`w-5 h-5 ${stat.color}`} /></div>
-              <div className={`text-2xl font-bold ${stat.color}`}>{stat.value}</div>
-              <div className="text-sm text-neutral-500">{stat.label}</div>
+      <main className="mx-auto max-w-7xl px-6 py-10">
+        <div className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-4">
+          {[
+            { icon: TrendingUp, label: 'Total P&L', value: '+₹56,000', accent: 'text-[#009E04] dark:text-[#00C805]' },
+            { icon: Target, label: 'Win Rate', value: '64.5%', accent: 'text-theme-ink' },
+            { icon: Activity, label: 'Total Trades', value: '118', accent: 'text-theme-ink' },
+            { icon: Zap, label: 'Best Streak', value: '12 days', accent: 'text-[#009E04] dark:text-[#00C805]' },
+          ].map((stat) => (
+            <div key={stat.label} className="rh-surface-panel p-6">
+              <stat.icon className="mb-3 h-5 w-5 text-[#009E04] dark:text-[#CCFF00]" />
+              <p className={`rh-mono text-2xl font-semibold ${stat.accent}`}>{stat.value}</p>
+              <p className="mt-1 text-xs text-theme-muted">{stat.label}</p>
             </div>
           ))}
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-6 mb-8">
-          <div className="lg:col-span-2 bg-neutral-50 rounded-xl p-6 border border-neutral-200">
-            <h3 className="text-lg font-semibold text-neutral-900 mb-6 flex items-center gap-2"><BarChart3 className="w-5 h-5 text-[#00C076]" />Monthly P&L</h3>
-            <div className="flex items-end justify-between h-48 gap-2">
+        <div className="mb-8 grid gap-6 lg:grid-cols-3">
+          <div className="rh-surface-panel p-6 lg:col-span-2">
+            <h2 className="mb-6 flex items-center gap-2 font-semibold">
+              <BarChart3 className="h-4 w-4 text-[#009E04] dark:text-[#CCFF00]" /> Monthly P&amp;L Variance
+            </h2>
+            <div className="flex h-48 items-end justify-between gap-2">
               {monthlyData.map((pnl, i) => (
-                <div key={i} className="flex-1 flex flex-col items-center">
-                  <div className="w-full flex flex-col items-center justify-end h-40">
-                    <div className={`w-full rounded-t ${pnl >= 0 ? 'bg-[#00C076]/100' : 'bg-red-500/100'}`} style={{ height: `${(Math.abs(pnl) / maxPnl) * 100}%` }}></div>
+                <div key={months[i]} className="flex flex-1 flex-col items-center">
+                  <div className="flex h-40 w-full flex-col justify-end">
+                    <div
+                      className={`w-full rounded-t-xl ${pnl >= 0 ? 'bg-[#00C805]' : 'bg-[#FF5000]'}`}
+                      style={{ height: `${(Math.abs(pnl) / maxPnl) * 100}%` }}
+                    />
                   </div>
-                  <span className="text-xs text-neutral-500 mt-2">{months[i]}</span>
+                  <span className="mt-2 text-xs text-theme-muted">{months[i]}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="bg-neutral-50 rounded-xl p-6 border border-neutral-200">
-            <h3 className="text-lg font-semibold text-neutral-900 mb-4 flex items-center gap-2"><PieChart className="w-5 h-5 text-purple-400" />By Instrument</h3>
+          <div className="rh-surface-panel p-6">
+            <h2 className="mb-5 flex items-center gap-2 font-semibold">
+              <PieChart className="h-4 w-4 text-[#009E04] dark:text-[#CCFF00]" /> By Instrument
+            </h2>
             <div className="space-y-4">
-              {tradesByInstrument.map((item, i) => (
-                <div key={i}>
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-neutral-900 font-medium">{item.name}</span>
-                    <span className={item.pnl >= 0 ? 'text-[#00C076]' : 'text-red-400'}>₹{item.pnl.toLocaleString()}</span>
+              {tradesByInstrument.map((item) => (
+                <div key={item.name}>
+                  <div className="mb-1.5 flex items-center justify-between text-sm">
+                    <span className="font-semibold">{item.name}</span>
+                    <span className="rh-mono font-semibold text-[#009E04] dark:text-[#00C805]">
+                      +₹{item.pnl.toLocaleString('en-IN')}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className="flex-1 h-2 bg-neutral-50 rounded-full overflow-hidden"><div className="h-full bg-[#00C076] rounded-full" style={{ width: `${item.winRate}%` }}></div></div>
-                    <span className="text-xs text-neutral-500">{item.winRate}%</span>
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-theme-soft">
+                      <div className="h-full rounded-full bg-[#0d0f0d] dark:bg-[#CCFF00]" style={{ width: `${item.winRate}%` }} />
+                    </div>
+                    <span className="rh-mono text-xs text-theme-muted">{item.winRate}%</span>
                   </div>
                 </div>
               ))}
@@ -100,44 +116,50 @@ export default function AnalyticsPage() {
           </div>
         </div>
 
-        <div className="grid lg:grid-cols-2 gap-6 mb-8">
-          <div className="bg-neutral-50 rounded-xl p-6 border border-neutral-200">
-            <h3 className="text-lg font-semibold text-neutral-900 mb-4 flex items-center gap-2"><Clock className="w-5 h-5 text-orange-400" />Performance by Time</h3>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="rh-surface-panel p-6">
+            <h2 className="mb-5 flex items-center gap-2 font-semibold">
+              <Clock className="h-4 w-4 text-[#009E04] dark:text-[#CCFF00]" /> Performance by Session Hour
+            </h2>
             <div className="space-y-3">
-              {tradesByTime.map((item, i) => (
-                <div key={i} className="flex items-center gap-4">
-                  <span className="text-neutral-500 text-sm w-24">{item.time}</span>
-                  <div className="flex-1 h-6 bg-neutral-50 rounded-lg overflow-hidden relative">
-                    <div className={`h-full rounded-lg ${item.winRate >= 60 ? 'bg-[#00C076]/100/50' : item.winRate >= 50 ? 'bg-yellow-500/100/50' : 'bg-red-500/100/50'}`} style={{ width: `${item.winRate}%` }}></div>
-                    <span className="absolute inset-0 flex items-center justify-center text-xs text-neutral-900 font-medium">{item.winRate}% ({item.trades} trades)</span>
+              {tradesByTime.map((item) => (
+                <div key={item.time} className="flex items-center gap-4">
+                  <span className="rh-mono w-28 text-xs text-theme-muted">{item.time}</span>
+                  <div className="relative h-7 flex-1 overflow-hidden rounded-full bg-theme-soft">
+                    <div
+                      className={`h-full rounded-full ${
+                        item.winRate >= 60 ? 'bg-[#00C805]/30' : item.winRate >= 50 ? 'bg-amber-400/40' : 'bg-[#FF5000]/30'
+                      }`}
+                      style={{ width: `${item.winRate}%` }}
+                    />
+                    <span className="rh-mono absolute inset-0 flex items-center px-3 text-xs font-medium">
+                      {item.winRate}% ({item.trades} trades)
+                    </span>
                   </div>
                 </div>
               ))}
             </div>
-            <p className="text-sm text-neutral-500 mt-4">💡 Your best hours: 10:00-11:00 AM and 2:00-3:00 PM</p>
           </div>
 
-          <div className="bg-neutral-50 rounded-xl p-6 border border-neutral-200">
-            <h3 className="text-lg font-semibold text-neutral-900 mb-4 flex items-center gap-2"><Award className="w-5 h-5 text-yellow-500" />Achievements</h3>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              {achievements.map((ach, i) => (
-                <div key={i} className={`p-3 rounded-xl text-center ${ach.earned ? 'bg-yellow-500/100/10 border border-yellow-500/30' : 'bg-neutral-100 border border-neutral-200 opacity-50'}`}>
-                  <div className="text-2xl mb-1">{ach.icon}</div>
-                  <div className="text-xs text-neutral-500">{ach.name}</div>
+          <div className="rh-surface-panel p-6">
+            <h2 className="mb-5 flex items-center gap-2 font-semibold">
+              <Award className="h-4 w-4 text-[#009E04] dark:text-[#CCFF00]" /> Milestones (4/8)
+            </h2>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {achievements.map((ach) => (
+                <div
+                  key={ach.name}
+                  className={`rounded-2xl border p-4 text-center ${
+                    ach.earned
+                      ? 'border-[#0d0f0d] bg-[#0d0f0d] text-white dark:border-[#CCFF00]/45 dark:bg-[#1a1e1a]'
+                      : 'border-theme-border bg-theme-soft text-theme-muted opacity-60'
+                  }`}
+                >
+                  <div className="text-2xl">{ach.icon}</div>
+                  <div className="mt-1.5 text-xs font-medium">{ach.name}</div>
                 </div>
               ))}
             </div>
-            <p className="text-sm text-neutral-500 mt-4">4/8 achievements unlocked</p>
-          </div>
-        </div>
-
-        <div className="bg-gradient-to-r from-[#00C076]/20 to-purple-500/20 rounded-xl p-6 border border-[#00C076]/30">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-xl font-bold text-neutral-900 mb-1">Export Your Trade Journal</h3>
-              <p className="text-neutral-600">Download detailed reports in PDF or Excel format</p>
-            </div>
-            <button className="px-6 py-3 bg-neutral-100 hover:bg-neutral-100 text-neutral-900 rounded-xl font-medium transition-colors">Export Report</button>
           </div>
         </div>
       </main>

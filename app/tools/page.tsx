@@ -1,136 +1,380 @@
 'use client';
 
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Calculator, TrendingUp, BarChart3, Shield, ExternalLink, Sparkles, ChevronRight } from 'lucide-react';
+import {
+  Calculator,
+  TrendingUp,
+  BarChart3,
+  Shield,
+  ExternalLink,
+  Sparkles,
+  ArrowUpRight,
+  Target,
+  Gauge,
+  Activity,
+  Percent,
+  Landmark,
+  Home,
+  Wallet,
+  ShieldAlert,
+  LineChart,
+  Layers,
+  Compass,
+  Coins,
+  FileSpreadsheet,
+  Search,
+} from 'lucide-react';
 
-const ourTools = [
+type ToolItem = {
+  name: string;
+  desc: string;
+  href: string;
+  icon: typeof Calculator;
+  tag: string;
+  group: 'F&O & Risk' | 'Wealth & Interest' | 'Tax & Compliance';
+  features: string[];
+};
+
+const ourTools: ToolItem[] = [
+  // Existing Core F&O + Live NSE Tools
   {
-    name: 'Option Calculator',
-    desc: 'Calculate option Greeks (Delta, Gamma, Theta, Vega), theoretical price, P&L scenarios and breakeven points using Black-Scholes model.',
+    name: 'Option Greeks & BSM Calculator',
+    desc: 'Calculate option Greeks (Delta, Gamma, Theta, Vega), theoretical Black-Scholes price, P&L scenarios, and breakeven points.',
     href: '/calculator',
     icon: Calculator,
-    color: '#8b5cf6',
     tag: 'Options',
-    features: ['Black-Scholes pricing', 'All Greeks', 'P&L scenarios', 'Breakeven analysis'],
+    group: 'F&O & Risk',
+    features: ['Black-Scholes pricing', 'All 4 Greeks', 'Scenario matrix'],
   },
   {
     name: 'Position Size Calculator',
-    desc: 'Calculate optimal position size based on your risk tolerance. Never over-risk on any single trade.',
+    desc: 'Calculate optimal lot size based on your account capital, stop loss, and 1–2% risk tolerance.',
     href: '/tools/position-size',
     icon: TrendingUp,
-    color: '#3b82f6',
     tag: 'Risk',
-    features: ['Risk-based sizing', 'Stop loss calc', 'Max lots', 'Portfolio % risk'],
+    group: 'F&O & Risk',
+    features: ['Risk-based sizing', 'Stop loss points', 'Max lots'],
   },
   {
-    name: 'Brokerage Calculator',
-    desc: 'Compare brokerage charges across Zerodha, Groww, Angel One, Upstox and more. Know exact trading costs.',
+    name: 'Brokerage & Tax Calculator',
+    desc: 'Compare brokerage, STT, exchange fees, GST, and stamp duty across Zerodha, Dhan, Groww, Angel One, and Upstox.',
     href: '/tools/brokerage',
     icon: BarChart3,
-    color: '#00C076',
     tag: 'Costs',
-    features: ['6+ brokers', 'F&O charges', 'STT, GST, stamp', 'Net P&L'],
+    group: 'Tax & Compliance',
+    features: ['5 major brokers', 'F&O & Equity', 'Net P&L'],
   },
   {
-    name: 'Margin Calculator',
-    desc: 'Calculate margin requirements for NIFTY, BANKNIFTY, and stock F&O. Know capital needed before trading.',
+    name: 'SPAN & Exposure Margin',
+    desc: 'Estimate margin requirements for NIFTY, BANKNIFTY, SENSEX, and MCX gold/silver/crude contracts.',
     href: '/tools/margin',
     icon: Shield,
-    color: '#f59e0b',
     tag: 'Margin',
-    features: ['SPAN + Exposure', 'Index & MCX', 'Futures & Options', 'Leverage ratio'],
+    group: 'F&O & Risk',
+    features: ['SPAN + Exposure', 'NSE Index & MCX', 'Leverage ratio'],
+  },
+  {
+    name: 'Max Pain Calculator',
+    desc: 'Live NSE option chain equilibrium strike where option buyers face maximum aggregate loss at expiry.',
+    href: '/max-pain',
+    icon: Target,
+    tag: 'Live NSE',
+    group: 'F&O & Risk',
+    features: ['Live NSE feed', 'Call/Put OI bars', 'ATM distance'],
+  },
+  {
+    name: 'PCR Tracker',
+    desc: 'Live Put-Call Ratio gauge with institutional buildup tracking across NIFTY, BANKNIFTY, and FINNIFTY.',
+    href: '/pcr',
+    icon: Gauge,
+    tag: 'Live NSE',
+    group: 'F&O & Risk',
+    features: ['Live NSE PCR', 'Sentiment meter', 'Fresh OI buildup'],
+  },
+  {
+    name: 'Options P&L Payoff Matrix',
+    desc: 'Inspect exact rupee profit and loss across 21 expiry levels for Call & Put buyers and sellers.',
+    href: '/options-pl-calculator',
+    icon: Activity,
+    tag: 'Payoff',
+    group: 'F&O & Risk',
+    features: ['Buy & Sell CE/PE', 'Breakeven marker', 'Max profit/loss'],
+  },
+  {
+    name: 'F&O Position Sizing (2% Rule)',
+    desc: 'Quickly determine how many NIFTY or BANKNIFTY option lots fit safely within your account risk budget.',
+    href: '/position-sizing-calculator',
+    icon: Shield,
+    tag: 'Capital',
+    group: 'F&O & Risk',
+    features: ['1% / 2% / 5% tiers', 'Underfunded check', 'Risk meter'],
+  },
+
+  // New F&O, Risk & MCX Calculators
+  {
+    name: 'India VIX & Expected Move Range',
+    desc: 'Calculate 1-SD (68%) and 2-SD (95%) expected NIFTY & BANKNIFTY expiry ranges from India VIX or strike IV.',
+    href: '/tools/vix-range',
+    icon: Compass,
+    tag: 'Volatility',
+    group: 'F&O & Risk',
+    features: ['1-SD & 2-SD bands', 'Intraday / Expiry DTE', 'Strangle wings'],
+  },
+  {
+    name: 'MTF Margin Interest Calculator',
+    desc: 'Compute daily broker interest on Margin Trading Facility positions, pledge fees, and breakeven % stock move.',
+    href: '/tools/mtf',
+    icon: Gauge,
+    tag: 'Leverage',
+    group: 'F&O & Risk',
+    features: ['2x–5x leverage', 'Daily interest burn', 'ROE drag %'],
+  },
+  {
+    name: 'Drawdown Recovery & Risk-of-Ruin',
+    desc: 'Visualize how much % gain is needed to recover drawdowns and calculate consecutive losing-streak odds.',
+    href: '/tools/drawdown-risk',
+    icon: ShieldAlert,
+    tag: 'Risk Control',
+    group: 'F&O & Risk',
+    features: ['Recovery table', 'R-multiple edge', 'Streak probability'],
+  },
+  {
+    name: 'Trading Expectancy & Kelly Criterion',
+    desc: 'Compute strategy profit factor, per-trade rupee expectancy, and optimal Half-Kelly risk allocation.',
+    href: '/tools/expectancy',
+    icon: LineChart,
+    tag: 'Strategy Math',
+    group: 'F&O & Risk',
+    features: ['Profit factor', 'Half-Kelly sizing', '100-trade forecast'],
+  },
+  {
+    name: 'Stock & Option Averaging Calculator',
+    desc: 'Calculate weighted average price, total deployed capital, and target P&L across multiple buy tranches.',
+    href: '/tools/averaging',
+    icon: Layers,
+    tag: 'Execution',
+    group: 'F&O & Risk',
+    features: ['Multi-tranche rows', 'Weighted avg entry', 'Target P&L'],
+  },
+  {
+    name: 'Pivot Points & Fibonacci Levels',
+    desc: 'Generate Classic Floor Pivots, Camarilla intraday levels, and Fibonacci retracement/extension targets.',
+    href: '/tools/pivots',
+    icon: BarChart3,
+    tag: 'Technicals',
+    group: 'F&O & Risk',
+    features: ['Classic & Camarilla', 'Fib extensions', 'Intraday S/R'],
+  },
+  {
+    name: 'MCX Commodity Tick & P&L',
+    desc: 'Calculate exact rupee-per-point value and target/stop P&L for Gold, Silver, Crude Oil, and Natural Gas.',
+    href: '/tools/mcx-tick',
+    icon: Coins,
+    tag: 'MCX',
+    group: 'F&O & Risk',
+    features: ['8 MCX contracts', 'Tick P&L value', 'Risk-reward check'],
+  },
+
+  // New Wealth & Interest Calculators
+  {
+    name: 'Simple & Compound Interest Calculator',
+    desc: 'Calculate compound or simple interest across custom compounding frequencies and inflation-adjusted real value.',
+    href: '/tools/interest',
+    icon: Percent,
+    tag: 'Interest',
+    group: 'Wealth & Interest',
+    features: ['Daily to Yearly', 'Inflation adjustment', 'Yearly schedule'],
+  },
+  {
+    name: 'SIP & Step-Up SIP Calculator',
+    desc: 'Model monthly mutual fund or ETF SIPs with annual % step-ups and optional initial lumpsum boosts.',
+    href: '/tools/sip',
+    icon: TrendingUp,
+    tag: 'Mutual Funds',
+    group: 'Wealth & Interest',
+    features: ['Annual step-up %', 'Flat vs Step-Up', 'Year-by-year table'],
+  },
+  {
+    name: 'FD, RD & PPF Calculator',
+    desc: 'Compare Fixed Deposit, Recurring Deposit, and tax-free PPF returns after your income tax slab.',
+    href: '/tools/fd-rd-ppf',
+    icon: Landmark,
+    tag: 'Fixed Income',
+    group: 'Wealth & Interest',
+    features: ['FD / RD / PPF tabs', 'Post-tax yield', '0%–30% tax slabs'],
+  },
+  {
+    name: 'CAGR & XIRR Return Calculator',
+    desc: 'Measure annualized CAGR growth or multi-date cashflow XIRR across irregular deposits and withdrawals.',
+    href: '/tools/cagr-xirr',
+    icon: Activity,
+    tag: 'Returns',
+    group: 'Wealth & Interest',
+    features: ['CAGR solver', 'Multi-date XIRR', 'Absolute return'],
+  },
+  {
+    name: 'Loan EMI & Prepayment Calculator',
+    desc: 'Compute monthly loan EMIs and see how extra monthly prepayments cut total interest and tenure.',
+    href: '/tools/emi',
+    icon: Home,
+    tag: 'Loans',
+    group: 'Wealth & Interest',
+    features: ['EMI breakdown', 'Interest saved', 'Months shaved'],
+  },
+  {
+    name: 'SWP & FIRE Retirement Corpus',
+    desc: 'Simulate Systematic Withdrawal Plans with inflation-indexed payouts and corpus survival horizon.',
+    href: '/tools/swp',
+    icon: Wallet,
+    tag: 'Retirement',
+    group: 'Wealth & Interest',
+    features: ['Inflation step-up', 'Depletion warning', 'Milestone table'],
+  },
+
+  // Tax & Compliance
+  {
+    name: 'F&O Turnover & Capital Gains Tax',
+    desc: 'Compute Income Tax F&O turnover (absolute profit + loss) and STCG 20% / LTCG 12.5% equity tax.',
+    href: '/tools/tax-turnover',
+    icon: FileSpreadsheet,
+    tag: 'Tax',
+    group: 'Tax & Compliance',
+    features: ['F&O audit check', 'STCG 20% / LTCG 12.5%', '₹1.25L exemption'],
   },
 ];
 
 const externalTools = [
-  { name: 'TradingView', url: 'https://tradingview.com', desc: 'Best charting platform in the world' },
-  { name: 'Sensibull', url: 'https://sensibull.com', desc: 'Options strategy builder and analysis' },
-  { name: 'Screener.in', url: 'https://screener.in', desc: 'Fundamental analysis for Indian stocks' },
-  { name: 'Zerodha Varsity', url: 'https://zerodha.com/varsity', desc: 'Free trading education by Zerodha' },
-  { name: 'NSE Option Chain', url: 'https://nseindia.com/option-chain', desc: 'Official NIFTY/BANKNIFTY option chain' },
-  { name: 'Opstra', url: 'https://opstra.definedge.com', desc: 'Free options analytics platform' },
+  { name: 'TradingView', url: 'https://tradingview.com', desc: 'World-class charting for Indian indices & MCX' },
+  { name: 'Sensibull', url: 'https://sensibull.com', desc: 'Options strategy builder and payoff analyzer' },
+  { name: 'Screener.in', url: 'https://screener.in', desc: 'Fundamental screening for Indian listed equities' },
+  { name: 'Zerodha Varsity', url: 'https://zerodha.com/varsity', desc: 'Open market education curriculum' },
+  { name: 'NSE Option Chain', url: 'https://nseindia.com/option-chain', desc: 'Official NIFTY & BANKNIFTY option chain' },
+  { name: 'Opstra', url: 'https://opstra.definedge.com', desc: 'Options analytics and historical IV tools' },
 ];
 
+const GROUPS = ['All', 'F&O & Risk', 'Wealth & Interest', 'Tax & Compliance'] as const;
+
 export default function ToolsPage() {
+  const [group, setGroup] = useState<(typeof GROUPS)[number]>('All');
+  const [query, setQuery] = useState('');
+
+  const filteredTools = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return ourTools.filter((t) => {
+      const matchesGroup = group === 'All' || t.group === group;
+      const matchesQuery =
+        !q ||
+        t.name.toLowerCase().includes(q) ||
+        t.desc.toLowerCase().includes(q) ||
+        t.tag.toLowerCase().includes(q);
+      return matchesGroup && matchesQuery;
+    });
+  }, [group, query]);
+
   return (
-    <div className="min-h-screen bg-white text-neutral-900">
-      {/* Hero */}
-      <section className="relative py-14 px-6 border-b border-neutral-200 overflow-hidden">
-        <div className="absolute inset-0 bg-mesh" />
-        <div className="max-w-4xl mx-auto text-center relative z-10">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-[#00C076]/10 border border-[#00C076]/20 rounded-full text-[#00C076] text-sm font-medium mb-6 animate-fade-in-up">
-            <Sparkles className="w-3.5 h-3.5" /> 100% Free — No Login Required
+    <div className="min-h-screen bg-theme-soft text-theme-ink transition-colors">
+      <section className="border-b border-theme-border bg-theme-bg px-6 py-16">
+        <div className="mx-auto max-w-5xl text-center">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#CCFF00] px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-black dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]">
+            <Sparkles className="h-3.5 w-3.5" /> {ourTools.length} Free Calculators · No Login Required
           </div>
-          <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-neutral-900 mb-4 animate-fade-in-up" style={{animationDelay:'0.1s'}}>
-            Trading <span className="text-gradient">Calculators</span>
+          <h1 className="rh-serif mt-5 text-4xl font-normal md:text-6xl">
+            Trading, Interest &amp; Wealth Calculators
           </h1>
-          <p className="text-lg text-neutral-500 max-w-2xl mx-auto animate-fade-in-up" style={{animationDelay:'0.2s'}}>
-            The tools every Indian F&O trader needs. Options pricing, position sizing, brokerage comparison, margin requirements — all free, forever.
+          <p className="mx-auto mt-4 max-w-2xl text-[17px] leading-7 text-theme-muted">
+            Every formula Indian traders and investors need — Option Greeks, India VIX ranges, MTF interest, F&amp;O turnover tax, SIP, EMI, and Compound Interest.
           </p>
         </div>
       </section>
 
-      {/* Tools Grid */}
-      <section className="py-14 px-6">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-sm font-semibold text-neutral-500 uppercase tracking-widest mb-6">PaperPe Tools</h2>
-          <div className="grid md:grid-cols-2 gap-5">
-            {ourTools.map((tool) => (
-              <Link key={tool.href} href={tool.href} className="group">
-                <div className="soul-card border-gradient p-6 h-full">
-                  <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: `${tool.color}20` }}>
-                      <tool.icon className="w-6 h-6" style={{ color: tool.color }} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <h3 className="font-semibold text-neutral-900 group-hover:text-[#00C076] transition-colors">{tool.name}</h3>
-                        <span className="text-xs px-2 py-0.5 rounded-full border" style={{ color: tool.color, borderColor: `${tool.color}40`, background: `${tool.color}10` }}>{tool.tag}</span>
-                      </div>
-                      <p className="text-neutral-500 text-sm leading-relaxed mb-4">{tool.desc}</p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {tool.features.map((f) => (
-                          <span key={f} className="text-xs bg-white text-neutral-500 px-2 py-1 rounded-lg border border-neutral-200">{f}</span>
-                        ))}
-                      </div>
-                    </div>
-                    <ChevronRight className="w-5 h-5 text-gray-600 group-hover:text-neutral-500 flex-shrink-0 mt-0.5 transition-colors" />
-                  </div>
-                </div>
-              </Link>
+      <section className="mx-auto max-w-6xl px-6 py-12">
+        <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-wrap gap-2">
+            {GROUPS.map((g) => (
+              <button
+                key={g}
+                type="button"
+                onClick={() => setGroup(g)}
+                className={`rounded-full px-4 py-2 text-xs font-semibold transition-all ${
+                  group === g
+                    ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
+                    : 'border border-theme-border bg-theme-card text-theme-muted hover:text-theme-ink'
+                }`}
+              >
+                {g}
+              </button>
             ))}
           </div>
+
+          <div className="relative w-full md:w-72">
+            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-theme-muted" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search calculators..."
+              className="rh-input rounded-full py-2.5 pl-10 pr-4 text-xs"
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {filteredTools.map((tool) => {
+            const Icon = tool.icon;
+            return (
+              <Link key={tool.href} href={tool.href} className="rh-card-light group flex flex-col justify-between p-6">
+                <div>
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <span className="rounded-full bg-theme-soft px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#008f04] dark:text-[#CCFF00]">
+                      {tool.tag}
+                    </span>
+                  </div>
+                  <h2 className="mt-5 text-lg font-semibold group-hover:text-[#008f04] dark:group-hover:text-[#CCFF00]">
+                    {tool.name}
+                  </h2>
+                  <p className="mt-2 text-xs leading-5 text-theme-muted">{tool.desc}</p>
+                </div>
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-theme-border pt-4">
+                  <div className="flex flex-wrap gap-1.5">
+                    {tool.features.map((f) => (
+                      <span key={f} className="rounded-full bg-theme-soft px-2.5 py-0.5 text-[10px] text-theme-muted">
+                        {f}
+                      </span>
+                    ))}
+                  </div>
+                  <ArrowUpRight className="h-4 w-4 shrink-0 text-theme-ink" />
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
-      {/* External Resources */}
-      <section className="py-14 px-6 border-t border-neutral-200">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-sm font-semibold text-neutral-500 uppercase tracking-widest mb-2">Recommended Resources</h2>
-          <p className="text-neutral-500 text-sm mb-6">External tools we recommend for Indian traders</p>
-          <div className="grid md:grid-cols-3 gap-4">
+      <section className="border-t border-theme-border bg-theme-bg px-6 py-14">
+        <div className="mx-auto max-w-6xl">
+          <p className="rh-kicker">External Directory</p>
+          <h2 className="rh-serif mt-2 text-3xl font-normal">Recommended Market Resources</h2>
+          <div className="mt-8 grid gap-4 md:grid-cols-3">
             {externalTools.map((tool) => (
-              <a key={tool.url} href={tool.url} target="_blank" rel="noopener noreferrer"
-                className="bg-neutral-50 border border-neutral-200 hover:border-neutral-300 rounded-xl p-4 flex items-start gap-3 transition-all group">
-                <ExternalLink className="w-4 h-4 text-neutral-500 group-hover:text-neutral-900 flex-shrink-0 mt-0.5 transition-colors" />
+              <a
+                key={tool.url}
+                href={tool.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-start gap-3 rounded-2xl border border-theme-border bg-theme-soft p-5 transition-all hover:border-theme-ink"
+              >
+                <ExternalLink className="mt-0.5 h-4 w-4 shrink-0 text-[#009E04] dark:text-[#CCFF00]" />
                 <div>
-                  <h3 className="font-medium text-neutral-900 text-sm">{tool.name}</h3>
-                  <p className="text-neutral-500 text-xs mt-0.5">{tool.desc}</p>
+                  <h3 className="text-sm font-semibold">{tool.name}</h3>
+                  <p className="mt-1 text-xs text-theme-muted">{tool.desc}</p>
                 </div>
               </a>
             ))}
           </div>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="py-14 px-6 border-t border-neutral-200">
-        <div className="max-w-2xl mx-auto text-center">
-          <h2 className="text-2xl font-bold text-neutral-900 mb-3">Need professional-grade signals?</h2>
-          <p className="text-neutral-500 mb-6">Check out our premium TradingView indicators — battle-tested for Indian markets.</p>
-          <Link href="/indicators" className="inline-flex items-center gap-2 bg-[#00C076] hover:bg-[#00a865] text-[#0D1117] font-bold px-6 py-3 rounded-xl transition-colors">
-            View Indicators <ChevronRight className="w-4 h-4" />
-          </Link>
         </div>
       </section>
     </div>

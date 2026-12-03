@@ -2,12 +2,12 @@
 
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { BarChart3, TrendingUp, TrendingDown } from 'lucide-react';
+import { BarChart3, ArrowLeft } from 'lucide-react';
 
 const brokers = [
   { key: 'zerodha', name: 'Zerodha', color: '#387ed1' },
-  { key: 'dhan', name: 'Dhan', color: '#00d09c' },
-  { key: 'angelone', name: 'Angel One', color: '#e8272c' },
+  { key: 'dhan', name: 'Dhan', color: '#00C805' },
+  { key: 'angelone', name: 'Angel One', color: '#FF5000' },
   { key: 'groww', name: 'Groww', color: '#5367ff' },
   { key: 'upstox', name: 'Upstox', color: '#6858c0' },
 ];
@@ -18,15 +18,16 @@ const SEGMENTS = [
   { id: 'intraday', label: 'Intraday MIS' },
 ] as const;
 
-function calcBrokerage(segment: string, buyPrice: number, sellPrice: number, quantity: number, brokerKey: string) {
+function calcBrokerage(segment: string, buyPrice: number, sellPrice: number, quantity: number, _brokerKey: string) {
   const turnover = (buyPrice + sellPrice) * quantity;
   const profit = (sellPrice - buyPrice) * quantity;
-  const brokerage = segment === 'equity' ? 0 : 40; // ₹20 per order × 2
-  const stt = segment === 'fo'
-    ? sellPrice * quantity * 0.000625
-    : segment === 'intraday'
-    ? turnover * 0.00025
-    : turnover * 0.001;
+  const brokerage = segment === 'equity' ? 0 : 40;
+  const stt =
+    segment === 'fo'
+      ? sellPrice * quantity * 0.000625
+      : segment === 'intraday'
+        ? turnover * 0.00025
+        : turnover * 0.001;
   const transactionCharges = turnover * 0.0000345;
   const gst = (brokerage + transactionCharges) * 0.18;
   const sebiCharges = turnover * 0.000001;
@@ -42,108 +43,128 @@ export default function BrokerageCalculator() {
   const [sellPrice, setSellPrice] = useState(110);
   const [quantity, setQuantity] = useState(50);
 
-  const results = useMemo(() =>
-    brokers.map(b => ({ ...b, ...calcBrokerage(segment, buyPrice, sellPrice, quantity, b.key) })),
+  const results = useMemo(
+    () => brokers.map((b) => ({ ...b, ...calcBrokerage(segment, buyPrice, sellPrice, quantity, b.key) })),
     [segment, buyPrice, sellPrice, quantity]
   );
 
   const summary = results[0];
-  const bestBroker = results.reduce((a, b) => a.totalCharges < b.totalCharges ? a : b);
+  const bestBroker = results.reduce((a, b) => (a.totalCharges < b.totalCharges ? a : b));
 
   return (
-    <div className="min-h-screen bg-white text-neutral-900">
-      <div className="max-w-5xl mx-auto px-6 py-10">
-        <div className="mb-8">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 bg-[#00C076]/10 rounded-xl flex items-center justify-center">
-              <BarChart3 className="w-5 h-5 text-[#00C076]" />
+    <div className="min-h-screen bg-theme-soft text-theme-ink">
+      <section className="border-b border-theme-border bg-theme-bg px-6 py-12">
+        <div className="mx-auto max-w-5xl">
+          <Link href="/tools" className="inline-flex items-center gap-1.5 text-xs font-medium text-theme-muted hover:text-theme-ink">
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to Tools
+          </Link>
+          <div className="mt-4 flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black">
+              <BarChart3 className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-neutral-900">Brokerage Calculator</h1>
-              <p className="text-neutral-500 text-sm">Compare trading charges across all major Indian brokers</p>
+              <h1 className="rh-serif text-3xl font-normal md:text-4xl">Brokerage Calculator</h1>
+              <p className="text-sm text-theme-muted">Compare trading charges across India’s top brokers</p>
             </div>
           </div>
         </div>
+      </section>
 
-        {/* Inputs */}
-        <div className="bg-neutral-50 border border-neutral-200 rounded-2xl p-6 mb-6">
-          {/* Segment tabs */}
-          <div className="flex gap-2 mb-6">
-            {SEGMENTS.map(s => (
-              <button key={s.id} onClick={() => setSegment(s.id as any)}
-                className={`flex-1 py-2.5 rounded-xl text-sm font-medium transition-all ${segment === s.id ? 'bg-[#00C076] text-[#0D1117]' : 'bg-white border border-[#e5e5e5] text-neutral-500 hover:text-neutral-900'}`}>
+      <div className="mx-auto max-w-5xl px-6 py-10">
+        <div className="rh-surface-panel mb-6 p-6 md:p-8">
+          <div className="mb-6 flex gap-2 rounded-full bg-theme-soft p-1">
+            {SEGMENTS.map((s) => (
+              <button
+                key={s.id}
+                onClick={() => setSegment(s.id)}
+                className={`flex-1 rounded-full py-2.5 text-xs font-semibold transition-all ${
+                  segment === s.id
+                    ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
+                    : 'text-theme-muted hover:text-theme-ink'
+                }`}
+              >
                 {s.label}
               </button>
             ))}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {[
               { label: 'Buy Price (₹)', value: buyPrice, set: setBuyPrice },
               { label: 'Sell Price (₹)', value: sellPrice, set: setSellPrice },
               { label: 'Quantity', value: quantity, set: setQuantity },
-            ].map(f => (
+            ].map((f) => (
               <div key={f.label}>
-                <label className="block text-sm text-neutral-500 mb-1.5">{f.label}</label>
-                <input type="number" value={f.value} onChange={e => f.set(Number(e.target.value))}
-                  className="w-full bg-white border border-neutral-200 focus:border-[#00C076] rounded-xl px-4 py-3 text-neutral-900 text-sm outline-none transition-colors" />
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-theme-muted">
+                  {f.label}
+                </label>
+                <input
+                  type="number"
+                  value={f.value}
+                  onChange={(e) => f.set(Number(e.target.value))}
+                  className="rh-input rh-mono"
+                />
               </div>
             ))}
           </div>
 
-          {/* Summary row */}
-          <div className="grid grid-cols-3 gap-4 mt-4">
-            <div className="bg-white border border-neutral-200 rounded-xl p-4 text-center">
-              <p className="text-xs text-neutral-500 mb-1">Turnover</p>
-              <p className="text-lg font-bold text-neutral-900">₹{summary.turnover.toLocaleString()}</p>
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="rounded-2xl bg-theme-soft p-4 text-center">
+              <p className="text-xs text-theme-muted">Turnover</p>
+              <p className="rh-mono mt-1 text-xl font-semibold">₹{summary.turnover.toLocaleString('en-IN')}</p>
             </div>
-            <div className="bg-white border border-neutral-200 rounded-xl p-4 text-center">
-              <p className="text-xs text-neutral-500 mb-1">Gross P&L</p>
-              <p className={`text-lg font-bold ${summary.profit >= 0 ? 'text-[#00C076]' : 'text-red-400'}`}>
-                {summary.profit >= 0 ? '+' : ''}₹{summary.profit.toLocaleString()}
+            <div className="rounded-2xl bg-theme-soft p-4 text-center">
+              <p className="text-xs text-theme-muted">Gross P&amp;L</p>
+              <p className={`rh-mono mt-1 text-xl font-semibold ${summary.profit >= 0 ? 'text-[#009E04] dark:text-[#00C805]' : 'text-[#e04400] dark:text-[#FF5000]'}`}>
+                {summary.profit >= 0 ? '+' : ''}₹{summary.profit.toLocaleString('en-IN')}
               </p>
             </div>
-            <div className="bg-white border border-neutral-200 rounded-xl p-4 text-center">
-              <p className="text-xs text-neutral-500 mb-1">Best Broker</p>
-              <p className="text-lg font-bold text-[#00C076]">{bestBroker.name}</p>
+            <div className="rounded-2xl bg-[#0d0f0d] p-4 text-center text-white dark:bg-[#1a1e1a]">
+              <p className="text-xs text-neutral-400">Lowest Cost</p>
+              <p className="mt-1 text-xl font-semibold text-[#CCFF00]">{bestBroker.name}</p>
             </div>
           </div>
         </div>
 
-        {/* Broker Comparison */}
-        <div className="bg-neutral-50 border border-neutral-200 rounded-2xl overflow-hidden">
-          <div className="p-5 border-b border-neutral-200">
-            <h2 className="font-semibold text-neutral-900">Broker Comparison</h2>
+        <div className="rh-surface-panel overflow-hidden">
+          <div className="border-b border-theme-border px-6 py-4">
+            <h2 className="font-semibold">Broker Cost Breakdown</h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-neutral-200 text-neutral-500 text-xs">
-                  <th className="text-left p-4 font-medium">Broker</th>
-                  <th className="text-right p-4 font-medium">Brokerage</th>
-                  <th className="text-right p-4 font-medium">STT</th>
-                  <th className="text-right p-4 font-medium">GST</th>
-                  <th className="text-right p-4 font-medium">Other</th>
-                  <th className="text-right p-4 font-medium">Total Charges</th>
-                  <th className="text-right p-4 font-medium">Net P&L</th>
+                <tr className="border-b border-theme-border bg-theme-soft text-xs uppercase text-theme-muted">
+                  <th className="p-4 text-left">Broker</th>
+                  <th className="p-4 text-right">Brokerage</th>
+                  <th className="p-4 text-right">STT</th>
+                  <th className="p-4 text-right">GST</th>
+                  <th className="p-4 text-right">Other</th>
+                  <th className="p-4 text-right">Total Charges</th>
+                  <th className="p-4 text-right">Net P&amp;L</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-200">
-                {results.map(r => (
-                  <tr key={r.key} className={`transition-colors ${r.key === bestBroker.key ? 'bg-[#00C076]/5' : 'hover:bg-neutral-50'}`}>
-                    <td className="p-4">
+              <tbody className="rh-mono divide-y divide-theme-border">
+                {results.map((r) => (
+                  <tr key={r.key} className={r.key === bestBroker.key ? 'bg-[#00C805]/[0.05]' : 'hover:bg-theme-soft'}>
+                    <td className="font-sans p-4">
                       <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 rounded-full" style={{ background: r.color }} />
-                        <span className="font-medium text-neutral-900">{r.name}</span>
-                        {r.key === bestBroker.key && <span className="text-xs bg-[#00C076]/10 text-[#00C076] border border-[#00C076]/20 px-1.5 py-0.5 rounded-full">Best</span>}
+                        <span className="h-2.5 w-2.5 rounded-full" style={{ background: r.color }} />
+                        <span className="font-semibold">{r.name}</span>
+                        {r.key === bestBroker.key && (
+                          <span className="rounded-full bg-[#0d0f0d] px-2 py-0.5 text-[10px] font-semibold text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black">
+                            Best
+                          </span>
+                        )}
                       </div>
                     </td>
-                    <td className="p-4 text-right text-neutral-600">₹{r.brokerage.toFixed(2)}</td>
-                    <td className="p-4 text-right text-neutral-600">₹{r.stt.toFixed(2)}</td>
-                    <td className="p-4 text-right text-neutral-600">₹{r.gst.toFixed(2)}</td>
-                    <td className="p-4 text-right text-neutral-600">₹{(r.sebiCharges + r.stampDuty + r.transactionCharges).toFixed(2)}</td>
-                    <td className="p-4 text-right font-semibold text-red-400">₹{r.totalCharges.toFixed(2)}</td>
-                    <td className={`p-4 text-right font-bold ${r.netProfit >= 0 ? 'text-[#00C076]' : 'text-red-400'}`}>
+                    <td className="p-4 text-right text-theme-muted">₹{r.brokerage.toFixed(2)}</td>
+                    <td className="p-4 text-right text-theme-muted">₹{r.stt.toFixed(2)}</td>
+                    <td className="p-4 text-right text-theme-muted">₹{r.gst.toFixed(2)}</td>
+                    <td className="p-4 text-right text-theme-muted">
+                      ₹{(r.sebiCharges + r.stampDuty + r.transactionCharges).toFixed(2)}
+                    </td>
+                    <td className="p-4 text-right font-semibold text-[#e04400] dark:text-[#FF5000]">₹{r.totalCharges.toFixed(2)}</td>
+                    <td className={`p-4 text-right font-semibold ${r.netProfit >= 0 ? 'text-[#009E04] dark:text-[#00C805]' : 'text-[#e04400] dark:text-[#FF5000]'}`}>
                       {r.netProfit >= 0 ? '+' : ''}₹{r.netProfit.toFixed(2)}
                     </td>
                   </tr>
@@ -153,8 +174,8 @@ export default function BrokerageCalculator() {
           </div>
         </div>
 
-        <p className="text-xs text-neutral-500 mt-4 text-center">
-          Charges are approximate. Actual charges may vary slightly based on broker fee structure changes.
+        <p className="mt-4 text-center text-xs text-theme-muted">
+          Charges are indicative based on standard NSE discount broker fee schedules.
         </p>
       </div>
     </div>

@@ -3,6 +3,88 @@ import type { NextRequest } from 'next/server';
 
 const ADMIN_EMAIL = 'data.abhinandan73@gmail.com';
 
+const ROOT_DOMAIN = (process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'paperpe.in').toLowerCase();
+
+// Subdomain routing map (supports calculators.paperpe.in & dedicated subdomains per calculator)
+const SUBDOMAIN_ROUTES: Record<string, string> = {
+  calculators: '/tools',
+  tools: '/tools',
+  interest: '/tools/interest',
+  sip: '/tools/sip',
+  emi: '/tools/emi',
+  fd: '/tools/fd-rd-ppf',
+  rd: '/tools/fd-rd-ppf',
+  ppf: '/tools/fd-rd-ppf',
+  'fd-rd-ppf': '/tools/fd-rd-ppf',
+  cagr: '/tools/cagr-xirr',
+  xirr: '/tools/cagr-xirr',
+  'cagr-xirr': '/tools/cagr-xirr',
+  swp: '/tools/swp',
+  fire: '/tools/swp',
+  mtf: '/tools/mtf',
+  margin: '/tools/margin',
+  brokerage: '/tools/brokerage',
+  'brokerage-calculator': '/tools/brokerage',
+  'position-size': '/tools/position-size',
+  'position-sizing': '/tools/position-size',
+  sizing: '/tools/position-size',
+  'fo-sizing': '/position-sizing-calculator',
+  'position-sizing-calculator': '/position-sizing-calculator',
+  vix: '/tools/vix-range',
+  'vix-range': '/tools/vix-range',
+  pivots: '/tools/pivots',
+  fibonacci: '/tools/pivots',
+  mcx: '/tools/mcx-tick',
+  'mcx-tick': '/tools/mcx-tick',
+  tax: '/tools/tax-turnover',
+  turnover: '/tools/tax-turnover',
+  'tax-turnover': '/tools/tax-turnover',
+  drawdown: '/tools/drawdown-risk',
+  'drawdown-risk': '/tools/drawdown-risk',
+  expectancy: '/tools/expectancy',
+  kelly: '/tools/expectancy',
+  averaging: '/tools/averaging',
+  greeks: '/calculator',
+  bsm: '/calculator',
+  calculator: '/calculator',
+  maxpain: '/max-pain',
+  'max-pain': '/max-pain',
+  pcr: '/pcr',
+  payoff: '/options-pl-calculator',
+  'options-pl': '/options-pl-calculator',
+};
+
+function resolveSubdomainRewrite(req: NextRequest): string | null {
+  const rawHost = (req.headers.get('x-forwarded-host') || req.headers.get('host') || '')
+    .split(',')[0]
+    .split(':')[0]
+    .trim()
+    .toLowerCase();
+  const parts = rawHost.split('.');
+  const isCustomRootSub = parts.length >= 3 && rawHost.endsWith(`.${ROOT_DOMAIN}`);
+  const isLocalSub = parts.length === 2 && parts[1] === 'localhost';
+  if (!isCustomRootSub && !isLocalSub) return null;
+
+  const sub = parts[0];
+  if (!sub || sub === 'www') return null;
+
+  const { pathname } = req.nextUrl;
+  if (pathname.startsWith('/_next') || pathname.startsWith('/api')) return null;
+
+  if (sub === 'calculators' || sub === 'tools') {
+    if (pathname === '/') return '/tools';
+    const slug = pathname.replace(/^\//, '');
+    if (SUBDOMAIN_ROUTES[slug]) return SUBDOMAIN_ROUTES[slug];
+    return null;
+  }
+
+  if (pathname === '/' && SUBDOMAIN_ROUTES[sub]) {
+    return SUBDOMAIN_ROUTES[sub];
+  }
+
+  return null;
+}
+
 // ── Rate limiting (in-memory, per Vercel instance) ──
 const rateMap = new Map<string, { count: number; reset: number }>();
 
@@ -107,6 +189,17 @@ export async function middleware(req: NextRequest) {
     }
   }
 
+  // ── Subdomain routing for calculators (e.g. calculators.paperpe.in, interest.paperpe.in) ──
+  const rewriteTarget = resolveSubdomainRewrite(req);
+  if (rewriteTarget) {
+    const rewriteUrl = req.nextUrl.clone();
+    rewriteUrl.pathname = rewriteTarget;
+    const res = NextResponse.rewrite(rewriteUrl);
+    res.headers.delete('Server');
+    res.headers.delete('X-Powered-By');
+    return res;
+  }
+
   // ── Response with security headers ──
   const res = NextResponse.next();
 
@@ -119,8 +212,6 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   matcher: [
-    '/admin/:path*',
-    '/api/:path*',
-    '/dashboard/:path*',
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico|css|js|map)).*)',
   ],
 };

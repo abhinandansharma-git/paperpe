@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Trophy, Medal, TrendingUp, Users, Crown, Flame, Target, Award } from 'lucide-react';
+import { Trophy, Crown, Flame, ArrowUpRight } from 'lucide-react';
 
 const leaderboardData = [
   { rank: 1, name: 'TraderKing', avatar: '👑', returns: 847.2, winRate: 78, trades: 156, streak: 12, badge: 'Diamond' },
@@ -24,84 +24,168 @@ export default function LeaderboardPage() {
   const [timeframe, setTimeframe] = useState('This Week');
   const [category, setCategory] = useState('Returns');
 
-  const getBadgeColor = (badge: string) => {
-    switch(badge) {
-      case 'Diamond': return 'from-cyan-400 to-blue-500';
-      case 'Platinum': return 'from-slate-300 to-slate-500';
-      case 'Gold': return 'from-yellow-400 to-[#00C076]';
-      case 'Silver': return 'from-slate-400 to-slate-600';
-      default: return 'from-[#00C076] to-[#007a4f]';
-    }
-  };
+  const sorted = [...leaderboardData].sort((a, b) => {
+    if (category === 'Win Rate') return b.winRate - a.winRate;
+    if (category === 'Streak') return b.streak - a.streak;
+    if (category === 'Most Trades') return b.trades - a.trades;
+    return b.returns - a.returns;
+  });
 
   return (
-    <div className="min-h-screen bg-white">
-      <div className="bg-gradient-to-b from-yellow-500/10 to-transparent py-12 px-6">
-        <div className="max-w-7xl mx-auto text-center">
-          <div className="flex items-center justify-center gap-2 text-yellow-500 mb-4">
-            <Trophy className="w-6 h-6" />
-            <span className="font-medium">Leaderboard</span>
+    <div className="min-h-screen bg-theme-soft text-theme-ink">
+      <section className="border-b border-theme-border bg-theme-bg px-6 py-14 text-center">
+        <div className="mx-auto max-w-7xl">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#CCFF00] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-black dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]">
+            <Trophy className="h-3.5 w-3.5" /> Community Rankings
           </div>
-          <h1 className="text-2xl md:text-4xl lg:text-5xl font-bold text-neutral-900 mb-4">Top Traders</h1>
-          <p className="text-neutral-500 text-lg">Compete with the best paper traders in India</p>
+          <h1 className="rh-serif mt-4 text-4xl font-normal md:text-5xl">Top Paper Traders</h1>
+          <p className="mt-2 text-sm text-theme-muted">
+            Track consistency, win rate, and risk-adjusted virtual returns across India.
+          </p>
         </div>
-      </div>
+      </section>
 
-      <main className="max-w-7xl mx-auto px-6 py-8">
-        <div className="flex flex-wrap gap-4 mb-8 justify-between">
-          <div className="flex gap-2">
-            {timeframes.map(t => (
-              <button key={t} onClick={() => setTimeframe(t)} className={`px-4 py-2 rounded-lg text-sm transition-colors ${timeframe === t ? 'bg-yellow-500/100 text-black font-medium' : 'bg-neutral-100 text-neutral-500 hover:text-neutral-900'}`}>{t}</button>
+      <main className="mx-auto max-w-7xl px-6 py-10">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap gap-2">
+            {timeframes.map((t) => (
+              <button
+                key={t}
+                onClick={() => setTimeframe(t)}
+                className={`rounded-full px-4 py-2 text-xs font-semibold transition-all ${
+                  timeframe === t
+                    ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
+                    : 'border border-theme-border bg-theme-card text-theme-muted'
+                }`}
+              >
+                {t}
+              </button>
             ))}
           </div>
-          <div className="flex gap-2">
-            {categories.map(c => (
-              <button key={c} onClick={() => setCategory(c)} className={`px-4 py-2 rounded-lg text-sm transition-colors ${category === c ? 'bg-neutral-100 text-white' : 'bg-neutral-100 text-neutral-500 hover:text-neutral-900'}`}>{c}</button>
+          <div className="flex flex-wrap gap-2">
+            {categories.map((c) => (
+              <button
+                key={c}
+                onClick={() => setCategory(c)}
+                className={`rounded-full px-4 py-2 text-xs font-semibold transition-all ${
+                  category === c
+                    ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
+                    : 'border border-theme-border bg-theme-card text-theme-muted'
+                }`}
+              >
+                {c}
+              </button>
             ))}
           </div>
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-6 mb-8">
-          {leaderboardData.slice(0, 3).map((trader, i) => (
-            <div key={trader.rank} className={`relative rounded-2xl p-6 ${i === 0 ? 'bg-gradient-to-br from-yellow-500/20 to-amber-600/10 border-yellow-500/30' : i === 1 ? 'bg-gradient-to-br from-slate-400/20 to-slate-600/10 border-slate-400/30' : 'bg-gradient-to-br from-[#00C076]/20 to-[#007a4f]/10 border-orange-600/30'} border`}>
-              <div className="absolute -top-3 -right-3 w-12 h-12 rounded-full bg-gradient-to-br ${i === 0 ? 'from-yellow-400 to-[#00C076]' : i === 1 ? 'from-slate-300 to-slate-500' : 'from-[#00C076] to-orange-700'} flex items-center justify-center text-xl font-bold text-black">
-                {i === 0 ? <Crown className="w-6 h-6" /> : i + 1}
+        <div className="mb-8 grid gap-6 lg:grid-cols-3">
+          {sorted.slice(0, 3).map((trader, i) => (
+            <div
+              key={trader.name}
+              className={`relative rounded-3xl border p-7 ${
+                i === 0
+                  ? 'border-[#0d0f0d] bg-[#0d0f0d] text-white dark:border-[#CCFF00]/45 dark:bg-[#141714]'
+                  : 'border-theme-border bg-theme-card text-theme-ink'
+              }`}
+            >
+              <div
+                className={`rh-mono absolute right-6 top-6 flex h-10 w-10 items-center justify-center rounded-full text-sm font-semibold ${
+                  i === 0 ? 'bg-[#CCFF00] text-black' : 'bg-theme-soft text-theme-ink'
+                }`}
+              >
+                {i === 0 ? <Crown className="h-5 w-5" /> : `#${i + 1}`}
               </div>
-              <div className="text-4xl mb-4">{trader.avatar}</div>
-              <h3 className="text-xl font-bold text-neutral-900 mb-1">{trader.name}</h3>
-              <div className={`inline-block px-2 py-0.5 rounded text-xs bg-gradient-to-r ${getBadgeColor(trader.badge)} text-white mb-4`}>{trader.badge}</div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div><div className="text-2xl font-bold text-[#00C076]">+{trader.returns}%</div><div className="text-xs text-neutral-500">Returns</div></div>
-                <div><div className="text-2xl font-bold text-neutral-900">{trader.winRate}%</div><div className="text-xs text-neutral-500">Win Rate</div></div>
-                <div><div className="text-lg font-semibold text-neutral-900">{trader.trades}</div><div className="text-xs text-neutral-500">Trades</div></div>
-                <div><div className="text-lg font-semibold text-[#00C076] flex items-center gap-1"><Flame className="w-4 h-4" />{trader.streak}</div><div className="text-xs text-neutral-500">Streak</div></div>
+              <div className="text-4xl">{trader.avatar}</div>
+              <h3 className="rh-serif mt-4 text-2xl font-normal">{trader.name}</h3>
+              <span
+                className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                  i === 0 ? 'bg-white/10 text-[#CCFF00]' : 'bg-theme-soft text-theme-muted'
+                }`}
+              >
+                {trader.badge}
+              </span>
+              <div className="mt-6 grid grid-cols-2 gap-4">
+                <div>
+                  <p className={`rh-mono text-2xl font-semibold ${i === 0 ? 'text-[#CCFF00]' : 'text-[#009E04] dark:text-[#00C805]'}`}>
+                    +{trader.returns}%
+                  </p>
+                  <p className={`text-xs ${i === 0 ? 'text-neutral-300' : 'text-theme-muted'}`}>Returns</p>
+                </div>
+                <div>
+                  <p className="rh-mono text-2xl font-semibold">{trader.winRate}%</p>
+                  <p className={`text-xs ${i === 0 ? 'text-neutral-300' : 'text-theme-muted'}`}>Win Rate</p>
+                </div>
+                <div>
+                  <p className="rh-mono text-base font-semibold">{trader.trades}</p>
+                  <p className={`text-xs ${i === 0 ? 'text-neutral-300' : 'text-theme-muted'}`}>Trades</p>
+                </div>
+                <div>
+                  <p className="rh-mono flex items-center gap-1 text-base font-semibold text-[#00C805]">
+                    <Flame className="h-4 w-4" /> {trader.streak}
+                  </p>
+                  <p className={`text-xs ${i === 0 ? 'text-neutral-300' : 'text-theme-muted'}`}>Streak</p>
+                </div>
               </div>
             </div>
           ))}
         </div>
 
-        <div className="bg-neutral-50 rounded-xl border border-neutral-200 overflow-hidden">
+        <div className="rh-surface-panel overflow-hidden">
           <table className="w-full">
-            <thead><tr className="border-b border-neutral-200"><th className="px-6 py-4 text-left text-sm text-neutral-500">Rank</th><th className="px-6 py-4 text-left text-sm text-neutral-500">Trader</th><th className="px-6 py-4 text-right text-sm text-neutral-500">Returns</th><th className="px-6 py-4 text-right text-sm text-neutral-500 hidden md:table-cell">Win Rate</th><th className="px-6 py-4 text-right text-sm text-neutral-500 hidden md:table-cell">Trades</th><th className="px-6 py-4 text-right text-sm text-neutral-500">Streak</th></tr></thead>
-            <tbody>
-              {leaderboardData.map((trader) => (
-                <tr key={trader.rank} className="border-b border-neutral-200 hover:bg-neutral-50 transition-colors">
-                  <td className="px-6 py-4"><span className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${trader.rank <= 3 ? 'bg-yellow-500/100/20 text-yellow-500' : 'bg-neutral-100 text-neutral-500'}`}>{trader.rank}</span></td>
-                  <td className="px-6 py-4"><div className="flex items-center gap-3"><span className="text-2xl">{trader.avatar}</span><div><div className="font-medium text-neutral-900">{trader.name}</div><div className={`text-xs px-2 py-0.5 rounded inline-block bg-gradient-to-r ${getBadgeColor(trader.badge)} text-white`}>{trader.badge}</div></div></div></td>
-                  <td className="px-6 py-4 text-right text-[#00C076] font-semibold">+{trader.returns}%</td>
-                  <td className="px-6 py-4 text-right text-neutral-900 hidden md:table-cell">{trader.winRate}%</td>
-                  <td className="px-6 py-4 text-right text-neutral-500 hidden md:table-cell">{trader.trades}</td>
-                  <td className="px-6 py-4 text-right"><span className="flex items-center justify-end gap-1 text-[#00C076]"><Flame className="w-4 h-4" />{trader.streak}</span></td>
+            <thead>
+              <tr className="border-b border-theme-border bg-theme-soft text-left text-xs font-semibold uppercase tracking-wider text-theme-muted">
+                <th className="px-6 py-4">Rank</th>
+                <th className="px-6 py-4">Trader</th>
+                <th className="px-6 py-4 text-right">Returns</th>
+                <th className="hidden px-6 py-4 text-right md:table-cell">Win Rate</th>
+                <th className="hidden px-6 py-4 text-right md:table-cell">Trades</th>
+                <th className="px-6 py-4 text-right">Streak</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-theme-border">
+              {sorted.map((trader, idx) => (
+                <tr key={trader.name} className="transition-colors hover:bg-theme-soft">
+                  <td className="px-6 py-4">
+                    <span
+                      className={`rh-mono inline-flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold ${
+                        idx < 3
+                          ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
+                          : 'bg-theme-soft text-theme-muted'
+                      }`}
+                    >
+                      {idx + 1}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4">
+                    <div className="flex items-center gap-3">
+                      <span className="text-xl">{trader.avatar}</span>
+                      <div>
+                        <p className="font-semibold">{trader.name}</p>
+                        <span className="text-[11px] font-medium text-theme-muted">{trader.badge}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="rh-mono px-6 py-4 text-right font-semibold text-[#009E04] dark:text-[#00C805]">+{trader.returns}%</td>
+                  <td className="rh-mono hidden px-6 py-4 text-right md:table-cell">{trader.winRate}%</td>
+                  <td className="rh-mono hidden px-6 py-4 text-right text-theme-muted md:table-cell">{trader.trades}</td>
+                  <td className="rh-mono px-6 py-4 text-right font-semibold text-[#009E04] dark:text-[#00C805]">
+                    <span className="inline-flex items-center gap-1">
+                      <Flame className="h-3.5 w-3.5" /> {trader.streak}
+                    </span>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
 
-        <div className="mt-8 p-6 bg-gradient-to-r from-[#00C076]/20 to-yellow-500/20 rounded-xl border border-[#00C076]/30 text-center">
-          <h3 className="text-xl font-bold text-neutral-900 mb-2">Want to be on the leaderboard?</h3>
-          <p className="text-neutral-600 mb-4">Start paper trading and climb the ranks!</p>
-          <Link href="/dashboard" className="inline-block px-6 py-3 bg-[#00C076] hover:bg-[#00a865] text-white rounded-xl font-semibold transition-colors">Start Trading</Link>
+        <div className="rh-surface-panel mt-10 p-8 text-center">
+          <h3 className="rh-serif text-3xl font-normal">Ready to climb the board?</h3>
+          <p className="mt-2 text-sm text-theme-muted">Open your free ₹10L practice book and start logging sessions.</p>
+          <Link href="/dashboard" className="rh-pill-dark mt-6">
+            Open Dashboard <ArrowUpRight className="h-4 w-4" />
+          </Link>
         </div>
       </main>
     </div>

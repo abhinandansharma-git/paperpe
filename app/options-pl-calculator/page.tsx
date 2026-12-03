@@ -2,24 +2,28 @@
 
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
 
 const LOT_SIZES: Record<string, number> = {
-  NIFTY: 75, BANKNIFTY: 35, FINNIFTY: 65, MIDCPNIFTY: 75,
+  NIFTY: 75,
+  BANKNIFTY: 35,
+  FINNIFTY: 65,
+  MIDCPNIFTY: 75,
 };
 
 const fmt = (n: number) => {
   const abs = Math.abs(n).toLocaleString('en-IN', { maximumFractionDigits: 0 });
-  return (n >= 0 ? '+₹' : '-₹') + abs;
+  return (n >= 0 ? '+₹' : '−₹') + abs;
 };
 
 export default function OptionsPLCalculator() {
   const [tradeType, setTradeType] = useState<'buy' | 'sell'>('buy');
   const [optionType, setOptionType] = useState<'call' | 'put'>('call');
   const [instrument, setInstrument] = useState('NIFTY');
-  const [strike, setStrike] = useState('22500');
-  const [premium, setPremium] = useState('100');
+  const [strike, setStrike] = useState('24350');
+  const [premium, setPremium] = useState('120');
   const [lots, setLots] = useState('1');
-  const [currentPrice, setCurrentPrice] = useState('22500');
+  const [currentPrice, setCurrentPrice] = useState('24350');
 
   const lotSize = LOT_SIZES[instrument] || 75;
   const strikeN = parseFloat(strike) || 0;
@@ -28,24 +32,15 @@ export default function OptionsPLCalculator() {
   const currentN = parseFloat(currentPrice) || strikeN;
   const qty = lotsN * lotSize;
 
-  const calcPnl = (niftyLevel: number): number => {
-    let intrinsic = 0;
-    if (optionType === 'call') intrinsic = Math.max(0, niftyLevel - strikeN);
-    else intrinsic = Math.max(0, strikeN - niftyLevel);
-
-    const pnlPerUnit = tradeType === 'buy'
-      ? intrinsic - premiumN
-      : premiumN - intrinsic;
+  const calcPnl = (level: number): number => {
+    const intrinsic = optionType === 'call' ? Math.max(0, level - strikeN) : Math.max(0, strikeN - level);
+    const pnlPerUnit = tradeType === 'buy' ? intrinsic - premiumN : premiumN - intrinsic;
     return pnlPerUnit * qty;
   };
 
-  const breakeven = optionType === 'call'
-    ? strikeN + premiumN
-    : strikeN - premiumN;
+  const breakeven = optionType === 'call' ? strikeN + premiumN : strikeN - premiumN;
+  const currentPnl = calcPnl(currentN);
 
-  const liveColor = calcPnl(currentN) >= 0 ? '#00C076' : '#f85149';
-
-  // Table rows: range around strike
   const step = instrument === 'BANKNIFTY' ? 200 : 100;
   const rows = useMemo(() => {
     const points: number[] = [];
@@ -53,164 +48,175 @@ export default function OptionsPLCalculator() {
     return points;
   }, [strikeN, step]);
 
-  const inputStyle: React.CSSProperties = {
-    background: '#fafafa', border: '1px solid #d4d4d4', borderRadius: 8,
-    color: '#171717', padding: '10px 14px', fontSize: 15, width: '100%', outline: 'none',
-  };
-  const labelStyle: React.CSSProperties = { fontSize: 12, color: '#737373', marginBottom: 4, display: 'block' };
-
-  const toggleBtn = (active: boolean, danger?: boolean): React.CSSProperties => ({
-    flex: 1, padding: '9px', borderRadius: 8, fontSize: 14, fontWeight: 500, cursor: 'pointer',
-    background: active ? (danger ? 'rgba(248,81,73,0.15)' : 'rgba(0,192,118,0.15)') : '#f5f5f5',
-    color: active ? (danger ? '#f85149' : '#00C076') : '#737373',
-    border: active ? `1px solid ${danger ? '#f85149' : '#00C076'}` : '1px solid #d4d4d4',
-  });
-
   return (
-    <div style={{ minHeight: '100vh', background: '#ffffff', color: '#171717', fontFamily: 'Inter, system-ui, sans-serif' }}>
-      <nav style={{ borderBottom: '1px solid #e5e5e5', padding: '14px 24px', display: 'flex', alignItems: 'center', gap: 16 }}>
-        <Link href="/" style={{ color: '#00C076', fontWeight: 700, fontSize: 18, textDecoration: 'none' }}>PaperPe</Link>
-        <span style={{ color: '#d4d4d4' }}>›</span>
-        <span style={{ color: '#737373', fontSize: 14 }}>Options P&amp;L Calculator</span>
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: 12 }}>
-          <Link href="/brokerage-calculator" style={{ color: '#737373', fontSize: 13, textDecoration: 'none' }}>Brokerage</Link>
-          <Link href="/position-sizing-calculator" style={{ color: '#737373', fontSize: 13, textDecoration: 'none' }}>Position Sizing</Link>
-          <Link href="/events" style={{ color: '#737373', fontSize: 13, textDecoration: 'none' }}>Events</Link>
-        </div>
-      </nav>
-
-      <div style={{ maxWidth: 900, margin: '0 auto', padding: '40px 24px' }}>
-        <div style={{ marginBottom: 32 }}>
-          <h1 style={{ fontSize: 28, fontWeight: 700, margin: '0 0 8px' }}>Options P&amp;L Calculator</h1>
-          <p style={{ color: '#737373', margin: 0, fontSize: 15 }}>
-            See your exact profit or loss at every NIFTY level before you place the trade. Know your worst case, breakeven, and best case upfront.
+    <div className="min-h-screen bg-theme-soft text-theme-ink">
+      <section className="border-b border-theme-border bg-theme-bg px-6 py-12">
+        <div className="mx-auto max-w-5xl">
+          <Link href="/tools" className="inline-flex items-center gap-1.5 text-xs font-medium text-theme-muted hover:text-theme-ink">
+            <ArrowLeft className="h-3.5 w-3.5" /> All Calculators
+          </Link>
+          <h1 className="rh-serif mt-3 text-3xl font-normal md:text-4xl">Options P&amp;L Payoff Matrix</h1>
+          <p className="mt-2 text-sm text-theme-muted">
+            See exact expiry profit or loss across 21 underlying spot levels before placing the trade.
           </p>
         </div>
+      </section>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '340px 1fr', gap: 24 }}>
-          {/* Inputs */}
-          <div style={{ background: '#fafafa', border: '1px solid #e5e5e5', borderRadius: 12, padding: 24, height: 'fit-content' }}>
-            <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 20px' }}>Trade Setup</h2>
+      <div className="mx-auto max-w-5xl px-6 py-10">
+        <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
+          <div className="rh-surface-panel h-fit space-y-4 p-6">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-theme-muted">Trade Setup</h2>
 
-            <div style={{ marginBottom: 16 }}>
-              <label style={labelStyle}>You Are</label>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={() => setTradeType('buy')} style={toggleBtn(tradeType === 'buy')}>Buying</button>
-                <button onClick={() => setTradeType('sell')} style={toggleBtn(tradeType === 'sell', true)}>Selling</button>
-              </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => setTradeType('buy')}
+                className={`rounded-full py-2.5 text-xs font-semibold ${
+                  tradeType === 'buy' ? 'bg-[#00C805] text-black' : 'bg-theme-soft text-theme-muted'
+                }`}
+              >
+                Buying
+              </button>
+              <button
+                onClick={() => setTradeType('sell')}
+                className={`rounded-full py-2.5 text-xs font-semibold ${
+                  tradeType === 'sell' ? 'bg-[#FF5000] text-white' : 'bg-theme-soft text-theme-muted'
+                }`}
+              >
+                Selling
+              </button>
             </div>
 
-            <div style={{ marginBottom: 16 }}>
-              <label style={labelStyle}>Option Type</label>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={() => setOptionType('call')} style={toggleBtn(optionType === 'call')}>Call (CE)</button>
-                <button onClick={() => setOptionType('put')} style={toggleBtn(optionType === 'put')}>Put (PE)</button>
-              </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => setOptionType('call')}
+                className={`rounded-full py-2.5 text-xs font-semibold ${
+                  optionType === 'call' ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black' : 'bg-theme-soft text-theme-muted'
+                }`}
+              >
+                Call (CE)
+              </button>
+              <button
+                onClick={() => setOptionType('put')}
+                className={`rounded-full py-2.5 text-xs font-semibold ${
+                  optionType === 'put' ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black' : 'bg-theme-soft text-theme-muted'
+                }`}
+              >
+                Put (PE)
+              </button>
             </div>
 
-            <div style={{ marginBottom: 16 }}>
-              <label style={labelStyle}>Instrument</label>
-              <select value={instrument} onChange={e => setInstrument(e.target.value)} style={inputStyle}>
-                {Object.keys(LOT_SIZES).map(k => <option key={k} value={k}>{k}</option>)}
+            <div>
+              <label className="mb-1 block text-xs font-medium text-theme-muted">Instrument</label>
+              <select value={instrument} onChange={(e) => setInstrument(e.target.value)} className="rh-input font-medium">
+                {Object.keys(LOT_SIZES).map((k) => (
+                  <option key={k} value={k}>
+                    {k}
+                  </option>
+                ))}
               </select>
             </div>
 
-            <div style={{ marginBottom: 16 }}>
-              <label style={labelStyle}>Strike Price</label>
-              <input type="number" value={strike} onChange={e => setStrike(e.target.value)} style={inputStyle} step="50" />
+            <div>
+              <label className="mb-1 block text-xs font-medium text-theme-muted">Strike Price</label>
+              <input type="number" value={strike} onChange={(e) => setStrike(e.target.value)} step="50" className="rh-input rh-mono" />
             </div>
 
-            <div style={{ marginBottom: 16 }}>
-              <label style={labelStyle}>Premium (₹ per unit)</label>
-              <input type="number" value={premium} onChange={e => setPremium(e.target.value)} style={inputStyle} min="0" step="0.5" />
+            <div>
+              <label className="mb-1 block text-xs font-medium text-theme-muted">Premium (₹ / unit)</label>
+              <input type="number" value={premium} onChange={(e) => setPremium(e.target.value)} min="0" step="0.5" className="rh-input rh-mono" />
             </div>
 
-            <div style={{ marginBottom: 16 }}>
-              <label style={labelStyle}>Number of Lots</label>
-              <input type="number" value={lots} onChange={e => setLots(e.target.value)} style={inputStyle} min="1" />
-              <div style={{ fontSize: 12, color: '#737373', marginTop: 4 }}>
-                {lotSize} units/lot × {lotsN} = {qty} units | Capital: ₹{(premiumN * qty).toLocaleString('en-IN')}
-              </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-theme-muted">Lots</label>
+              <input type="number" value={lots} onChange={(e) => setLots(e.target.value)} min="1" className="rh-input rh-mono" />
+              <p className="rh-mono mt-1 text-xs text-theme-muted">
+                {qty} qty · Capital: ₹{(premiumN * qty).toLocaleString('en-IN')}
+              </p>
             </div>
 
-            <div style={{ marginBottom: 0 }}>
-              <label style={labelStyle}>Current {instrument} Price</label>
-              <input type="number" value={currentPrice} onChange={e => setCurrentPrice(e.target.value)} style={inputStyle} step="50" />
+            <div>
+              <label className="mb-1 block text-xs font-medium text-theme-muted">Target {instrument} Expiry</label>
+              <input type="number" value={currentPrice} onChange={(e) => setCurrentPrice(e.target.value)} step="50" className="rh-input rh-mono" />
             </div>
           </div>
 
-          {/* Right side */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {/* Live P&L */}
-            <div style={{
-              background: calcPnl(currentN) >= 0 ? 'rgba(0,192,118,0.08)' : 'rgba(248,81,73,0.08)',
-              border: `1px solid ${calcPnl(currentN) >= 0 ? 'rgba(0,192,118,0.3)' : 'rgba(248,81,73,0.3)'}`,
-              borderRadius: 12, padding: 24,
-            }}>
-              <div style={{ fontSize: 13, color: '#737373', marginBottom: 4 }}>
+          <div className="space-y-4">
+            <div className="rounded-3xl border border-[#0d0f0d] bg-[#0d0f0d] p-7 text-white dark:border-[#CCFF00]/45 dark:bg-[#141714]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
                 P&amp;L if {instrument} expires at {currentN.toLocaleString('en-IN')}
-              </div>
-              <div style={{ fontSize: 36, fontWeight: 800, color: liveColor }}>
-                {fmt(calcPnl(currentN))}
-              </div>
-              <div style={{ display: 'flex', gap: 24, marginTop: 12 }}>
+              </p>
+              <p className={`rh-mono mt-2 text-4xl font-semibold ${currentPnl >= 0 ? 'text-[#00C805]' : 'text-[#FF5000]'}`}>
+                {fmt(currentPnl)}
+              </p>
+              <div className="mt-6 grid grid-cols-3 gap-4 border-t border-white/10 pt-5">
                 <div>
-                  <div style={{ fontSize: 11, color: '#737373' }}>Breakeven</div>
-                  <div style={{ fontSize: 15, fontWeight: 600, color: '#171717' }}>
+                  <p className="text-xs text-neutral-400">Breakeven</p>
+                  <p className="rh-mono mt-0.5 text-base font-semibold text-[#CCFF00]">
                     {breakeven.toLocaleString('en-IN')}
-                  </div>
+                  </p>
                 </div>
                 <div>
-                  <div style={{ fontSize: 11, color: '#737373' }}>Max Loss</div>
-                  <div style={{ fontSize: 15, fontWeight: 600, color: '#f85149' }}>
+                  <p className="text-xs text-neutral-400">Max Loss</p>
+                  <p className="rh-mono mt-0.5 text-base font-semibold text-[#FF5000]">
                     {tradeType === 'buy' ? fmt(-premiumN * qty) : 'Unlimited'}
-                  </div>
+                  </p>
                 </div>
                 <div>
-                  <div style={{ fontSize: 11, color: '#737373' }}>Max Profit</div>
-                  <div style={{ fontSize: 15, fontWeight: 600, color: '#00C076' }}>
+                  <p className="text-xs text-neutral-400">Max Profit</p>
+                  <p className="rh-mono mt-0.5 text-base font-semibold text-[#00C805]">
                     {tradeType === 'sell' ? fmt(premiumN * qty) : 'Unlimited'}
-                  </div>
+                  </p>
                 </div>
               </div>
             </div>
 
-            {/* P&L Table */}
-            <div style={{ background: '#fafafa', border: '1px solid #e5e5e5', borderRadius: 12, overflow: 'hidden' }}>
-              <div style={{ padding: '14px 20px', borderBottom: '1px solid #e5e5e5', display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: 14, fontWeight: 600 }}>P&amp;L at Expiry</span>
-                <span style={{ fontSize: 12, color: '#737373' }}>{instrument} level → your outcome</span>
+            <div className="rh-surface-panel overflow-hidden">
+              <div className="flex items-center justify-between border-b border-theme-border px-6 py-4">
+                <span className="font-semibold">Expiry Payoff Grid</span>
+                <span className="text-xs text-theme-muted">{instrument} level → rupee P&amp;L</span>
               </div>
-              <div style={{ maxHeight: 360, overflowY: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <div className="max-h-[420px] overflow-y-auto">
+                <table className="w-full text-sm">
                   <thead>
-                    <tr style={{ background: '#ffffff' }}>
-                      <th style={{ padding: '10px 20px', textAlign: 'left', fontSize: 12, color: '#737373', fontWeight: 500 }}>{instrument} Level</th>
-                      <th style={{ padding: '10px 20px', textAlign: 'right', fontSize: 12, color: '#737373', fontWeight: 500 }}>P&amp;L</th>
-                      <th style={{ padding: '10px 20px', textAlign: 'right', fontSize: 12, color: '#737373', fontWeight: 500 }}>Return</th>
+                    <tr className="border-b border-theme-border bg-theme-soft text-xs uppercase text-theme-muted">
+                      <th className="px-6 py-3 text-left">{instrument} Level</th>
+                      <th className="px-6 py-3 text-right">P&amp;L</th>
+                      <th className="px-6 py-3 text-right">Return</th>
                     </tr>
                   </thead>
-                  <tbody>
-                    {rows.map(level => {
+                  <tbody className="rh-mono divide-y divide-theme-border">
+                    {rows.map((level) => {
                       const pnl = calcPnl(level);
-                      const isBreakeven = Math.abs(level - breakeven) < (step / 2);
+                      const isBreakeven = Math.abs(level - breakeven) < step / 2;
                       const isCurrent = level === Math.round(currentN / step) * step;
                       const capital = premiumN * qty;
                       const ret = capital > 0 ? (pnl / capital) * 100 : 0;
-                      const rowBg = isBreakeven ? 'rgba(240,136,62,0.08)' :
-                        isCurrent ? 'rgba(0,192,118,0.05)' : 'transparent';
                       return (
-                        <tr key={level} style={{ background: rowBg, borderBottom: '1px solid #e5e5e5' }}>
-                          <td style={{ padding: '9px 20px', fontSize: 13 }}>
+                        <tr
+                          key={level}
+                          className={
+                            isBreakeven ? 'bg-[#CCFF00]/20 dark:bg-[#CCFF00]/15' : isCurrent ? 'bg-[#00C805]/[0.06]' : ''
+                          }
+                        >
+                          <td className="px-6 py-2.5">
                             {level.toLocaleString('en-IN')}
-                            {isBreakeven && <span style={{ marginLeft: 8, fontSize: 11, color: '#f0883e', background: 'rgba(240,136,62,0.15)', padding: '1px 6px', borderRadius: 4 }}>Breakeven</span>}
-                            {isCurrent && !isBreakeven && <span style={{ marginLeft: 8, fontSize: 11, color: '#00C076', background: 'rgba(0,192,118,0.15)', padding: '1px 6px', borderRadius: 4 }}>Current</span>}
+                            {isBreakeven && (
+                              <span className="ml-2 rounded-full bg-[#0d0f0d] px-2 py-0.5 text-[10px] font-semibold text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black">
+                                Breakeven
+                              </span>
+                            )}
+                            {isCurrent && !isBreakeven && (
+                              <span className="ml-2 rounded-full bg-[#00C805]/15 px-2 py-0.5 text-[10px] font-semibold text-[#009E04] dark:text-[#00C805]">
+                                Target
+                              </span>
+                            )}
                           </td>
-                          <td style={{ padding: '9px 20px', textAlign: 'right', fontSize: 13, fontWeight: 600, color: pnl >= 0 ? '#00C076' : '#f85149' }}>
+                          <td className={`px-6 py-2.5 text-right font-semibold ${pnl >= 0 ? 'text-[#009E04] dark:text-[#00C805]' : 'text-[#e04400] dark:text-[#FF5000]'}`}>
                             {fmt(pnl)}
                           </td>
-                          <td style={{ padding: '9px 20px', textAlign: 'right', fontSize: 12, color: pnl >= 0 ? '#00C076' : '#f85149' }}>
-                            {pnl >= 0 ? '+' : ''}{ret.toFixed(0)}%
+                          <td className={`px-6 py-2.5 text-right text-xs ${pnl >= 0 ? 'text-[#009E04] dark:text-[#00C805]' : 'text-[#e04400] dark:text-[#FF5000]'}`}>
+                            {pnl >= 0 ? '+' : ''}
+                            {ret.toFixed(0)}%
                           </td>
                         </tr>
                       );
@@ -220,15 +226,6 @@ export default function OptionsPLCalculator() {
               </div>
             </div>
           </div>
-        </div>
-
-        <div style={{ marginTop: 24, background: 'rgba(0,192,118,0.05)', border: '1px solid rgba(0,192,118,0.15)', borderRadius: 12, padding: 20 }}>
-          <p style={{ margin: 0, fontSize: 14, color: '#737373', lineHeight: 1.6 }}>
-            <strong style={{ color: '#00C076' }}>Before every trade:</strong> Know your worst case, breakeven, and realistic target.
-            Most traders skip this step and are surprised when they see the numbers live.
-            Once you know your P&amp;L profile, practice executing the trade with real market prices on{' '}
-            <Link href="/" style={{ color: '#00C076' }}>PaperPe</Link> — free, no real money needed.
-          </p>
         </div>
       </div>
     </div>

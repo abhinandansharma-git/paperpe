@@ -2,13 +2,17 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
 
 const LOT_SIZES: Record<string, number> = {
-  NIFTY: 75, BANKNIFTY: 35, FINNIFTY: 65, MIDCPNIFTY: 75,
+  NIFTY: 75,
+  BANKNIFTY: 35,
+  FINNIFTY: 65,
+  MIDCPNIFTY: 75,
 };
 
 const fmt = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN');
-const pct = (n: number, total: number) => total > 0 ? ((n / total) * 100).toFixed(1) + '%' : '0%';
+const pct = (n: number, total: number) => (total > 0 ? ((n / total) * 100).toFixed(1) + '%' : '0%');
 
 export default function PositionSizingCalculator() {
   const [accountSize, setAccountSize] = useState('100000');
@@ -29,193 +33,156 @@ export default function PositionSizingCalculator() {
   const remainingCapital = account - actualRisk;
   const marginUsedPct = account > 0 ? (actualRisk / account) * 100 : 0;
 
-  // Helper info when maxLots = 0
-  const minAccountFor1Lot = costPerLot > 0 && risk > 0 ? (costPerLot / (risk / 100)) : 0;
-  const maxAffordablePremium = lotSize > 0 && risk > 0 ? (maxLossRupees / lotSize) : 0;
+  const minAccountFor1Lot = costPerLot > 0 && risk > 0 ? costPerLot / (risk / 100) : 0;
+  const maxAffordablePremium = lotSize > 0 && risk > 0 ? maxLossRupees / lotSize : 0;
 
-  // Risk levels
   const levels = [
-    { label: 'Conservative (1%)', lots: Math.floor((account * 0.01) / costPerLot) },
-    { label: 'Moderate (2%)', lots: Math.floor((account * 0.02) / costPerLot) },
-    { label: 'Aggressive (5%)', lots: Math.floor((account * 0.05) / costPerLot) },
+    { label: 'Conservative (1%)', lots: costPerLot > 0 ? Math.floor((account * 0.01) / costPerLot) : 0 },
+    { label: 'Moderate (2%)', lots: costPerLot > 0 ? Math.floor((account * 0.02) / costPerLot) : 0 },
+    { label: 'Aggressive (5%)', lots: costPerLot > 0 ? Math.floor((account * 0.05) / costPerLot) : 0 },
   ];
 
-  const inputStyle: React.CSSProperties = {
-    background: '#fafafa', border: '1px solid #d4d4d4', borderRadius: 8,
-    color: '#171717', padding: '10px 14px', fontSize: 15, width: '100%', outline: 'none',
-  };
-  const labelStyle: React.CSSProperties = { fontSize: 12, color: '#737373', marginBottom: 4, display: 'block' };
-
   const barWidth = Math.min(marginUsedPct, 100);
-  const barColor = marginUsedPct > 10 ? '#f85149' : marginUsedPct > 5 ? '#f0883e' : '#00C076';
+  const barBg = marginUsedPct > 10 ? 'bg-[#FF5000]' : marginUsedPct > 5 ? 'bg-amber-500' : 'bg-[#00C805]';
 
   return (
-    <div style={{ minHeight: '100vh', background: '#ffffff', color: '#171717', fontFamily: 'Inter, system-ui, sans-serif' }}>
-      <nav style={{ borderBottom: '1px solid #e5e5e5', padding: '14px 24px', display: 'flex', alignItems: 'center', gap: 16 }}>
-        <Link href="/" style={{ color: '#00C076', fontWeight: 700, fontSize: 18, textDecoration: 'none' }}>PaperPe</Link>
-        <span style={{ color: '#d4d4d4' }}>›</span>
-        <span style={{ color: '#737373', fontSize: 14 }}>Position Sizing Calculator</span>
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: 12 }}>
-          <Link href="/brokerage-calculator" style={{ color: '#737373', fontSize: 13, textDecoration: 'none' }}>Brokerage</Link>
-          <Link href="/options-pl-calculator" style={{ color: '#737373', fontSize: 13, textDecoration: 'none' }}>Options P&amp;L</Link>
-          <Link href="/events" style={{ color: '#737373', fontSize: 13, textDecoration: 'none' }}>Events</Link>
-        </div>
-      </nav>
-
-      <div style={{ maxWidth: 800, margin: '0 auto', padding: '40px 24px' }}>
-        <div style={{ marginBottom: 32 }}>
-          <h1 style={{ fontSize: 28, fontWeight: 700, margin: '0 0 8px' }}>Position Sizing Calculator</h1>
-          <p style={{ color: '#737373', margin: 0, fontSize: 15 }}>
-            Stop guessing how many lots to trade. This calculator tells you the exact size based on your account and risk tolerance — the single most important number in trading.
+    <div className="min-h-screen bg-theme-soft text-theme-ink">
+      <section className="border-b border-theme-border bg-theme-bg px-6 py-12">
+        <div className="mx-auto max-w-4xl">
+          <Link href="/tools" className="inline-flex items-center gap-1.5 text-xs font-medium text-theme-muted hover:text-theme-ink">
+            <ArrowLeft className="h-3.5 w-3.5" /> All Calculators
+          </Link>
+          <h1 className="rh-serif mt-3 text-3xl font-normal md:text-4xl">Position Sizing Calculator</h1>
+          <p className="mt-2 text-sm text-theme-muted">
+            Stop guessing lot sizes. Calculate the exact safe allocation using the 2% capital preservation rule.
           </p>
         </div>
+      </section>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
-          {/* Inputs */}
-          <div style={{ background: '#fafafa', border: '1px solid #e5e5e5', borderRadius: 12, padding: 24 }}>
-            <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 20px' }}>Your Details</h2>
+      <div className="mx-auto max-w-4xl px-6 py-10">
+        <div className="grid gap-6 md:grid-cols-2">
+          <div className="rh-surface-panel space-y-4 p-7">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-theme-muted">Account Details</h2>
 
-            <div style={{ marginBottom: 16 }}>
-              <label style={labelStyle}>Total Account Size (₹)</label>
-              <input type="number" value={accountSize} onChange={e => setAccountSize(e.target.value)} style={inputStyle} min="0" />
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-theme-muted">Total Account Size (₹)</label>
+              <input type="number" value={accountSize} onChange={(e) => setAccountSize(e.target.value)} min="0" className="rh-input rh-mono" />
             </div>
 
-            <div style={{ marginBottom: 16 }}>
-              <label style={labelStyle}>Risk Per Trade (%)</label>
-              <input type="number" value={riskPct} onChange={e => setRiskPct(e.target.value)} style={inputStyle} min="0.1" max="100" step="0.5" />
-              <div style={{ fontSize: 12, color: riskPct > '5' ? '#f85149' : '#737373', marginTop: 4 }}>
-                {riskPct > '5' ? '⚠ High risk — professional traders use 1–2%' : 'Recommended: 1–2% per trade'}
-              </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-theme-muted">Risk Per Trade (%)</label>
+              <input type="number" value={riskPct} onChange={(e) => setRiskPct(e.target.value)} min="0.1" max="100" step="0.5" className="rh-input rh-mono" />
+              <p className={`mt-1 text-xs ${risk > 5 ? 'text-[#e04400] dark:text-[#FF5000]' : 'text-theme-muted'}`}>
+                {risk > 5 ? 'High risk — institutional desks cap at 1–2%' : 'Recommended: 1–2% per trade'}
+              </p>
             </div>
 
-            <div style={{ marginBottom: 16 }}>
-              <label style={labelStyle}>Instrument</label>
-              <select value={instrument} onChange={e => { setInstrument(e.target.value); setCustomLot(''); }} style={inputStyle}>
-                {Object.entries(LOT_SIZES).map(([k]) => <option key={k} value={k}>{k}</option>)}
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-theme-muted">Instrument</label>
+              <select
+                value={instrument}
+                onChange={(e) => {
+                  setInstrument(e.target.value);
+                  setCustomLot('');
+                }}
+                className="rh-input font-medium"
+              >
+                {Object.keys(LOT_SIZES).map((k) => (
+                  <option key={k} value={k}>
+                    {k}
+                  </option>
+                ))}
                 <option value="CUSTOM">Custom / Stock</option>
               </select>
             </div>
 
             {instrument === 'CUSTOM' && (
-              <div style={{ marginBottom: 16 }}>
-                <label style={labelStyle}>Custom Lot Size (units)</label>
-                <input type="number" value={customLot} onChange={e => setCustomLot(e.target.value)} style={inputStyle} min="1" placeholder="e.g. 250" />
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-theme-muted">Custom Lot Size</label>
+                <input type="number" value={customLot} onChange={(e) => setCustomLot(e.target.value)} min="1" placeholder="e.g. 250" className="rh-input rh-mono" />
               </div>
             )}
 
-            <div style={{ marginBottom: 0 }}>
-              <label style={labelStyle}>Option Premium (₹ per unit)</label>
-              <input type="number" value={premium} onChange={e => setPremium(e.target.value)} style={inputStyle} min="0" step="0.5" />
-              <div style={{ fontSize: 12, color: '#737373', marginTop: 4 }}>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-theme-muted">Option Premium (₹ / unit)</label>
+              <input type="number" value={premium} onChange={(e) => setPremium(e.target.value)} min="0" step="0.5" className="rh-input rh-mono" />
+              <p className="rh-mono mt-1 text-xs text-theme-muted">
                 1 lot = {lotSize} units × ₹{premium} = {fmt(costPerLot)}
-              </div>
+              </p>
             </div>
           </div>
 
-          {/* Results */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {/* Main result */}
+          <div className="space-y-4">
             {maxLots === 0 ? (
-              <div style={{
-                background: 'rgba(248,81,73,0.08)', border: '1px solid rgba(248,81,73,0.3)',
-                borderRadius: 12, padding: 24,
-              }}>
-                <div style={{ fontSize: 13, color: '#f85149', fontWeight: 600, marginBottom: 8 }}>⚠ Cannot trade 1 lot safely</div>
-                <div style={{ fontSize: 14, color: '#737373', lineHeight: 1.7 }}>
-                  Your {risk}% risk budget is <strong style={{ color: '#171717' }}>₹{Math.round(maxLossRupees).toLocaleString('en-IN')}</strong>,
-                  but 1 lot of {instrument} at ₹{prem} costs <strong style={{ color: '#171717' }}>₹{Math.round(costPerLot).toLocaleString('en-IN')}</strong>.
-                </div>
-                <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ background: '#fafafa', borderRadius: 8, padding: '10px 14px', fontSize: 13, color: '#737373' }}>
-                    📈 <strong style={{ color: '#171717' }}>Option A:</strong> You need a{' '}
-                    <strong style={{ color: '#00C076' }}>₹{Math.round(minAccountFor1Lot).toLocaleString('en-IN')}</strong> account for 1 lot at this premium
+              <div className="rounded-3xl border border-[#FF5000]/30 bg-[#FF5000]/10 p-6">
+                <p className="text-sm font-semibold text-[#e04400] dark:text-[#FF5000]">Cannot trade 1 lot safely within {risk}% risk</p>
+                <p className="mt-2 text-sm text-theme-muted">
+                  Your risk budget is <strong className="text-theme-ink">{fmt(maxLossRupees)}</strong>, while 1 lot costs{' '}
+                  <strong className="text-theme-ink">{fmt(costPerLot)}</strong>.
+                </p>
+                <div className="mt-4 space-y-2 text-xs text-theme-muted">
+                  <div className="rounded-xl bg-theme-card p-3">
+                    Need <strong className="text-[#009E04] dark:text-[#00C805]">{fmt(minAccountFor1Lot)}</strong> capital for 1 lot at {risk}% risk
                   </div>
-                  <div style={{ background: '#fafafa', borderRadius: 8, padding: '10px 14px', fontSize: 13, color: '#737373' }}>
-                    💡 <strong style={{ color: '#171717' }}>Option B:</strong> Trade options priced at{' '}
-                    <strong style={{ color: '#00C076' }}>₹{Math.floor(maxAffordablePremium)} or less</strong> per unit (OTM options)
-                  </div>
-                  <div style={{ background: '#fafafa', borderRadius: 8, padding: '10px 14px', fontSize: 13, color: '#737373' }}>
-                    ⚡ <strong style={{ color: '#171717' }}>Option C:</strong> Increase risk % — but stay below 5% per trade
+                  <div className="rounded-xl bg-theme-card p-3">
+                    Or pick strikes under <strong className="text-[#009E04] dark:text-[#00C805]">₹{Math.floor(maxAffordablePremium)}</strong> premium
                   </div>
                 </div>
               </div>
             ) : (
-              <div style={{
-                background: 'rgba(0,192,118,0.08)', border: '1px solid rgba(0,192,118,0.3)',
-                borderRadius: 12, padding: 24, textAlign: 'center',
-              }}>
-                <div style={{ fontSize: 13, color: '#737373', marginBottom: 8 }}>Maximum Lots to Trade</div>
-                <div style={{ fontSize: 56, fontWeight: 800, color: '#00C076', lineHeight: 1 }}>{maxLots}</div>
-                <div style={{ fontSize: 13, color: '#737373', marginTop: 8 }}>lots of {instrument}</div>
+              <div className="rounded-3xl border border-[#0d0f0d] bg-[#0d0f0d] p-8 text-center text-white dark:border-[#CCFF00]/45 dark:bg-[#141714]">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#CCFF00]">Maximum Lots</p>
+                <p className="rh-mono mt-2 text-6xl font-semibold text-white">{maxLots}</p>
+                <p className="mt-1 text-xs text-neutral-300">lots of {instrument}</p>
               </div>
             )}
 
-            {/* Stats */}
-            <div style={{ background: '#fafafa', border: '1px solid #e5e5e5', borderRadius: 12, padding: 20 }}>
-              {[
-                ['Max loss per trade', fmt(maxLossRupees)],
-                ['Capital at risk', fmt(actualRisk)],
-                ['Capital untouched', fmt(remainingCapital)],
-                ['% of account risked', pct(actualRisk, account)],
-              ].map(([label, val]) => (
-                <div key={label} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #e5e5e5' }}>
-                  <span style={{ fontSize: 13, color: '#737373' }}>{label}</span>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: '#171717' }}>{val}</span>
-                </div>
-              ))}
+            <div className="rh-surface-panel p-6">
+              <div className="divide-y divide-theme-border text-sm">
+                {[
+                  ['Max loss budget', fmt(maxLossRupees)],
+                  ['Capital deployed', fmt(actualRisk)],
+                  ['Capital untouched', fmt(remainingCapital)],
+                  ['% of account deployed', pct(actualRisk, account)],
+                ].map(([label, val]) => (
+                  <div key={label} className="flex justify-between py-2.5">
+                    <span className="text-theme-muted">{label}</span>
+                    <span className="rh-mono font-semibold">{val}</span>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            {/* Risk bar */}
-            <div style={{ background: '#fafafa', border: '1px solid #e5e5e5', borderRadius: 12, padding: 20 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                <span style={{ fontSize: 13, color: '#737373' }}>Account risk level</span>
-                <span style={{ fontSize: 13, fontWeight: 600, color: barColor }}>{marginUsedPct.toFixed(1)}%</span>
+            <div className="rh-surface-panel p-6">
+              <div className="mb-2 flex justify-between text-xs font-semibold">
+                <span className="text-theme-muted">Account Risk Exposure</span>
+                <span className="rh-mono">{marginUsedPct.toFixed(1)}%</span>
               </div>
-              <div style={{ background: '#e5e5e5', borderRadius: 4, height: 8, overflow: 'hidden' }}>
-                <div style={{ width: `${barWidth}%`, height: '100%', background: barColor, borderRadius: 4, transition: 'all 0.3s' }} />
-              </div>
-              <div style={{ fontSize: 12, color: barColor, marginTop: 6 }}>
-                {marginUsedPct <= 2 ? '✓ Safe — good position sizing' :
-                  marginUsedPct <= 5 ? '⚡ Moderate risk' : '⚠ High risk — reduce lots'}
+              <div className="h-2.5 overflow-hidden rounded-full bg-theme-soft">
+                <div className={`h-full rounded-full transition-all ${barBg}`} style={{ width: `${barWidth}%` }} />
               </div>
             </div>
           </div>
         </div>
 
-        {/* Comparison table */}
-        <div style={{ marginTop: 24, background: '#fafafa', border: '1px solid #e5e5e5', borderRadius: 12, padding: 24 }}>
-          <h3 style={{ margin: '0 0 16px', fontSize: 15, fontWeight: 600 }}>Risk Level Comparison</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+        <div className="rh-surface-panel mt-6 p-6">
+          <h3 className="mb-4 text-xs font-semibold uppercase tracking-wider text-theme-muted">Risk Tier Comparison</h3>
+          <div className="grid gap-4 sm:grid-cols-3">
             {levels.map(({ label, lots: l }) => (
-              <div key={label} style={{
-                background: '#ffffff', borderRadius: 8, padding: 16, textAlign: 'center',
-                border: `1px solid ${l > 0 && l === maxLots ? '#00C076' : '#e5e5e5'}`,
-              }}>
-                <div style={{ fontSize: 12, color: '#737373', marginBottom: 6 }}>{label}</div>
-                {l > 0 ? (
-                  <>
-                    <div style={{ fontSize: 24, fontWeight: 700, color: l === maxLots ? '#00C076' : '#171717' }}>{l}</div>
-                    <div style={{ fontSize: 12, color: '#737373' }}>lots</div>
-                    <div style={{ fontSize: 11, color: '#737373', marginTop: 4 }}>{fmt(l * costPerLot)} max loss</div>
-                  </>
-                ) : (
-                  <>
-                    <div style={{ fontSize: 18, fontWeight: 700, color: '#f85149' }}>—</div>
-                    <div style={{ fontSize: 11, color: '#737373', marginTop: 4 }}>Underfunded</div>
-                  </>
-                )}
+              <div
+                key={label}
+                className={`rounded-2xl border p-5 text-center ${
+                  l > 0 && l === maxLots
+                    ? 'border-[#0d0f0d] bg-[#0d0f0d] text-white dark:border-[#CCFF00]/45 dark:bg-[#1a1e1a]'
+                    : 'border-theme-border bg-theme-soft'
+                }`}
+              >
+                <p className={`text-xs ${l > 0 && l === maxLots ? 'text-[#CCFF00]' : 'text-theme-muted'}`}>{label}</p>
+                <p className="rh-mono mt-2 text-3xl font-semibold">{l > 0 ? l : '—'}</p>
+                <p className="text-xs opacity-75">{l > 0 ? `lots (${fmt(l * costPerLot)})` : 'Underfunded'}</p>
               </div>
             ))}
           </div>
-        </div>
-
-        <div style={{ marginTop: 24, background: 'rgba(0,192,118,0.05)', border: '1px solid rgba(0,192,118,0.15)', borderRadius: 12, padding: 20 }}>
-          <p style={{ margin: 0, fontSize: 14, color: '#737373', lineHeight: 1.6 }}>
-            <strong style={{ color: '#00C076' }}>The 2% rule:</strong> Risk no more than 2% of your account per trade. On ₹1 lakh, that is ₹2,000 max loss per trade.
-            This keeps you in the game long enough to develop skill. Most traders who blow accounts are risking 20–40% per trade without realising it.
-            Practice sizing trades correctly on{' '}
-            <Link href="/" style={{ color: '#00C076' }}>PaperPe</Link> before real money is involved.
-          </p>
         </div>
       </div>
     </div>

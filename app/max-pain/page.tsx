@@ -2,20 +2,33 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { RefreshCw } from 'lucide-react';
 
 interface StrikeRow {
-  strike: number; callOI: number; putOI: number;
-  callChng: number; putChng: number; callLTP: number; putLTP: number;
+  strike: number;
+  callOI: number;
+  putOI: number;
+  callChng: number;
+  putChng: number;
+  callLTP: number;
+  putLTP: number;
 }
+
 interface NSEData {
-  symbol: string; underlyingValue: number; timestamp: string;
-  nearestExpiry: string; maxPainStrike: number;
-  totalCallOI: number; totalPutOI: number; pcr: number;
+  symbol: string;
+  underlyingValue: number;
+  timestamp: string;
+  nearestExpiry: string;
+  maxPainStrike: number;
+  totalCallOI: number;
+  totalPutOI: number;
+  pcr: number;
   strikeData: StrikeRow[];
 }
 
 const SYMBOLS = ['NIFTY', 'BANKNIFTY', 'FINNIFTY'];
-const fmtOI = (n: number) => n >= 100_000 ? (n / 100_000).toFixed(2) + 'L' : n >= 1_000 ? (n / 1_000).toFixed(1) + 'K' : String(n);
+const fmtOI = (n: number) =>
+  n >= 100_000 ? (n / 100_000).toFixed(2) + 'L' : n >= 1_000 ? (n / 1_000).toFixed(1) + 'K' : String(n);
 const fmtN = (n: number) => n.toLocaleString('en-IN');
 
 export default function MaxPainPage() {
@@ -26,7 +39,8 @@ export default function MaxPainPage() {
   const [lastFetched, setLastFetched] = useState<Date | null>(null);
 
   const fetchData = useCallback(async (sym: string) => {
-    setLoading(true); setError('');
+    setLoading(true);
+    setError('');
     try {
       const res = await fetch(`/api/nse?symbol=${sym}`);
       const json = await res.json();
@@ -40,9 +54,10 @@ export default function MaxPainPage() {
     }
   }, []);
 
-  useEffect(() => { fetchData(symbol); }, [symbol, fetchData]);
+  useEffect(() => {
+    fetchData(symbol);
+  }, [symbol, fetchData]);
 
-  // Sort by distance from ATM, take 20 strikes nearest to underlying
   const atm = data?.underlyingValue ?? 0;
   const nearStrikes = data
     ? [...data.strikeData]
@@ -56,136 +71,119 @@ export default function MaxPainPage() {
   const distAbs = Math.abs(dist);
 
   return (
-    <div style={{ minHeight: '100vh', background: '#ffffff', color: '#171717', fontFamily: 'Inter, system-ui, sans-serif' }}>
-      {/* Nav */}
-      <nav style={{ borderBottom: '1px solid #e5e5e5', padding: '14px 24px', display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-        <Link href="/" style={{ color: '#00C076', fontWeight: 700, fontSize: 18, textDecoration: 'none' }}>PaperPe</Link>
-        <span style={{ color: '#d4d4d4' }}>›</span>
-        <span style={{ color: '#737373', fontSize: 14 }}>Max Pain Calculator</span>
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-          <Link href="/pcr" style={{ color: '#00C076', fontSize: 13, textDecoration: 'none' }}>PCR Tracker</Link>
-          <Link href="/brokerage-calculator" style={{ color: '#737373', fontSize: 13, textDecoration: 'none' }}>Brokerage</Link>
-          <Link href="/events" style={{ color: '#737373', fontSize: 13, textDecoration: 'none' }}>Events</Link>
-        </div>
-      </nav>
-
-      <div style={{ maxWidth: 1000, margin: '0 auto', padding: '40px 24px' }}>
-        {/* Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16, marginBottom: 32 }}>
+    <div className="min-h-screen bg-theme-soft text-theme-ink">
+      <section className="border-b border-theme-border bg-theme-bg px-6 py-12">
+        <div className="mx-auto flex max-w-6xl flex-col justify-between gap-6 md:flex-row md:items-end">
           <div>
-            <h1 style={{ fontSize: 28, fontWeight: 700, margin: '0 0 8px' }}>NIFTY Max Pain Calculator</h1>
-            <p style={{ color: '#737373', margin: 0, fontSize: 15 }}>
-              Live option chain data from NSE. Max pain = the level where option buyers lose the most at expiry.
+            <p className="rh-kicker">Live NSE Option Chain</p>
+            <h1 className="rh-serif mt-2 text-3xl font-normal md:text-5xl">{symbol} Max Pain Calculator</h1>
+            <p className="mt-2 max-w-xl text-sm text-theme-muted">
+              Max Pain is the expiry strike where option writers incur the lowest payout.
             </p>
           </div>
-          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-            {/* Symbol selector */}
-            <div style={{ display: 'flex', gap: 6 }}>
-              {SYMBOLS.map(s => (
-                <button key={s} onClick={() => setSymbol(s)} style={{
-                  padding: '7px 14px', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer',
-                  background: symbol === s ? 'rgba(0,192,118,0.15)' : '#f5f5f5',
-                  color: symbol === s ? '#00C076' : '#737373',
-                  border: `1px solid ${symbol === s ? 'rgba(0,192,118,0.4)' : '#d4d4d4'}`,
-                }}>{s}</button>
-              ))}
-            </div>
-            <button onClick={() => fetchData(symbol)} disabled={loading} style={{
-              padding: '7px 16px', borderRadius: 8, fontSize: 13, cursor: loading ? 'not-allowed' : 'pointer',
-              background: '#fafafa', color: loading ? '#737373' : '#171717', border: '1px solid #d4d4d4',
-            }}>
-              {loading ? '⟳ Loading...' : '↻ Refresh'}
+          <div className="flex flex-wrap items-center gap-2">
+            {SYMBOLS.map((s) => (
+              <button
+                key={s}
+                onClick={() => setSymbol(s)}
+                className={`rounded-full px-4 py-2 text-xs font-semibold transition-all ${
+                  symbol === s
+                    ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
+                    : 'border border-theme-border bg-theme-soft text-theme-muted'
+                }`}
+              >
+                {s}
+              </button>
+            ))}
+            <button
+              onClick={() => fetchData(symbol)}
+              disabled={loading}
+              className="rh-pill-outline-light px-4 py-2 text-xs disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              {loading ? 'Loading' : 'Refresh'}
             </button>
           </div>
         </div>
+      </section>
 
+      <main className="mx-auto max-w-6xl px-6 py-10">
         {error && (
-          <div style={{ background: 'rgba(248,81,73,0.08)', border: '1px solid rgba(248,81,73,0.3)', borderRadius: 12, padding: 20, marginBottom: 24 }}>
-            <div style={{ color: '#f85149', fontWeight: 600, marginBottom: 4 }}>Unable to load live data</div>
-            <div style={{ color: '#737373', fontSize: 14 }}>{error}</div>
-            <div style={{ color: '#737373', fontSize: 13, marginTop: 8 }}>NSE sometimes blocks automated requests. Try refreshing in a few seconds.</div>
+          <div className="mb-6 rounded-3xl border border-[#FF5000]/30 bg-[#FF5000]/10 p-6">
+            <p className="font-semibold text-[#e04400] dark:text-[#FF5000]">Unable to load live NSE data</p>
+            <p className="mt-1 text-sm text-theme-muted">{error}</p>
           </div>
         )}
 
         {data && data.underlyingValue === 0 && !loading && (
-          <div style={{ background: 'rgba(248,81,73,0.08)', border: '1px solid rgba(248,81,73,0.3)', borderRadius: 12, padding: 24, marginBottom: 24 }}>
-            <div style={{ color: '#f85149', fontWeight: 600, fontSize: 15, marginBottom: 8 }}>⚠ NSE returned empty data</div>
-            <div style={{ color: '#737373', fontSize: 14, lineHeight: 1.7 }}>
-              NSE often restricts API access outside trading hours (9:15 AM – 3:30 PM IST, Mon–Fri) and sometimes blocks server IPs.
-              <br />Try refreshing during market hours, or check the <a href="https://www.nseindia.com/option-chain" target="_blank" rel="noreferrer" style={{ color: '#00C076' }}>NSE option chain directly</a>.
-            </div>
+          <div className="rh-surface-panel mb-6 border-[#FF5000]/30 p-6">
+            <p className="font-semibold text-[#e04400] dark:text-[#FF5000]">NSE returned empty option chain data</p>
+            <p className="mt-1 text-sm text-theme-muted">
+              NSE frequently limits automated feeds outside market hours (9:15 AM – 3:30 PM IST). Check{' '}
+              <a href="https://www.nseindia.com/option-chain" target="_blank" rel="noreferrer" className="font-semibold text-[#008f04] underline dark:text-[#CCFF00]">
+                NSE India directly
+              </a>
+              .
+            </p>
           </div>
         )}
 
         {data && data.underlyingValue > 0 && !loading && (
           <>
-            {/* Key metrics */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 24 }}>
+            <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
               {[
-                { label: `${symbol} Spot`, value: fmtN(data.underlyingValue), color: '#171717', sub: 'Current price' },
-                { label: 'Max Pain', value: fmtN(data.maxPainStrike), color: '#f0883e', sub: 'Expiry gravity level' },
-                { label: 'Distance', value: `${distAbs} pts`, color: dist > 0 ? '#f85149' : '#00C076', sub: dist > 0 ? '↓ Market above max pain' : '↑ Market below max pain' },
-                { label: 'Expiry', value: data.nearestExpiry, color: '#737373', sub: 'Current expiry' },
-              ].map(({ label, value, color, sub }) => (
-                <div key={label} style={{ background: '#fafafa', border: '1px solid #e5e5e5', borderRadius: 12, padding: 20 }}>
-                  <div style={{ fontSize: 12, color: '#737373', marginBottom: 4 }}>{label}</div>
-                  <div style={{ fontSize: 22, fontWeight: 700, color }}>{value}</div>
-                  <div style={{ fontSize: 11, color: '#737373', marginTop: 4 }}>{sub}</div>
+                { label: `${symbol} Spot`, value: fmtN(data.underlyingValue), sub: 'Current spot', accent: 'text-theme-ink' },
+                { label: 'Max Pain', value: fmtN(data.maxPainStrike), sub: 'Expiry magnet', accent: 'text-[#009E04] dark:text-[#00C805]' },
+                {
+                  label: 'Distance',
+                  value: `${distAbs} pts`,
+                  sub: dist > 0 ? 'Spot above max pain' : 'Spot below max pain',
+                  accent: dist > 0 ? 'text-[#e04400] dark:text-[#FF5000]' : 'text-[#009E04] dark:text-[#00C805]',
+                },
+                { label: 'Nearest Expiry', value: data.nearestExpiry, sub: 'Active contract', accent: 'text-theme-ink' },
+              ].map((m) => (
+                <div key={m.label} className="rh-surface-panel p-5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-theme-muted">{m.label}</p>
+                  <p className={`rh-mono mt-2 text-2xl font-semibold ${m.accent}`}>{m.value}</p>
+                  <p className="mt-1 text-xs text-theme-muted">{m.sub}</p>
                 </div>
               ))}
             </div>
 
-            {/* What max pain means */}
-            <div style={{ background: 'rgba(240,136,62,0.06)', border: '1px solid rgba(240,136,62,0.2)', borderRadius: 12, padding: 16, marginBottom: 24 }}>
-              <span style={{ fontSize: 14, color: '#f0883e', fontWeight: 600 }}>Max Pain: </span>
-              <span style={{ fontSize: 14, color: '#737373' }}>
-                {symbol} is trading at <strong style={{ color: '#171717' }}>{fmtN(data.underlyingValue)}</strong>.
-                Max pain is <strong style={{ color: '#f0883e' }}>{fmtN(data.maxPainStrike)}</strong> —{' '}
-                {distAbs} points {dist > 0 ? 'below' : 'above'} current price.
-                In ~60–65% of expiries, {symbol} closes near this level. This is not a guarantee — it is a probability-weighted anchor.
-              </span>
-            </div>
-
-            {/* OI Visualization */}
-            <div style={{ background: '#fafafa', border: '1px solid #e5e5e5', borderRadius: 12, overflow: 'hidden', marginBottom: 24 }}>
-              <div style={{ padding: '16px 24px', borderBottom: '1px solid #e5e5e5', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: 600, fontSize: 15 }}>Open Interest by Strike</span>
-                <div style={{ display: 'flex', gap: 16, fontSize: 12, color: '#737373' }}>
-                  <span><span style={{ color: '#f85149' }}>■</span> Call OI</span>
-                  <span><span style={{ color: '#00C076' }}>■</span> Put OI</span>
-                  <span><span style={{ color: '#f0883e' }}>●</span> Max Pain</span>
+            <div className="rh-surface-panel mb-6 overflow-hidden">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-theme-border px-6 py-4">
+                <span className="font-semibold">Open Interest by Strike</span>
+                <div className="flex gap-4 text-xs text-theme-muted">
+                  <span><span className="text-[#FF5000]">■</span> Call OI</span>
+                  <span><span className="text-[#00C805]">■</span> Put OI</span>
+                  <span className="font-semibold text-theme-ink">● Max Pain</span>
                 </div>
               </div>
-              <div style={{ padding: '8px 0' }}>
-                {nearStrikes.map(row => {
+              <div className="py-2">
+                {nearStrikes.map((row) => {
                   const isMaxPain = row.strike === data.maxPainStrike;
                   const isATM = Math.abs(row.strike - atm) < 50;
                   const callWidth = (row.callOI / maxOI) * 100;
-                  const putWidth  = (row.putOI  / maxOI) * 100;
+                  const putWidth = (row.putOI / maxOI) * 100;
                   return (
-                    <div key={row.strike} style={{
-                      display: 'grid', gridTemplateColumns: '1fr 80px 1fr',
-                      alignItems: 'center', padding: '5px 20px',
-                      background: isMaxPain ? 'rgba(240,136,62,0.08)' : isATM ? 'rgba(88,166,255,0.04)' : 'transparent',
-                      borderLeft: isMaxPain ? '3px solid #f0883e' : '3px solid transparent',
-                    }}>
-                      {/* Call bar (right-aligned) */}
-                      <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8 }}>
-                        <span style={{ fontSize: 11, color: '#737373', minWidth: 40, textAlign: 'right' }}>{fmtOI(row.callOI)}</span>
-                        <div style={{ width: `${callWidth}%`, maxWidth: '100%', height: 16, background: 'rgba(248,81,73,0.5)', borderRadius: '4px 0 0 4px', minWidth: callWidth > 0 ? 2 : 0 }} />
+                    <div
+                      key={row.strike}
+                      className={`grid grid-cols-[1fr_92px_1fr] items-center px-4 py-1.5 ${
+                        isMaxPain ? 'bg-[#CCFF00]/20 dark:bg-[#CCFF00]/15' : isATM ? 'bg-theme-soft' : ''
+                      }`}
+                    >
+                      <div className="flex items-center justify-end gap-2">
+                        <span className="rh-mono text-[11px] text-theme-muted">{fmtOI(row.callOI)}</span>
+                        <div className="h-4 rounded-l bg-[#FF5000]/75" style={{ width: `${callWidth}%`, minWidth: callWidth > 0 ? 2 : 0 }} />
                       </div>
-
-                      {/* Strike */}
-                      <div style={{ textAlign: 'center', fontSize: 13, fontWeight: isMaxPain ? 700 : 500, color: isMaxPain ? '#f0883e' : isATM ? '#58a6ff' : '#171717' }}>
-                        {isMaxPain && <span style={{ fontSize: 9, display: 'block', color: '#f0883e' }}>MAX PAIN</span>}
-                        {isATM && !isMaxPain && <span style={{ fontSize: 9, display: 'block', color: '#58a6ff' }}>ATM</span>}
+                      <div className="rh-mono text-center text-xs font-semibold">
+                        {isMaxPain && <span className="block text-[9px] text-[#008f04] dark:text-[#CCFF00]">MAX PAIN</span>}
+                        {isATM && !isMaxPain && <span className="block text-[9px] text-[#009E04] dark:text-[#00C805]">ATM</span>}
                         {row.strike.toLocaleString('en-IN')}
                       </div>
-
-                      {/* Put bar (left-aligned) */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <div style={{ width: `${putWidth}%`, maxWidth: '100%', height: 16, background: 'rgba(0,192,118,0.5)', borderRadius: '0 4px 4px 0', minWidth: putWidth > 0 ? 2 : 0 }} />
-                        <span style={{ fontSize: 11, color: '#737373', minWidth: 40 }}>{fmtOI(row.putOI)}</span>
+                      <div className="flex items-center gap-2">
+                        <div className="h-4 rounded-r bg-[#00C805]/75" style={{ width: `${putWidth}%`, minWidth: putWidth > 0 ? 2 : 0 }} />
+                        <span className="rh-mono text-[11px] text-theme-muted">{fmtOI(row.putOI)}</span>
                       </div>
                     </div>
                   );
@@ -193,30 +191,24 @@ export default function MaxPainPage() {
               </div>
             </div>
 
-            {/* Top OI table */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 24 }}>
-              {/* Top Call OI = resistance */}
-              <div style={{ background: '#fafafa', border: '1px solid #e5e5e5', borderRadius: 12, overflow: 'hidden' }}>
-                <div style={{ padding: '14px 20px', borderBottom: '1px solid #e5e5e5', background: 'rgba(248,81,73,0.06)' }}>
-                  <span style={{ fontSize: 14, fontWeight: 600, color: '#f85149' }}>🔴 Top Call OI — Resistance</span>
+            <div className="mb-6 grid gap-6 md:grid-cols-2">
+              <div className="rh-surface-panel overflow-hidden">
+                <div className="border-b border-theme-border bg-[#FF5000]/10 px-5 py-3 text-sm font-semibold text-[#e04400] dark:text-[#FF5000]">
+                  Top Call OI — Resistance
                 </div>
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                  <thead><tr style={{ background: '#ffffff' }}>
-                    <th style={{ padding: '8px 16px', textAlign: 'left', fontSize: 11, color: '#737373', fontWeight: 500 }}>Strike</th>
-                    <th style={{ padding: '8px 16px', textAlign: 'right', fontSize: 11, color: '#737373', fontWeight: 500 }}>OI</th>
-                    <th style={{ padding: '8px 16px', textAlign: 'right', fontSize: 11, color: '#737373', fontWeight: 500 }}>Chng</th>
-                  </tr></thead>
+                <table className="rh-mono w-full text-sm">
                   <tbody>
                     {[...data.strikeData]
-                      .filter(r => r.strike >= atm)
+                      .filter((r) => r.strike >= atm)
                       .sort((a, b) => b.callOI - a.callOI)
                       .slice(0, 5)
-                      .map(r => (
-                        <tr key={r.strike} style={{ borderBottom: '1px solid #e5e5e5' }}>
-                          <td style={{ padding: '9px 16px', fontSize: 13, fontWeight: 500 }}>{fmtN(r.strike)}</td>
-                          <td style={{ padding: '9px 16px', textAlign: 'right', fontSize: 13 }}>{fmtOI(r.callOI)}</td>
-                          <td style={{ padding: '9px 16px', textAlign: 'right', fontSize: 12, color: r.callChng >= 0 ? '#00C076' : '#f85149' }}>
-                            {r.callChng >= 0 ? '+' : ''}{fmtOI(r.callChng)}
+                      .map((r) => (
+                        <tr key={r.strike} className="border-b border-theme-border">
+                          <td className="px-5 py-2.5 font-semibold">{fmtN(r.strike)}</td>
+                          <td className="px-5 py-2.5 text-right">{fmtOI(r.callOI)}</td>
+                          <td className={`px-5 py-2.5 text-right text-xs ${r.callChng >= 0 ? 'text-[#009E04] dark:text-[#00C805]' : 'text-[#e04400] dark:text-[#FF5000]'}`}>
+                            {r.callChng >= 0 ? '+' : ''}
+                            {fmtOI(r.callChng)}
                           </td>
                         </tr>
                       ))}
@@ -224,28 +216,23 @@ export default function MaxPainPage() {
                 </table>
               </div>
 
-              {/* Top Put OI = support */}
-              <div style={{ background: '#fafafa', border: '1px solid #e5e5e5', borderRadius: 12, overflow: 'hidden' }}>
-                <div style={{ padding: '14px 20px', borderBottom: '1px solid #e5e5e5', background: 'rgba(0,192,118,0.06)' }}>
-                  <span style={{ fontSize: 14, fontWeight: 600, color: '#00C076' }}>🟢 Top Put OI — Support</span>
+              <div className="rh-surface-panel overflow-hidden">
+                <div className="border-b border-theme-border bg-[#00C805]/10 px-5 py-3 text-sm font-semibold text-[#009E04] dark:text-[#00C805]">
+                  Top Put OI — Support
                 </div>
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                  <thead><tr style={{ background: '#ffffff' }}>
-                    <th style={{ padding: '8px 16px', textAlign: 'left', fontSize: 11, color: '#737373', fontWeight: 500 }}>Strike</th>
-                    <th style={{ padding: '8px 16px', textAlign: 'right', fontSize: 11, color: '#737373', fontWeight: 500 }}>OI</th>
-                    <th style={{ padding: '8px 16px', textAlign: 'right', fontSize: 11, color: '#737373', fontWeight: 500 }}>Chng</th>
-                  </tr></thead>
+                <table className="rh-mono w-full text-sm">
                   <tbody>
                     {[...data.strikeData]
-                      .filter(r => r.strike <= atm)
+                      .filter((r) => r.strike <= atm)
                       .sort((a, b) => b.putOI - a.putOI)
                       .slice(0, 5)
-                      .map(r => (
-                        <tr key={r.strike} style={{ borderBottom: '1px solid #e5e5e5' }}>
-                          <td style={{ padding: '9px 16px', fontSize: 13, fontWeight: 500 }}>{fmtN(r.strike)}</td>
-                          <td style={{ padding: '9px 16px', textAlign: 'right', fontSize: 13 }}>{fmtOI(r.putOI)}</td>
-                          <td style={{ padding: '9px 16px', textAlign: 'right', fontSize: 12, color: r.putChng >= 0 ? '#00C076' : '#f85149' }}>
-                            {r.putChng >= 0 ? '+' : ''}{fmtOI(r.putChng)}
+                      .map((r) => (
+                        <tr key={r.strike} className="border-b border-theme-border">
+                          <td className="px-5 py-2.5 font-semibold">{fmtN(r.strike)}</td>
+                          <td className="px-5 py-2.5 text-right">{fmtOI(r.putOI)}</td>
+                          <td className={`px-5 py-2.5 text-right text-xs ${r.putChng >= 0 ? 'text-[#009E04] dark:text-[#00C805]' : 'text-[#e04400] dark:text-[#FF5000]'}`}>
+                            {r.putChng >= 0 ? '+' : ''}
+                            {fmtOI(r.putChng)}
                           </td>
                         </tr>
                       ))}
@@ -254,30 +241,28 @@ export default function MaxPainPage() {
               </div>
             </div>
 
-            {/* Timestamp */}
-            <div style={{ fontSize: 12, color: '#737373', textAlign: 'center' }}>
-              NSE data as of: {data.timestamp} · Fetched: {lastFetched?.toLocaleTimeString('en-IN')} · Refreshes every 3 min
-            </div>
+            <p className="text-center text-xs text-theme-muted">
+              NSE snapshot: {data.timestamp} · Fetched {lastFetched?.toLocaleTimeString('en-IN')}
+            </p>
           </>
         )}
 
-        {loading && (
-          <div style={{ textAlign: 'center', padding: 60, color: '#737373' }}>
-            <div style={{ fontSize: 32, marginBottom: 12 }}>⟳</div>
-            <div>Fetching live data from NSE...</div>
-          </div>
+        {loading && !data && (
+          <div className="rh-surface-panel p-16 text-center text-sm text-theme-muted">Fetching live NSE option chain...</div>
         )}
 
-        <div style={{ marginTop: 32, background: 'rgba(0,192,118,0.05)', border: '1px solid rgba(0,192,118,0.15)', borderRadius: 12, padding: 20 }}>
-          <p style={{ margin: 0, fontSize: 14, color: '#737373', lineHeight: 1.7 }}>
-            <strong style={{ color: '#00C076' }}>How to use max pain:</strong> Check it on Monday for context, and again on Wednesday evening.
-            When {symbol} is significantly above max pain heading into Thursday, there is gravitational pull downward — option writers will defend.
-            When below max pain, there is pull upward. It is a probability tool, not a certainty.
-            Combine with PCR and top OI strikes for your complete pre-trade picture.
-            Practice acting on this data on <Link href="/" style={{ color: '#00C076' }}>PaperPe</Link>.
-          </p>
+        <div className="rh-surface-panel mt-8 p-6 text-sm leading-6 text-theme-muted">
+          <strong className="text-theme-ink">Combining Max Pain + PCR:</strong> Cross-check this anchor against the{' '}
+          <Link href="/pcr" className="font-semibold text-[#008f04] underline dark:text-[#CCFF00]">
+            PCR Tracker
+          </Link>{' '}
+          and simulate setups on{' '}
+          <Link href="/trade" className="font-semibold text-[#008f04] underline dark:text-[#CCFF00]">
+            PaperPe
+          </Link>
+          .
         </div>
-      </div>
+      </main>
     </div>
   );
 }
