@@ -104,7 +104,7 @@ export default function BrokersPage() {
     <div className="min-h-screen bg-theme-soft text-theme-ink">
       <section className="border-b border-theme-border bg-theme-bg px-6 py-16">
         <div className="mx-auto max-w-4xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#CCFF00] px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-black dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#0d0f0d] px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#CCFF00] dark:border dark:border-[#CCFF00]/30 dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]">
             <TrendingUp className="h-3.5 w-3.5" /> Ready for Live Markets?
           </div>
           <h1 className="rh-serif mt-5 text-4xl font-normal md:text-5xl">Compare India’s Top Brokers</h1>

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { Mail, Lock, User, Loader2, CheckCircle, Check } from 'lucide-react';
+import BrandLogo from '@/components/BrandLogo';
 
 export default function SignupPage() {
   const [name, setName] = useState('');
@@ -63,6 +64,7 @@ export default function SignupPage() {
       {/* Left Robinhood Obsidian Brand Panel */}
       <div className="hidden flex-col justify-between bg-[#000000] p-12 text-white lg:flex">
         <div>
+          <BrandLogo forceDark size="lg" className="mb-8" />
           <p className="rh-kicker-neon">Free Practice Account</p>
           <h2 className="rh-serif mt-5 max-w-md text-5xl font-normal leading-[1.03] text-white">
             Start with ₹10,00,000 virtual capital today.

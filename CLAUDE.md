@@ -9,29 +9,36 @@ Then open http://localhost:3001 to see changes.
 ## What is PaperPe?
 India\'s first paper trading platform for MCX & F&O. Practice trading with ₹10 lakh virtual capital, test strategies, learn without losing real money.
 
-**Domains:** paperpe.in, mocktrade.in
+**Domains:** paperpe.in, *.paperpe.in (23 Vercel-managed calculator subdomains), mocktrade.in
 **Twitter:** @paperpe_in
 **Reddit:** u/Paperpe_in
 
-## Current Progress: Site-Wide Robinhood Redesign & Light/Dark Theme
+## Current Progress: Robinhood Redesign, 22 Calculators, Vercel Subdomains & Production Deploy
 
-All public pages, tools, calculators, auth flows, blog/learning routes, and navigation have been redesigned using a Robinhood-inspired editorial design system with full Light & Dark mode support.
+All public pages, 22 trading & wealth calculators, auth flows, contact desk, blog/learning routes, and admin dashboard use the Robinhood-inspired editorial design system with Light & Dark themes, deployed live on Vercel (`https://paperpe.in`) and backed by `abhinandansharma-git/paperpe` (`master`).
 
 ### Completed:
-- [x] **Design system & tokens** — `Newsreader` editorial serif + `GeistSans` + `JetBrains Mono`, neon volt (`#CCFF00`) & market accents (`#00C805` / `#FF5000`), high-contrast Light (`#ffffff` / `#f4f6f1` / `#0d0f0d`) and Dark (`#000000` / `#0b0d0b` / `#121512` / `#f7f8f5`) CSS variables in `app/globals.css` and `tailwind.config.ts`
-- [x] **Light / Dark theme switcher** — `components/ThemeProvider.tsx` (`paperpe-theme` `localStorage`, defaults to dark), anti-flash script in `app/layout.tsx`, and `Sun`/`Moon` toggle buttons in `components/SiteNav.tsx` (desktop + mobile drawer)
-- [x] **Navigation & Footer** — Updated `components/SiteNav.tsx` (dropdown menus, theme toggle, responsive mobile menu, fixed `dark:bg-[#000000]/95` dark header + light/dark dropdown/drawer contrast) and `components/SiteFooter.tsx`
-- [x] **Resilient local dev & build without `.env.local`** — Safe placeholder client fallback + `isSupabaseConfigured` flag in `lib/supabase.ts`, with config guards in `app/login/page.tsx` and `app/signup/page.tsx` so all 42 routes render HTTP 200 locally and `npm run build` (63/63 routes) succeeds even before `.env.local` is created
-- [x] **Homepage (`app/page.tsx`)** — Ticker strip, hero, metrics bar, sticky 3D phone showcase, markets grid, TradingView indicators showcase, calculators/tools grid, 3-step onboarding (`Sign up → Practice → Master`), FAQ accordion, and CTA manifesto
-- [x] **Commerce, Account & Admin** — `app/indicators/page.tsx` (Razorpay + Supabase checkout preserved), `app/dashboard/page.tsx`, `app/trade/page.tsx`, and `app/admin/page.tsx` (Light/Dark theme tokens + header theme switcher)
-- [x] **Legacy cleanup** — Removed unused `components/Header.tsx` and `components/Navigation.tsx` (zero active imports)
-- [x] **Market Views, Tools & Calculators** — `charts`, `options`, `screener`, `today`, `mood`, `news`, `events`, `insider`, `leaderboard`, `contests`, `journal`, `analytics`, `alerts`, `brokers`, `tools/*`, `calculator`, `brokerage-calculator`, `options-pl-calculator`, `position-sizing-calculator`, `max-pain`, `pcr`
-- [x] **Education, Auth, Info & Legal** — `learn`, `blog`, `blog/[slug]`, `login`, `signup`, `forgot-password`, `auth/callback`, `about`, `contact`, `support`, `legal/privacy`, `legal/terms`, `legal/refund`
-- [x] **Security headers** — CSP, HSTS, X-Frame-Options configured in `next.config.js`
+- [x] **Design system & tokens** — `Newsreader` editorial serif + `GeistSans` + `JetBrains Mono`, neon volt (`#CCFF00`) & market accents (`#00C805` / `#FF5000`), Light (`#ffffff` / `#f4f6f1` / `#0d0f0d`) and Dark (`#000000` / `#0b0d0b` / `#121512` / `#f7f8f5`) CSS variables in `app/globals.css` and `tailwind.config.ts`
+- [x] **Light / Dark theme switcher** — `components/ThemeProvider.tsx` (`paperpe-theme` `localStorage`, defaults to dark), anti-flash script in `app/layout.tsx`, and `Sun`/`Moon` toggle buttons in `components/SiteNav.tsx` and `app/admin/page.tsx`
+- [x] **Navigation & Footer** — Updated `components/SiteNav.tsx` (dropdown menus, theme toggle, responsive mobile menu, `dark:bg-[#000000]/95`) and `components/SiteFooter.tsx`
+- [x] **22 Free Calculators (`app/tools/` + `components/CalculatorShell.tsx`)** — Added 14 new calculators (`interest`, `sip`, `fd-rd-ppf`, `cagr-xirr`, `emi`, `swp`, `mtf`, `drawdown-risk`, `expectancy`, `averaging`, `vix-range`, `pivots`, `mcx-tick`, `tax-turnover`) alongside existing 8 F&O/live NSE tools (`calculator`, `position-size`, `brokerage`, `margin`, `max-pain`, `pcr`, `options-pl-calculator`, `position-sizing-calculator`), plus searchable `/tools` hub
+- [x] **Vercel Subdomain Management & Routing** — Connected Vercel CLI (`abhinandans-projects-3c54f589/paperpe`), attached `*.paperpe.in` wildcard + all 23 individual subdomains (`calculators`, `interest`, `sip`, `fd`, `cagr`, `emi`, `swp`, `mtf`, `margin`, `brokerage`, `position-size`, `fo-sizing`, `vix`, `pivots`, `mcx`, `tax`, `drawdown`, `expectancy`, `averaging`, `greeks`, `maxpain`, `pcr`, `payoff`) with `middleware.ts` edge host rewriting (all 23 verified `HTTP 200` on HTTPS)
+- [x] **Instagram Automation & Studio** — Built `lib/instagram/content.ts` (7 editorial templates across 4 distinct visual styles, weekend/weekday awareness, conversational captions & max 3–4 tags), `app/api/instagram/card/route.ts` (1080×1350 SVG->JPEG via `sharp` for Meta Graph API compliance), `app/api/instagram/post/route.ts` (single & multi-slide carousel publishing with 18h spacing guard), **Instagram Studio** preview/publish tab in `app/admin/page.tsx`, and daily cron (`17 13 * * *`) in `vercel.json`
+- [x] **GitHub & Production Deployment** — Connected local repo to `abhinandansharma-git/paperpe` (`master`), pushed redesign + calculators + subdomains (`aa4ba93`), `.env.local` configured (`vercel link`), and verified live Vercel production build (`● Ready`)
+- [x] **Professional Contact Desk** — Redesigned `app/contact/page.tsx` + `components/ContactDesk.tsx` with department routing (`support@`, `hello@`, `office@`), mailto/copy composer, self-service links, and FAQ accordion
+- [x] **Resilient local dev & build** — Safe Supabase fallback + `isSupabaseConfigured` guard in `lib/supabase.ts`, `app/login/page.tsx`, and `app/signup/page.tsx`
+- [x] **Homepage, Commerce, Account & Admin** — `app/page.tsx`, `app/indicators/page.tsx` (Razorpay + Supabase), `app/dashboard/page.tsx`, `app/trade/page.tsx`, and `app/admin/page.tsx`
+- [x] **Legacy cleanup** — Removed unused `components/Header.tsx` and `components/Navigation.tsx`
+- [x] **Education, Market Views, Auth & Legal** — `charts`, `options`, `screener`, `today`, `mood`, `news`, `events`, `insider`, `leaderboard`, `contests`, `journal`, `analytics`, `alerts`, `brokers`, `learn`, `blog`, `blog/[slug]`, `login`, `signup`, `forgot-password`, `auth/callback`, `about`, `support`, `legal/*`
 
 ### Remaining / Next:
-1. Configure local `.env.local` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, Razorpay keys) when testing live authentication and Razorpay checkout flows
-2. Live browser QA across routes in both Light and Dark themes via `npm run dev` (`http://localhost:3001`)
+1. Push latest local changes (Instagram automation + `CLAUDE.md`) to `abhinandansharma-git/paperpe` (`master`) and add `INSTAGRAM_USER_ID`, `INSTAGRAM_ACCESS_TOKEN`, and `CRON_SECRET` to `.env.local` & Vercel Environment Variables
+2. Live browser visual & interactive QA in both Light and Dark themes across `https://paperpe.in` and the calculator subdomains
+2. Product roadmap (next high-leverage simulator upgrades):
+   - Persistent Supabase virtual order book, positions, SL/Target triggers & net-of-brokerage MTM P&L engine
+   - Live multi-leg options strategy builder & payoff chart wired to `/api/nse`
+   - TradingView Pine Script webhook -> PaperPe auto-paper-trading bridge
+   - Market Replay "Time Machine" & MCX evening practice desk
 
 ### Design Philosophy
 **Robinhood-inspired Editorial Finance + High-Contrast Clarity**
@@ -51,24 +58,30 @@ All public pages, tools, calculators, auth flows, blog/learning routes, and navi
 ## Key Files
 ```
 tailwind.config.ts        # Theme color tokens & darkMode: 'class'
+middleware.ts             # Rate limits, auth checks, & 23 calculator subdomain rewrites
 app/
 ├── layout.tsx            # Root layout, anti-flash theme script, ThemeProvider, SiteNav/Footer
 ├── globals.css           # Light (:root) & Dark (html.dark) CSS vars + .rh-* utilities
 ├── page.tsx              # Redesigned landing page
 ├── indicators/page.tsx   # Pine Script catalog & Razorpay checkout
 ├── dashboard/page.tsx    # User portfolio, purchases & profile
+├── admin/page.tsx        # Light/Dark admin dashboard (orders, users, products, email)
 ├── trade/page.tsx        # Paper trading sandbox preview
+├── contact/page.tsx      # Interactive support & inquiry desk
 ├── blog/ & learn/        # Guides, markdown renderer, courses
 ├── login/ signup/ auth/  # Supabase auth & PKCE callback
-├── tools/ & *-calculator/# Brokerage, margin, position size, options P&L, Max Pain, PCR
-└── api/                  # NSE, market quotes, Razorpay payment & admin APIs
+├── tools/ & *-calculator/# 22 calculators (Interest, SIP, FD/PPF, CAGR, EMI, SWP, MTF, VIX, Tax, etc.)
+└── api/                  # NSE, market quotes, Razorpay payment, Instagram card/post & admin APIs
 
 components/
 ├── ThemeProvider.tsx     # Light/Dark context & localStorage persistence
+├── CalculatorShell.tsx   # Shared layout & INR formatting across calculators
+├── ContactDesk.tsx       # Department-routed message composer & FAQs
 ├── SiteNav.tsx           # Active navbar + Light/Dark toggle
 └── SiteFooter.tsx        # Active theme-aware footer
 
 lib/
+├── instagram/content.ts  # Editorial Instagram templates & anti-bot rotation engine
 └── supabase.ts           # Supabase client + isSupabaseConfigured safe fallback
 
 tests/
@@ -78,10 +91,10 @@ tests/
 ## Commands
 Run commands from inside the nested project root (`D:\Antigravity\paperpe-master\paperpe-master`):
 ```bash
-npm run dev       # Dev server (http://localhost:3001) — 42/42 routes HTTP 200
+npm run dev       # Dev server (http://localhost:3001)
 npm test          # Commerce unit tests (10/10 passing)
 npx tsc --noEmit  # TypeScript check (passing)
-npm run build     # Production build (63/63 routes passing)
+npm run build     # Production build (77/77 routes passing)
 ```
 
 ## Owner

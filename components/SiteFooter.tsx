@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowUpRight } from 'lucide-react';
+import BrandLogo from './BrandLogo';
 
 const FOOTER_COLUMNS = [
   {
@@ -62,15 +63,8 @@ export default function SiteFooter() {
       <div className="mx-auto max-w-7xl px-6 py-16 md:py-20">
         <div className="grid gap-12 lg:grid-cols-[1.35fr_2fr]">
           <div>
-            <Link href="/" className="inline-flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black">
-                <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
-                  <path d="M19.5 3.5C13.2 4.1 8.2 7.8 5.6 13.7L4 17.5l2.2 1 1.6-3.7c1.9.4 4.2.1 6.3-1.1 2.9-1.7 5-5.1 5.4-10.2zM9.2 12.6c1.5-2.5 3.9-4.5 6.8-5.5-.9 2.5-2.6 4.4-4.7 5.3-.7.3-1.4.3-2.1.2z" />
-                </svg>
-              </span>
-              <span className="text-xl font-semibold tracking-[-0.03em] text-[#0d0f0d] dark:text-white">
-                PaperPe
-              </span>
+            <Link href="/" className="group inline-flex items-center">
+              <BrandLogo size="lg" />
             </Link>
 
             <h2 className="rh-serif mt-6 max-w-sm text-3xl font-normal leading-[1.08] text-[#0d0f0d] dark:text-white">

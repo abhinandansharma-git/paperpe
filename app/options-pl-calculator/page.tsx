@@ -195,7 +195,7 @@ export default function OptionsPLCalculator() {
                         <tr
                           key={level}
                           className={
-                            isBreakeven ? 'bg-[#CCFF00]/20 dark:bg-[#CCFF00]/15' : isCurrent ? 'bg-[#00C805]/[0.06]' : ''
+                            isBreakeven ? 'bg-[#00C805]/10 dark:bg-[#CCFF00]/15' : isCurrent ? 'bg-[#00C805]/[0.06]' : ''
                           }
                         >
                           <td className="px-6 py-2.5">

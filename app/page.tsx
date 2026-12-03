@@ -216,7 +216,7 @@ function PortfolioScreen() {
         </defs>
         <path d="M0 62 C28 60, 46 48, 72 50 C104 52, 118 28, 150 30 C178 32, 196 18, 222 16 C236 15, 248 12, 260 8 V86 H0 Z" fill="url(#phoneFillTheme)" />
         <path d="M0 62 C28 60, 46 48, 72 50 C104 52, 118 28, 150 30 C178 32, 196 18, 222 16 C236 15, 248 12, 260 8" fill="none" stroke="#00C805" strokeWidth="2.4" strokeLinecap="round" />
-        <circle cx="260" cy="8" r="3.5" fill="#CCFF00" />
+        <circle cx="260" cy="8" r="3.8" fill="#009E04" stroke="#ffffff" strokeWidth="1.5" className="dark:fill-[#CCFF00] dark:stroke-[#0d0f0d]" />
       </svg>
       <div className="mt-2 grid grid-cols-4 gap-1">
         {['1D', '1W', '1M', '3M'].map((label, i) => (
@@ -523,7 +523,7 @@ export default function PaperPeHome() {
 
       {/* Hero Section */}
       <section className="relative overflow-hidden bg-theme-bg text-theme-ink">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(204,255,0,0.16),transparent_52%),radial-gradient(ellipse_at_bottom_left,rgba(0,200,5,0.08),transparent_48%)]" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(0,158,4,0.07),transparent_52%),radial-gradient(ellipse_at_bottom_left,rgba(0,200,5,0.05),transparent_48%)] dark:bg-[radial-gradient(ellipse_at_top_right,rgba(204,255,0,0.16),transparent_52%),radial-gradient(ellipse_at_bottom_left,rgba(0,200,5,0.08),transparent_48%)]" />
         <div className="pointer-events-none absolute inset-0 bg-dots-dark opacity-40" />
 
         <div className="relative mx-auto max-w-7xl px-6 py-20 md:py-28 lg:py-32">
@@ -533,8 +533,8 @@ export default function PaperPeHome() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.85, ease: EASE }}
             >
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#0d0f0d]/20 bg-[#CCFF00] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-black dark:border-[#CCFF00]/30 dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]">
-                <span className="h-1.5 w-1.5 rounded-full bg-black dark:bg-[#CCFF00]" />
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#0d0f0d] bg-[#0d0f0d] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#CCFF00] dark:border-[#CCFF00]/30 dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#CCFF00]" />
                 Paper Trading · NSE F&amp;O + MCX
               </div>
 
@@ -621,7 +621,7 @@ export default function PaperPeHome() {
                       animate={{ pathLength: 1, opacity: 1 }}
                       transition={{ duration: 0.7, ease: EASE }}
                     />
-                    <circle cx="400" cy={range === '1D' ? 10 : range === '1W' ? 8 : range === '1M' ? 6 : 4} r="4.5" fill="#CCFF00" stroke="#0d0f0d" strokeWidth="1.5" />
+                    <circle cx="400" cy={range === '1D' ? 10 : range === '1W' ? 8 : range === '1M' ? 6 : 4} r="4.5" fill="#009E04" stroke="#ffffff" strokeWidth="1.5" className="dark:fill-[#CCFF00] dark:stroke-[#0d0f0d]" />
                   </svg>
                 </div>
 

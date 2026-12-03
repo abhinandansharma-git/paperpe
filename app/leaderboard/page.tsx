@@ -35,7 +35,7 @@ export default function LeaderboardPage() {
     <div className="min-h-screen bg-theme-soft text-theme-ink">
       <section className="border-b border-theme-border bg-theme-bg px-6 py-14 text-center">
         <div className="mx-auto max-w-7xl">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#CCFF00] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-black dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#0d0f0d] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#CCFF00] dark:border dark:border-[#CCFF00]/30 dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]">
             <Trophy className="h-3.5 w-3.5" /> Community Rankings
           </div>
           <h1 className="rh-serif mt-4 text-4xl font-normal md:text-5xl">Top Paper Traders</h1>
@@ -121,7 +121,7 @@ export default function LeaderboardPage() {
                   <p className={`text-xs ${i === 0 ? 'text-neutral-300' : 'text-theme-muted'}`}>Trades</p>
                 </div>
                 <div>
-                  <p className="rh-mono flex items-center gap-1 text-base font-semibold text-[#00C805]">
+                  <p className={`rh-mono flex items-center gap-1 text-base font-semibold ${i === 0 ? 'text-[#00C805]' : 'text-[#009E04] dark:text-[#00C805]'}`}>
                     <Flame className="h-4 w-4" /> {trader.streak}
                   </p>
                   <p className={`text-xs ${i === 0 ? 'text-neutral-300' : 'text-theme-muted'}`}>Streak</p>

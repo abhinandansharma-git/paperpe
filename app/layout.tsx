@@ -28,13 +28,13 @@ export const metadata: Metadata = {
     description: 'Practice NSE F&O and MCX commodities with ₹10 lakh virtual capital.',
     url: appUrl,
     siteName: 'PaperPe',
-    images: [{ url: '/paperpe-logo-dark.png', width: 1024, height: 512, alt: 'PaperPe Logo' }],
+    images: [{ url: '/brand/og-card.png', width: 1200, height: 630, alt: 'PaperPe Logo' }],
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     site: '@paperpe_in',
-    images: ['/logo.png'],
+    images: ['/brand/og-card.png'],
   },
 };
 

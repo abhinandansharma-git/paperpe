@@ -169,7 +169,7 @@ export default function MaxPainPage() {
                     <div
                       key={row.strike}
                       className={`grid grid-cols-[1fr_92px_1fr] items-center px-4 py-1.5 ${
-                        isMaxPain ? 'bg-[#CCFF00]/20 dark:bg-[#CCFF00]/15' : isATM ? 'bg-theme-soft' : ''
+                        isMaxPain ? 'bg-[#00C805]/10 dark:bg-[#CCFF00]/15' : isATM ? 'bg-theme-soft' : ''
                       }`}
                     >
                       <div className="flex items-center justify-end gap-2">

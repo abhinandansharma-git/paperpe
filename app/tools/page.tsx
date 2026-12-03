@@ -276,7 +276,7 @@ export default function ToolsPage() {
     <div className="min-h-screen bg-theme-soft text-theme-ink transition-colors">
       <section className="border-b border-theme-border bg-theme-bg px-6 py-16">
         <div className="mx-auto max-w-5xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#CCFF00] px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-black dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#0d0f0d] px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#CCFF00] dark:border dark:border-[#CCFF00]/30 dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]">
             <Sparkles className="h-3.5 w-3.5" /> {ourTools.length} Free Calculators · No Login Required
           </div>
           <h1 className="rh-serif mt-5 text-4xl font-normal md:text-6xl">

@@ -50,7 +50,7 @@ export default function MoodPage() {
                 <path d="M 20 90 A 70 70 0 0 1 180 90" fill="none" stroke="rgba(128,128,128,0.22)" strokeWidth="16" strokeLinecap="round" />
                 <path d="M 20 90 A 70 70 0 0 1 52 35" fill="none" stroke="#FF5000" strokeWidth="16" strokeLinecap="round" />
                 <path d="M 52 35 A 70 70 0 0 1 100 20" fill="none" stroke="#f59e0b" strokeWidth="16" strokeLinecap="round" />
-                <path d="M 100 20 A 70 70 0 0 1 148 35" fill="none" stroke="#CCFF00" strokeWidth="16" strokeLinecap="round" />
+                <path d="M 100 20 A 70 70 0 0 1 148 35" fill="none" stroke="#84cc16" className="dark:stroke-[#CCFF00]" strokeWidth="16" strokeLinecap="round" />
                 <path d="M 148 35 A 70 70 0 0 1 180 90" fill="none" stroke="#00C805" strokeWidth="16" strokeLinecap="round" />
                 <line
                   x1="100"
@@ -62,7 +62,7 @@ export default function MoodPage() {
                   strokeLinecap="round"
                   style={{ transition: 'all 1s ease-out' }}
                 />
-                <circle cx="100" cy="90" r="7" fill="#CCFF00" stroke="#0d0f0d" strokeWidth="1.5" />
+                <circle cx="100" cy="90" r="7" fill="#008f04" stroke="#ffffff" strokeWidth="1.5" className="dark:fill-[#CCFF00] dark:stroke-[#0d0f0d]" />
               </svg>
               <span className="absolute bottom-0 left-0 text-xs font-semibold text-[#e04400] dark:text-[#FF5000]">Fear</span>
               <span className="absolute bottom-0 right-0 text-xs font-semibold text-[#009E04] dark:text-[#00C805]">Greed</span>

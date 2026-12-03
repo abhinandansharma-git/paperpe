@@ -117,7 +117,7 @@ export default function OptionsPage() {
                     <tr
                       key={row.strike}
                       className={`border-b border-theme-border transition-colors hover:bg-theme-soft ${
-                        isATM ? 'bg-[#CCFF00]/15 dark:bg-[#CCFF00]/10' : ''
+                        isATM ? 'bg-[#00C805]/10 dark:bg-[#CCFF00]/12' : ''
                       }`}
                     >
                       <td className={`p-3 ${isITM_CE ? 'bg-[#00C805]/[0.04]' : ''}`}>{(row.ceOI / 1000).toFixed(0)}K</td>

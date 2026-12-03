@@ -10,9 +10,11 @@ export const metadata: Metadata = {
     url: 'https://paperpe.in/options-pl-calculator',
     siteName: 'PaperPe',
     type: 'website',
+    images: [{ url: '/brand/og-card.png', width: 1200, height: 630, alt: 'PaperPe' }],
   },
   twitter: {
     card: 'summary_large_image',
+    images: ['/brand/og-card.png'],
     title: 'Options P&L Calculator — Know Your Risk Before You Trade | PaperPe',
     description: 'See exactly what you make or lose at every NIFTY level at expiry. Free options payoff calculator for Indian traders.',
   },

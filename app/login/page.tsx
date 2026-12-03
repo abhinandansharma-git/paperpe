@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { Mail, Lock, Loader2, Check } from 'lucide-react';
+import BrandLogo from '@/components/BrandLogo';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -65,6 +66,7 @@ export default function LoginPage() {
       {/* Left Robinhood Obsidian Panel */}
       <div className="hidden flex-col justify-between bg-[#000000] p-12 text-white lg:flex">
         <div>
+          <BrandLogo forceDark size="lg" className="mb-8" />
           <p className="rh-kicker-neon">PaperPe Account</p>
           <h2 className="rh-serif mt-5 max-w-md text-5xl font-normal leading-[1.03] text-white">
             Your ₹10 lakh practice desk awaits.

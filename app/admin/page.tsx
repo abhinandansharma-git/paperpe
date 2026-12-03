@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import {
@@ -16,9 +17,10 @@ import {
   TrendingUp, Download, Clock, CheckCircle,
   XCircle, Loader2, LogOut, RefreshCw,
   Plus, Edit2, Trash2, Upload, X, Save, AlertTriangle,
-  Mail, MessageCircle, Search, Sun, Moon
+  Mail, MessageCircle, Search, Sun, Moon, Instagram, Send
 } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
+import BrandLogo from '@/components/BrandLogo';
 
 const ADMIN_EMAIL = 'data.abhinandan73@gmail.com';
 
@@ -63,6 +65,15 @@ export default function AdminPage() {
   const [emailSubject, setEmailSubject] = useState('');
   const [emailMessage, setEmailMessage] = useState('');
   const [emailSending, setEmailSending] = useState(false);
+
+  // Instagram Studio
+  const [igTemplates, setIgTemplates] = useState<any[]>([]);
+  const [igSlug, setIgSlug] = useState('');
+  const [igCaption, setIgCaption] = useState('');
+  const [igSlideCount, setIgSlideCount] = useState(1);
+  const [igConfigured, setIgConfigured] = useState(false);
+  const [igLoading, setIgLoading] = useState(false);
+  const [igPublishing, setIgPublishing] = useState(false);
 
   // Toast
   const [toast, setToast] = useState<{ msg: string; type: 'ok' | 'err' } | null>(null);
@@ -225,6 +236,54 @@ export default function AdminPage() {
     }
   };
 
+  const loadIgPreview = async (targetSlug?: string) => {
+    if (!token) return;
+    setIgLoading(true);
+    try {
+      const res = await fetch('/api/instagram/post', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ action: 'preview', slug: targetSlug || undefined }),
+      });
+      const json = await res.json();
+      if (res.ok) {
+        setIgConfigured(Boolean(json.configured));
+        setIgTemplates(json.templates || []);
+        setIgSlug(json.activeSlug || '');
+        setIgCaption(json.template?.caption || '');
+        setIgSlideCount(json.template?.slides?.length || 1);
+      } else {
+        showToast(json.error || 'Could not load Instagram preview', 'err');
+      }
+    } catch {
+      showToast('Failed to load Instagram preview', 'err');
+    } finally {
+      setIgLoading(false);
+    }
+  };
+
+  const publishIgNow = async () => {
+    if (!token || !igSlug) return;
+    setIgPublishing(true);
+    try {
+      const res = await fetch('/api/instagram/post', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ action: 'publish', slug: igSlug, caption: igCaption }),
+      });
+      const json = await res.json();
+      if (res.ok) {
+        showToast(`Published to Instagram (Media ID: ${json.mediaId})`);
+      } else {
+        showToast(json.error || 'Instagram publish failed', 'err');
+      }
+    } catch {
+      showToast('Instagram publish error', 'err');
+    } finally {
+      setIgPublishing(false);
+    }
+  };
+
   const handleLogout = async () => { await supabase.auth.signOut(); router.push('/'); };
 
   const updateOrderFulfillment = async (orderId: string, fulfillmentStatus: 'pending' | 'delivered') => {
@@ -301,9 +360,10 @@ export default function AdminPage() {
       <header className="border-b border-theme-border bg-theme-bg sticky top-0 z-50 transition-colors">
         <div className="max-w-7xl mx-auto px-4 md:px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black rounded-lg flex items-center justify-center font-bold text-sm">A</div>
-            <span className="font-semibold text-lg text-theme-ink">PaperPe Admin</span>
-            <span className="bg-[#FF5000]/15 text-[#e04400] dark:text-[#FF5000] text-xs px-2 py-0.5 rounded-full border border-[#FF5000]/25 hidden sm:inline">Admin</span>
+            <Link href="/" className="group flex items-center">
+              <BrandLogo size="sm" />
+            </Link>
+            <span className="bg-[#FF5000]/15 text-[#e04400] dark:text-[#FF5000] text-xs px-2.5 py-0.5 rounded-full border border-[#FF5000]/25 font-semibold">Admin</span>
           </div>
           <div className="flex items-center gap-2.5">
             <button
@@ -337,8 +397,11 @@ export default function AdminPage() {
       <div className="max-w-7xl mx-auto px-4 md:px-6 py-8">
         {/* Tabs */}
         <div className="flex gap-1 bg-theme-bg border border-theme-border rounded-xl p-1 mb-8 w-fit overflow-x-auto">
-          {['overview', 'orders', 'users', 'products', 'email'].map(tab => (
-            <button key={tab} onClick={() => setActiveTab(tab)}
+          {['overview', 'orders', 'users', 'products', 'email', 'instagram'].map(tab => (
+            <button key={tab} onClick={() => {
+              setActiveTab(tab);
+              if (tab === 'instagram' && igTemplates.length === 0) loadIgPreview();
+            }}
               className={`px-5 py-2 rounded-lg text-sm font-medium capitalize transition-all whitespace-nowrap ${
                 activeTab === tab ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black shadow' : 'text-theme-muted hover:text-theme-ink'
               }`}>{tab}</button>
@@ -525,6 +588,107 @@ export default function AdminPage() {
                 {emailSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
                 {emailSending ? 'Sending…' : 'Send email'}
               </button>
+            </div>
+          </div>
+        )}
+
+        {/* Instagram Studio */}
+        {activeTab === 'instagram' && (
+          <div className="grid gap-6 lg:grid-cols-12">
+            <div className="rh-surface-panel p-6 space-y-5 lg:col-span-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Instagram className="w-5 h-5 text-[#009E04] dark:text-[#CCFF00]" />
+                  <h2 className="font-semibold text-theme-ink text-lg">Instagram Studio</h2>
+                </div>
+                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  igConfigured
+                    ? 'bg-[#00C805]/15 text-[#009E04] dark:text-[#00C805]'
+                    : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                }`}>
+                  {igConfigured ? 'Graph API Connected' : 'Add IG Env Vars in Vercel'}
+                </span>
+              </div>
+
+              <p className="text-xs text-theme-muted leading-5">
+                Auto-rotates daily across 4 editorial themes (`stone-rule`, `chart-stat`, `dark-brief`, `tool-spotlight`) with conversational captions and max 3–4 tags. You can preview, edit the caption, and publish manually here anytime.
+              </p>
+
+              <div>
+                <label className="text-xs text-theme-muted block mb-1.5">Post Template</label>
+                <select
+                  value={igSlug}
+                  onChange={(e) => {
+                    const nextSlug = e.target.value;
+                    setIgSlug(nextSlug);
+                    const found = igTemplates.find((t) => t.slug === nextSlug);
+                    if (found) {
+                      setIgCaption(found.caption);
+                      setIgSlideCount(found.slideCount || 1);
+                    }
+                  }}
+                  className="rh-input w-full rounded-xl px-4 py-2.5 text-sm"
+                >
+                  {igTemplates.map((t) => (
+                    <option key={t.slug} value={t.slug}>
+                      [{t.theme}] {t.title} ({t.slideCount} {t.slideCount > 1 ? 'slides' : 'slide'})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-xs text-theme-muted block mb-1.5">Caption (Editable Before Publish)</label>
+                <textarea
+                  value={igCaption}
+                  onChange={(e) => setIgCaption(e.target.value)}
+                  rows={8}
+                  className="rh-input w-full rounded-xl px-4 py-2.5 text-sm resize-y"
+                />
+              </div>
+
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={publishIgNow}
+                  disabled={igPublishing || !igConfigured || !igSlug}
+                  className="rh-pill-dark px-6 py-2.5 text-sm disabled:opacity-50"
+                >
+                  {igPublishing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                  {igPublishing ? 'Publishing...' : 'Publish to Instagram'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => loadIgPreview(igSlug)}
+                  disabled={igLoading}
+                  className="rh-pill-outline-light px-4 py-2.5 text-sm"
+                >
+                  <RefreshCw className={`w-4 h-4 ${igLoading ? 'animate-spin' : ''}`} /> Reload Preview
+                </button>
+              </div>
+            </div>
+
+            <div className="rh-surface-panel p-6 lg:col-span-6">
+              <p className="text-xs font-semibold uppercase tracking-wider text-theme-muted mb-4">
+                1080×1350 JPEG Card Preview ({igSlideCount} {igSlideCount > 1 ? 'slides' : 'slide'})
+              </p>
+              {igSlug ? (
+                <div className={`grid gap-4 ${igSlideCount > 1 ? 'sm:grid-cols-2' : 'max-w-sm'}`}>
+                  {Array.from({ length: igSlideCount }, (_, idx) => (
+                    <div key={`${igSlug}-${idx}`} className="overflow-hidden rounded-2xl border border-theme-border bg-theme-soft">
+                      <img
+                        src={`/api/instagram/card?slug=${encodeURIComponent(igSlug)}&slide=${idx + 1}`}
+                        alt={`Slide ${idx + 1}`}
+                        className="w-full h-auto block"
+                      />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-theme-border text-sm text-theme-muted">
+                  Loading preview...
+                </div>
+              )}
             </div>
           </div>
         )}

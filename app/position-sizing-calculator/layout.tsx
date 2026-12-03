@@ -10,9 +10,11 @@ export const metadata: Metadata = {
     url: 'https://paperpe.in/position-sizing-calculator',
     siteName: 'PaperPe',
     type: 'website',
+    images: [{ url: '/brand/og-card.png', width: 1200, height: 630, alt: 'PaperPe' }],
   },
   twitter: {
     card: 'summary_large_image',
+    images: ['/brand/og-card.png'],
     title: 'F&O Position Sizing Calculator — Know Your Lot Size | PaperPe',
     description: 'Enter your capital and risk %. Get exact number of lots to buy for NIFTY, BANKNIFTY options. Free tool for Indian traders.',
   },

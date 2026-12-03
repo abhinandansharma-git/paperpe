@@ -279,9 +279,9 @@ export default function IndicatorsPage() {
   return (
     <div className="min-h-screen bg-theme-bg text-theme-ink">
       <section className="relative overflow-hidden bg-theme-bg px-6 py-20 md:py-24">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(204,255,0,0.14),transparent_55%)]" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(0,158,4,0.06),transparent_55%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(204,255,0,0.14),transparent_55%)]" />
         <div className="relative mx-auto max-w-4xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#CCFF00] px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-black dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#0d0f0d] px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#CCFF00] dark:border dark:border-[#CCFF00]/30 dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]">
             <Sparkles className="h-3.5 w-3.5" /> Built for Indian F&amp;O traders
           </div>
           <h1 className="rh-serif mt-6 text-4xl font-normal leading-[0.98] text-theme-ink sm:text-5xl lg:text-6xl">

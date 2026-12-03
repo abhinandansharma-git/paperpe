@@ -11,6 +11,10 @@
     {
       "path": "/api/telegram/post?type=tool",
       "schedule": "30 6 * * 2,4"
+    },
+    {
+      "path": "/api/instagram/post",
+      "schedule": "17 13 * * *"
     }
   ]
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import BrandLogo from './BrandLogo';
 import { usePathname } from 'next/navigation';
 import { useState, useRef, useEffect } from 'react';
 import {
@@ -123,13 +124,8 @@ export default function SiteNav() {
     >
       <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between px-6">
         <div className="flex items-center gap-8">
-          <Link href="/" className="group flex items-center gap-2.5 text-[#0d0f0d] dark:text-white">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0d0f0d] text-[#CCFF00] transition-transform duration-200 group-hover:scale-105 dark:bg-[#CCFF00] dark:text-black">
-              <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
-                <path d="M19.5 3.5C13.2 4.1 8.2 7.8 5.6 13.7L4 17.5l2.2 1 1.6-3.7c1.9.4 4.2.1 6.3-1.1 2.9-1.7 5-5.1 5.4-10.2zM9.2 12.6c1.5-2.5 3.9-4.5 6.8-5.5-.9 2.5-2.6 4.4-4.7 5.3-.7.3-1.4.3-2.1.2z" />
-              </svg>
-            </span>
-            <span className="text-[19px] font-semibold tracking-[-0.03em]">PaperPe</span>
+          <Link href="/" className="group flex items-center">
+            <BrandLogo size="md" />
           </Link>
 
           <nav className="hidden items-center gap-1 lg:flex">

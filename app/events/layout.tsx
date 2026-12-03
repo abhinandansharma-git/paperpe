@@ -10,9 +10,11 @@ export const metadata: Metadata = {
     url: 'https://paperpe.in/events',
     siteName: 'PaperPe',
     type: 'website',
+    images: [{ url: '/brand/og-card.png', width: 1200, height: 630, alt: 'PaperPe' }],
   },
   twitter: {
     card: 'summary_large_image',
+    images: ['/brand/og-card.png'],
     title: 'F&O Events Calendar 2026 — All Expiry & Policy Dates | PaperPe',
     description: 'RBI MPC dates, FOMC meetings, NSE expiry calendar and Budget dates for 2026. Plan your trades around high-volatility events.',
   },

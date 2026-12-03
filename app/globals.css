@@ -61,7 +61,7 @@ html.dark {
   }
 
   .rh-pill-neon {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-[#CCFF00] px-6 py-3 text-sm font-semibold tracking-tight text-black transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#d9ff33] active:translate-y-0;
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-[#0d0f0d]/20 bg-[#CCFF00] px-6 py-3 text-sm font-semibold tracking-tight text-black shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#d9ff33] active:translate-y-0;
   }
 
   .rh-pill-dark {
@@ -97,7 +97,7 @@ html.dark {
   }
 
   .rh-kicker-neon {
-    @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-[#008f04] dark:text-[#CCFF00];
+    @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-[#CCFF00];
   }
 }
 

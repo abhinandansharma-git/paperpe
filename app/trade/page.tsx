@@ -29,7 +29,7 @@ export default function TradePage() {
       <section className="mx-auto max-w-6xl px-6 py-20">
         <div className="grid gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#CCFF00] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-black dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]">
+            <span className="inline-flex items-center gap-2 rounded-full bg-[#0d0f0d] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#CCFF00] dark:border dark:border-[#CCFF00]/30 dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]">
               <Clock className="h-3.5 w-3.5" /> Paper Trading Beta Preview
             </span>
             <h1 className="rh-serif mt-6 text-4xl font-normal leading-[0.98] text-theme-ink sm:text-5xl lg:text-6xl">
