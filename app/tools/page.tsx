@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { CALCULATOR_SUBDOMAINS, ROOT_DOMAIN, getSubdomainForPath } from '@/lib/seo/subdomains';
 import {
   Calculator,
   TrendingUp,
@@ -322,6 +323,7 @@ export default function ToolsPage() {
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {filteredTools.map((tool) => {
             const Icon = tool.icon;
+            const sub = getSubdomainForPath(tool.href);
             return (
               <Link key={tool.href} href={tool.href} className="rh-card-light group flex flex-col justify-between p-6">
                 <div>
@@ -336,6 +338,11 @@ export default function ToolsPage() {
                   <h2 className="mt-5 text-lg font-semibold group-hover:text-[#008f04] dark:group-hover:text-[#CCFF00]">
                     {tool.name}
                   </h2>
+                  {sub && (
+                    <p className="rh-mono mt-1 text-[11px] text-[#008f04] dark:text-[#CCFF00]/80">
+                      {sub.subdomain}.{ROOT_DOMAIN}
+                    </p>
+                  )}
                   <p className="mt-2 text-xs leading-5 text-theme-muted">{tool.desc}</p>
                 </div>
                 <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-theme-border pt-4">
@@ -351,6 +358,33 @@ export default function ToolsPage() {
               </Link>
             );
           })}
+        </div>
+      </section>
+
+      <section className="border-t border-theme-border bg-theme-soft px-6 py-14">
+        <div className="mx-auto max-w-6xl">
+          <p className="rh-kicker">Dedicated Calculator Domains</p>
+          <h2 className="rh-serif mt-2 text-3xl font-normal">Direct URL for every PaperPe tool</h2>
+          <p className="mt-2 max-w-2xl text-sm text-theme-muted">
+            Bookmark or open any calculator directly on its dedicated subdomain across the PaperPe network.
+          </p>
+          <div className="mt-7 grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+            {CALCULATOR_SUBDOMAINS.map((sub) => (
+              <a
+                key={sub.subdomain}
+                href={`https://${sub.subdomain}.${ROOT_DOMAIN}`}
+                className="flex items-center justify-between rounded-2xl border border-theme-border bg-theme-card px-4 py-3 text-xs transition-colors hover:border-theme-ink"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-theme-ink">{sub.label}</p>
+                  <p className="rh-mono mt-0.5 truncate text-[11px] text-[#008f04] dark:text-[#CCFF00]">
+                    {sub.subdomain}.{ROOT_DOMAIN}
+                  </p>
+                </div>
+                <ArrowUpRight className="ml-2 h-3.5 w-3.5 shrink-0 text-theme-muted" />
+              </a>
+            ))}
+          </div>
         </div>
       </section>
 

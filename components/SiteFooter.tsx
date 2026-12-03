@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowUpRight } from 'lucide-react';
 import BrandLogo from './BrandLogo';
+import { CALCULATOR_SUBDOMAINS, ROOT_DOMAIN } from '@/lib/seo/subdomains';
 
 const FOOTER_COLUMNS = [
   {
@@ -107,7 +108,22 @@ export default function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-16 border-t border-[#dde1d7] pt-8 text-xs leading-6 text-[#5c625a] dark:border-white/10 dark:text-neutral-500">
+        <div className="mt-12 border-t border-[#dde1d7] pt-8 dark:border-white/10">
+          <p className="rh-kicker">Direct Calculator Subdomains</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {CALCULATOR_SUBDOMAINS.map((item) => (
+              <a
+                key={item.subdomain}
+                href={`https://${item.subdomain}.${ROOT_DOMAIN}`}
+                className="rounded-full border border-[#dde1d7] bg-white px-3 py-1 text-xs font-medium text-[#464c44] transition-colors hover:border-[#0d0f0d] hover:text-[#0d0f0d] dark:border-white/10 dark:bg-[#121512] dark:text-neutral-400 dark:hover:border-[#CCFF00]/50 dark:hover:text-[#CCFF00]"
+              >
+                {item.subdomain}.{ROOT_DOMAIN}
+              </a>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-10 border-t border-[#dde1d7] pt-8 text-xs leading-6 text-[#5c625a] dark:border-white/10 dark:text-neutral-500">
           <p className="font-semibold text-[#0d0f0d] dark:text-neutral-300">
             Educational &amp; Simulation Disclosures
           </p>
@@ -136,6 +152,9 @@ export default function SiteFooter() {
               </Link>
               <Link href="/sitemap.xml" className="hover:text-[#0d0f0d] dark:hover:text-white">
                 Sitemap
+              </Link>
+              <Link href="/sitemap-index.xml" className="hover:text-[#0d0f0d] dark:hover:text-white">
+                Subdomain Sitemaps
               </Link>
             </div>
           </div>
