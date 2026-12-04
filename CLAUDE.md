@@ -15,7 +15,7 @@ India\'s first paper trading platform for MCX & F&O. Practice trading with ₹10
 
 ## Current Progress: Robinhood Redesign, Brand Logo, Multi-Domain SEO & Production Deploy
 
-All public pages, 22 trading & wealth calculators, auth flows, contact desk, blog/learning routes, and admin dashboard use the Robinhood-inspired editorial design system with Light & Dark themes, PaperPe logo branding, dynamic host-aware sitemaps/SEO across all 23 calculator subdomains, active Supabase backend (`zsxubslaqamfsovkbxhi`), and Instagram Studio automation — deployed live on Vercel (`https://paperpe.in`, commits `ec3dc24`, `3340ae5`, `0684afb`) and backed by `abhinandansharma-git/paperpe` (`master`).
+All public pages, 22 trading & wealth calculators, auth flows, contact desk, blog/learning routes, and admin dashboard use the Robinhood-inspired editorial design system with Light & Dark themes, PaperPe logo branding, dynamic host-aware sitemaps/SEO across all 23 calculator subdomains, Firebase Auth (`paperpe-in`) synced to Supabase Postgres (`zsxubslaqamfsovkbxhi`), and Instagram Studio automation — deployed live on Vercel (`https://paperpe.in`, latest commit `ffba043`) and backed by `abhinandansharma-git/paperpe` (`master`).
 
 ### Completed:
 - [x] **Design system & tokens** — `Newsreader` editorial serif + `GeistSans` + `JetBrains Mono`, neon volt (`#CCFF00`) & market accents (`#00C805` / `#FF5000`), Light (`#ffffff` / `#f4f6f1` / `#0d0f0d`) and Dark (`#000000` / `#0b0d0b` / `#121512` / `#f7f8f5`) CSS variables in `app/globals.css` and `tailwind.config.ts`
@@ -26,6 +26,7 @@ All public pages, 22 trading & wealth calculators, auth flows, contact desk, blo
 - [x] **Vercel Subdomain Management & Routing** — Connected Vercel CLI (`abhinandans-projects-3c54f589/paperpe`), attached `*.paperpe.in` wildcard + all 23 individual subdomains (`calculators`, `interest`, `sip`, `fd`, `cagr`, `emi`, `swp`, `mtf`, `margin`, `brokerage`, `position-size`, `fo-sizing`, `vix`, `pivots`, `mcx`, `tax`, `drawdown`, `expectancy`, `averaging`, `greeks`, `maxpain`, `pcr`, `payoff`) with `middleware.ts` edge host rewriting (all 23 verified `HTTP 200` on HTTPS)
 - [x] **Multi-Domain SEO, Sitemaps & Google Search Console Readiness (`3340ae5`)** — Added `lib/seo/subdomains.ts`, `lib/seo/catalog.ts`, `components/JsonLd.tsx`, and `components/RouteSeoShell.tsx`; replaced static `robots.txt`/`sitemap.xml` with dynamic host-aware `app/robots.txt/route.ts`, `app/sitemap.xml/route.ts` (75 URLs on `paperpe.in`, host-scoped URLs per subdomain), and `app/sitemap-index.xml/route.ts` (24 sitemaps all returning `HTTP 200` as Googlebot); added 42 route `layout.tsx` metadata wrappers + `app/blog/[slug]/layout.tsx` (`Article` JSON-LD), `Organization`/`WebSite`/`WebApplication` structured data, host-aware self-canonicals, internal subdomain links in `SiteFooter.tsx` & `/tools`, updated `public/llms.txt`, and `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` support
 - [x] **Supabase CLI Link, Schema Recovery & Production Switchover (`0684afb`)** — Linked Supabase CLI to active project `zsxubslaqamfsovkbxhi` (*PaperPe Backup*, keeping failed `kxwwinlmihtqtnscdiph` intact for Support), added `supabase/.temp/` to `.gitignore`, applied missing SQL tables (`users`, `paper_trades`, `leaderboard` view, `update_user_stats` trigger, `social_posts`, `waitlist.source/referrer`) via `supabase db query --remote`, verified all 11 tables + private `products` Storage bucket, updated `.env.local` & Vercel (`Production`/`Preview`/`Development`) env vars, and verified live client JS connects to `zsxubslaqamfsovkbxhi.supabase.co`
+- [x] **Firebase Auth Migration & Env BOM Fix (`d19357c`, `ffba043`)** — Added `data.abhinandan73@gmail.com` to Firebase CLI (`--account`), created Firebase project `paperpe-in` (`790471565622`) + `PaperPe Web` app, and replaced Supabase Auth across UI & backend routes (`lib/firebase/client.ts`, `lib/firebase/server.ts` with `jose` RS256 JWKS verification + `resolveSupabaseProfile` UUID mapping, `/api/auth/sync`, `/api/account/me`, `/login`, `/signup`, `/dashboard`, `/admin`, `/indicators`, `BuyButton`, `/api/admin/*`, `/api/download/[orderId]`, `/api/payment/verify`, `/api/email/send`, `/api/instagram/post`); updated `next.config.js` CSP for Firebase/Google Auth, stripped PowerShell UTF-8 BOM (`\uFEFF`) from Vercel env vars with defensive `cleanEnv` parsing, and verified live `/login` bundle (`paperpe-m5indbzuh`)
 - [x] **Instagram Automation & Studio** — Built `lib/instagram/content.ts` (7 editorial templates across 4 distinct visual styles, weekend/weekday awareness, conversational captions & max 3–4 tags), `app/api/instagram/card/route.ts` (1080×1350 SVG+logo->JPEG via `sharp` for Meta Graph API compliance), `app/api/instagram/post/route.ts` (single & multi-slide carousel publishing with 18h spacing guard), **Instagram Studio** preview/publish tab in `app/admin/page.tsx`, and daily cron (`17 13 * * *`) in `vercel.json`
 - [x] **Per-Project Git Auth, Contributor Cleanup & Production Deployment** — Scoped repo-local Git author & credential isolation (`credential.https://github.com.useHttpPath = true`) to `abhinandansharma-git <data.abhinandan73@gmail.com>` while keeping global `poojasriram09` unchanged; rewrote history from `5dcd1e9..HEAD` (`0364125`, `ec3dc24`, `3340ae5`, `9e4cc9b`, `0684afb`) and force-pushed `master` so `poojasriram09` is removed from commit history & GitHub Contributors API; verified live Vercel production build (`● Ready`)
 - [x] **Professional Contact Desk** — Redesigned `app/contact/page.tsx` + `components/ContactDesk.tsx` with department routing (`support@`, `hello@`, `office@`), mailto/copy composer, self-service links, and FAQ accordion
@@ -35,7 +36,7 @@ All public pages, 22 trading & wealth calculators, auth flows, contact desk, blo
 - [x] **Education, Market Views, Auth & Legal** — `charts`, `options`, `screener`, `today`, `mood`, `news`, `events`, `insider`, `leaderboard`, `contests`, `journal`, `analytics`, `alerts`, `brokers`, `learn`, `blog`, `blog/[slug]`, `login`, `signup`, `forgot-password`, `auth/callback`, `about`, `support`, `legal/*`
 
 ### Remaining / Next:
-1. Enable **Google OAuth** + set `Site URL` (`https://paperpe.in`) & Redirect URL (`https://paperpe.in/auth/callback`) in Supabase Dashboard (`zsxubslaqamfsovkbxhi`), and upload indicator `.pine`/`.zip` files via `/admin` to the `products` Storage bucket
+1. Confirm **Google** + **Email/Password** providers and **Authorized domains** (`paperpe.in`, `www.paperpe.in`) in Firebase Console (`paperpe-in`), test end-to-end login on `/login`, and upload indicator `.pine`/`.zip` files via `/admin` to Supabase `products` bucket
 2. Add `INSTAGRAM_USER_ID`, `INSTAGRAM_ACCESS_TOKEN`, and `CRON_SECRET` to `.env.local` & Vercel Environment Variables when ready to activate live automated IG publishing
 3. Monitor Google Search Console (`paperpe.in` Domain property) as `sitemap-index.xml`, refreshed `sitemap.xml` (75 URLs), and individual subdomain sitemaps finish crawling & indexing
 4. Live browser visual QA across Light/Dark modes and mobile breakpoints
@@ -57,7 +58,8 @@ All public pages, 22 trading & wealth calculators, auth flows, contact desk, blo
 - **Framework:** Next.js 14 (App Router)
 - **Language:** TypeScript
 - **Styling:** Tailwind CSS (`darkMode: 'class'`) + CSS custom properties
-- **Database & Auth:** Supabase (PostgreSQL + Google OAuth / Email)
+- **Database:** Supabase PostgreSQL (`zsxubslaqamfsovkbxhi`)
+- **Authentication:** Firebase Auth (`paperpe-in` — Google OAuth & Email/Password) synced to Supabase `profiles`
 - **Payments:** Razorpay (`app/api/payment/*`)
 
 ## Key Files
@@ -77,9 +79,9 @@ app/
 ├── trade/page.tsx        # Paper trading sandbox preview
 ├── contact/page.tsx      # Interactive support & inquiry desk
 ├── blog/ & learn/        # Guides, markdown renderer, courses + blog/[slug] Article JSON-LD metadata
-├── login/ signup/ auth/  # Supabase auth & PKCE callback
+├── login/ signup/ auth/  # Firebase Auth (Google + Email) & session sync callback
 ├── tools/ & *-calculator/# 22 calculators + host-aware SEO layouts & WebApplication JSON-LD
-└── api/                  # NSE, market quotes, Razorpay payment, Instagram card/post & admin APIs
+└── api/                  # NSE, market quotes, Razorpay payment, Firebase/account sync, Instagram card/post & admin APIs
 
 components/
 ├── BrandLogo.tsx         # Theme-aware PaperPe logo mark component (Light/Dark PNG derivatives)
@@ -92,10 +94,12 @@ components/
 └── SiteFooter.tsx        # Active theme-aware footer + all 23 subdomain crawl links
 
 lib/
+├── firebase/client.ts    # Firebase Auth client helpers + /api/auth/sync session cookie bridge
+├── firebase/server.ts    # RS256 Firebase ID token verification (jose JWKS) & Supabase profile resolution
 ├── instagram/content.ts  # Editorial Instagram templates & anti-bot rotation engine
 ├── seo/subdomains.ts     # Client-safe registry of all 23 calculator subdomains
 ├── seo/catalog.ts        # Host-aware metadata, self-canonical URLs & Schema.org builders
-└── supabase.ts           # Supabase client + isSupabaseConfigured safe fallback
+└── supabase.ts           # Supabase client + cleanEnv + isSupabaseConfigured safe fallback
 
 tests/
 └── run-commerce-tests.mjs # Commerce & admin fulfillment tests
