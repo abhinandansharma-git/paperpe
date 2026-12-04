@@ -1,30 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
 import {
   ADMIN_FROM_OPTIONS,
   type AdminFromKey,
   REPLY_TO_SUPPORT,
 } from '@/lib/email/addresses';
 import { sendTransactionalEmail } from '@/lib/email/resend';
+import { verifyAdminUser } from '@/lib/firebase/server';
 
-const ADMIN_EMAIL = 'data.abhinandan73@gmail.com';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function getSupabaseAdmin() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  );
-}
-
-async function verifyAdmin(req: NextRequest) {
-  const authHeader = req.headers.get('authorization');
-  if (!authHeader) return null;
-  const token = authHeader.replace('Bearer ', '');
-  const { data: { user }, error } = await getSupabaseAdmin().auth.getUser(token);
-  if (error || !user || user.email !== ADMIN_EMAIL) return null;
-  return user;
-}
 
 function escapeHtml(value: string) {
   return value
@@ -39,7 +22,7 @@ function textToHtml(text: string) {
 }
 
 export async function POST(req: NextRequest) {
-  const user = await verifyAdmin(req);
+  const user = await verifyAdminUser(req);
   if (!user) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }

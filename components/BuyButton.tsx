@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabase';
+import { getFirebaseAuth } from '@/lib/firebase/client';
 import { buildPaymentVerifyPayload } from '@/lib/commerce/checkout.js';
 
 declare global {
@@ -32,8 +32,7 @@ export default function BuyButton({ productId, productName, price, color = 'oran
   const handleBuy = async () => {
     setLoading(true);
 
-    // Check auth
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = getFirebaseAuth()?.currentUser || null;
     if (!user) {
       router.push('/login?redirect=/indicators');
       setLoading(false);
@@ -54,7 +53,7 @@ export default function BuyButton({ productId, productName, price, color = 'oran
         body: JSON.stringify({
           productId,
           email: user.email,
-          name: user.user_metadata?.full_name || user.email?.split('@')[0],
+          name: user.displayName || user.email?.split('@')[0],
         }),
       });
 
@@ -69,20 +68,24 @@ export default function BuyButton({ productId, productName, price, color = 'oran
         description: data.productName,
         order_id: data.orderId,
         prefill: {
-          name: user.user_metadata?.full_name || '',
+          name: user.displayName || '',
           email: user.email || '',
         },
         theme: { color: '#F97316' },
         handler: async (response: any) => {
+          const idToken = await user.getIdToken().catch(() => undefined);
           const verifyRes = await fetch('/api/payment/verify', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
+            },
             body: JSON.stringify(buildPaymentVerifyPayload({
               response,
-              email: user.email,
+              email: user.email || undefined,
               productId: data.productId || productId,
               productName: data.productName,
-              userId: user.id,
+              userId: undefined,
               amount: price,
             })),
           });

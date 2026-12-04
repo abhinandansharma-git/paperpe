@@ -3,7 +3,12 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Check, Zap, Target, Shield, X, LogIn, UserPlus, ArrowUpRight, Sparkles } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import {
+  getFirebaseAuth,
+  signInWithGoogle,
+  subscribeAuthState,
+  syncFirebaseSession,
+} from '@/lib/firebase/client';
 import { buildPaymentVerifyPayload } from '@/lib/commerce/checkout.js';
 
 declare global {
@@ -115,7 +120,7 @@ export default function IndicatorsPage() {
     setShowAuthModal(false);
     setFormData((current) => ({
       ...current,
-      name: nextUser.user_metadata?.full_name || current.name,
+      name: nextUser.displayName || current.name,
       email: nextUser.email || current.email,
     }));
     setShowModal(true);
@@ -139,20 +144,15 @@ export default function IndicatorsPage() {
   };
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      setUser(user);
-      restorePendingCheckout(user);
+    const unsub = subscribeAuthState(async (fbUser) => {
+      setUser(fbUser);
+      if (fbUser) {
+        await syncFirebaseSession(fbUser);
+      }
+      if (restorePendingCheckout(fbUser)) return;
+      if (fbUser && selectedProduct) syncCheckoutToUser(fbUser, selectedProduct);
     });
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      const sessionUser = session?.user ?? null;
-      setUser(sessionUser);
-
-      if (restorePendingCheckout(sessionUser)) return;
-      if (sessionUser && selectedProduct) syncCheckoutToUser(sessionUser, selectedProduct);
-    });
-    return () => subscription.unsubscribe();
+    return () => unsub();
   }, [selectedProduct]);
 
   const loadRazorpay = (): Promise<boolean> => {
@@ -171,9 +171,7 @@ export default function IndicatorsPage() {
 
   const handleBuyClick = async (product: { id: string; name: string; price: number }) => {
     setSelectedProduct(product);
-    const {
-      data: { user: currentUser },
-    } = await supabase.auth.getUser();
+    const currentUser = getFirebaseAuth()?.currentUser || user;
     if (!currentUser) {
       if (typeof window !== 'undefined') {
         window.sessionStorage.setItem(PENDING_PRODUCT_STORAGE_KEY, JSON.stringify(product));
@@ -186,10 +184,17 @@ export default function IndicatorsPage() {
 
   const handleGoogleLogin = async () => {
     setAuthLoading(true);
-    await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback?redirect=${encodeURIComponent('/indicators')}` },
-    });
+    try {
+      const fbUser = await signInWithGoogle();
+      setUser(fbUser);
+      if (!restorePendingCheckout(fbUser) && selectedProduct) {
+        syncCheckoutToUser(fbUser, selectedProduct);
+      }
+    } catch {
+      alert('Google sign-in failed. Please try again.');
+    } finally {
+      setAuthLoading(false);
+    }
   };
 
   const handlePayment = async () => {
@@ -236,9 +241,13 @@ export default function IndicatorsPage() {
         },
         theme: { color: '#00C805' },
         handler: async (response: any) => {
+          const idToken = await getFirebaseAuth()?.currentUser?.getIdToken().catch(() => undefined);
           const verifyRes = await fetch('/api/payment/verify', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
+            },
             body: JSON.stringify(
               buildPaymentVerifyPayload({
                 response,
@@ -246,7 +255,7 @@ export default function IndicatorsPage() {
                 phone: formData.phone,
                 productId: data.productId || selectedProduct.id,
                 productName: data.productName,
-                userId: user?.id,
+                userId: undefined,
                 amount: selectedProduct.price,
               })
             ),

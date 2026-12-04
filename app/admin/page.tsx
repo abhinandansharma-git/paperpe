@@ -3,7 +3,12 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabase';
+import {
+  getFirebaseAuth,
+  signOutFirebase,
+  subscribeAuthState,
+  syncFirebaseSession,
+} from '@/lib/firebase/client';
 import {
   buildOrderMailtoLink,
   buildOrderWhatsAppLink,
@@ -83,15 +88,18 @@ export default function AdminPage() {
     setTimeout(() => setToast(null), 4000);
   };
 
-  useEffect(() => { init(); }, []);
-
-  const init = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user || user.email !== ADMIN_EMAIL) { router.push('/dashboard'); return; }
-    const { data: { session } } = await supabase.auth.getSession();
-    if (session) setToken(session.access_token);
-    await fetchData();
-  };
+  useEffect(() => {
+    const unsub = subscribeAuthState(async (fbUser) => {
+      if (!fbUser || fbUser.email?.toLowerCase() !== ADMIN_EMAIL) {
+        router.push('/dashboard');
+        return;
+      }
+      const nextToken = await syncFirebaseSession(fbUser);
+      setToken(nextToken);
+      await fetchData(nextToken);
+    });
+    return () => unsub();
+  }, [router]);
 
   const authHeaders = () => ({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' });
 
@@ -132,12 +140,19 @@ export default function AdminPage() {
     setActiveTab('email');
   };
 
-  const fetchData = async () => {
+  const fetchData = async (overrideToken?: string) => {
     setRefreshing(true);
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) return;
-    setToken(session.access_token);
-    const res = await fetch('/api/admin/stats', { headers: { Authorization: `Bearer ${session.access_token}` } });
+    let activeToken = overrideToken || token;
+    const auth = getFirebaseAuth();
+    if (!activeToken && auth?.currentUser) {
+      activeToken = await auth.currentUser.getIdToken();
+      setToken(activeToken);
+    }
+    if (!activeToken) {
+      setRefreshing(false);
+      return;
+    }
+    const res = await fetch('/api/admin/stats', { headers: { Authorization: `Bearer ${activeToken}` } });
     if (res.ok) setData(await res.json());
     setLoading(false);
     setRefreshing(false);
@@ -284,7 +299,7 @@ export default function AdminPage() {
     }
   };
 
-  const handleLogout = async () => { await supabase.auth.signOut(); router.push('/'); };
+  const handleLogout = async () => { await signOutFirebase(); router.push('/'); };
 
   const updateOrderFulfillment = async (orderId: string, fulfillmentStatus: 'pending' | 'delivered') => {
     const res = await fetch('/api/admin/orders', {
@@ -384,7 +399,7 @@ export default function AdminPage() {
                 </>
               )}
             </button>
-            <button onClick={fetchData} disabled={refreshing} className="flex items-center gap-2 bg-theme-soft border border-theme-border hover:border-theme-ink text-theme-ink px-3 py-1.5 rounded-lg text-sm transition-all">
+            <button onClick={() => fetchData()} disabled={refreshing} className="flex items-center gap-2 bg-theme-soft border border-theme-border hover:border-theme-ink text-theme-ink px-3 py-1.5 rounded-lg text-sm transition-all">
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} /> Refresh
             </button>
             <button onClick={handleLogout} className="text-theme-muted hover:text-[#FF5000] transition-colors p-1.5" aria-label="Log out">

@@ -1,15 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
 import { isStoragePath } from '@/lib/commerce/storage.js';
+import {
+  getSupabaseAdmin,
+  resolveSupabaseProfile,
+  verifyRequestUser,
+} from '@/lib/firebase/server';
 
 export const dynamic = 'force-dynamic';
-
-function getSupabaseAdmin() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  );
-}
 
 export async function GET(
   req: NextRequest,
@@ -19,15 +16,15 @@ export async function GET(
     const supabaseAdmin = getSupabaseAdmin();
     const { orderId } = params;
 
-    // ── Auth check: verify user is logged in ──
-    const authHeader = req.headers.get('authorization');
-    const cookieToken = req.cookies.get('sb-kxwwinlmihtqtnscdiph-auth-token')?.value;
-    const token = authHeader?.replace('Bearer ', '') || cookieToken;
-
+    const fbUser = await verifyRequestUser(req);
     let userId: string | null = null;
-    if (token) {
-      const { data: { user } } = await supabaseAdmin.auth.getUser(token);
-      userId = user?.id || null;
+    if (fbUser) {
+      const profile = await resolveSupabaseProfile({
+        uid: fbUser.uid,
+        email: fbUser.email,
+        fullName: fbUser.name,
+      });
+      userId = profile?.id || null;
     }
 
     // Get order with product info
@@ -42,19 +39,22 @@ export async function GET(
       return NextResponse.json({ error: 'Order not found or not paid' }, { status: 404 });
     }
 
-    // ── Verify ownership: downloads are tied to the purchasing account ──
-    if (!order.user_id) {
-      return NextResponse.json({
-        error: 'This order is not linked to an account yet. Contact hello@paperpe.in',
-      }, { status: 409 });
-    }
-
-    if (!userId) {
+    if (!fbUser || !userId) {
       return NextResponse.json({ error: 'Please sign in to download your purchase' }, { status: 401 });
     }
 
-    if (order.user_id !== userId) {
+    const emailMatches =
+      typeof order.customer_email === 'string' &&
+      order.customer_email.trim().toLowerCase() === fbUser.email;
+
+    if (order.user_id && order.user_id !== userId && !emailMatches) {
       return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+    }
+
+    if (!order.user_id && !emailMatches) {
+      return NextResponse.json({
+        error: 'This order is not linked to an account yet. Contact hello@paperpe.in',
+      }, { status: 409 });
     }
 
     // ── Log download with IP for audit trail ──

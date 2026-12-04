@@ -1,34 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-
-const ADMIN_EMAIL = 'data.abhinandan73@gmail.com';
-
-function getSupabaseAdmin() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  );
-}
-
-async function verifyAdmin(req: NextRequest) {
-  const supabaseAdmin = getSupabaseAdmin();
-  const authHeader = req.headers.get('authorization');
-  if (!authHeader) {
-    return null;
-  }
-
-  const token = authHeader.replace('Bearer ', '');
-  const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
-  if (error || !user || user.email !== ADMIN_EMAIL) {
-    return null;
-  }
-
-  return user;
-}
+import { getSupabaseAdmin, verifyAdminUser } from '@/lib/firebase/server';
 
 export async function PUT(req: NextRequest) {
   const supabaseAdmin = getSupabaseAdmin();
-  const user = await verifyAdmin(req);
+  const user = await verifyAdminUser(req);
   if (!user) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }

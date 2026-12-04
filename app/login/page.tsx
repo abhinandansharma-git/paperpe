@@ -3,7 +3,12 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import {
+  isFirebaseConfigured,
+  sendFirebasePasswordReset,
+  signInWithEmail,
+  signInWithGoogle,
+} from '@/lib/firebase/client';
 import { Mail, Lock, Loader2, Check } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
 
@@ -14,6 +19,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [redirectPath, setRedirectPath] = useState('/dashboard');
 
   useEffect(() => {
@@ -25,39 +31,52 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isSupabaseConfigured) {
-      setError('Supabase is not configured in .env.local yet.');
+    if (!isFirebaseConfigured) {
+      setError('Firebase Auth is not configured in .env.local yet.');
       return;
     }
     setLoading(true);
     setError('');
+    setNotice('');
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-
-    if (error) {
-      setError(error.message);
-      setLoading(false);
-    } else {
+    try {
+      await signInWithEmail(email, password);
       router.push(redirectPath);
+    } catch (err: any) {
+      setError(err?.message || 'Sign in failed. Check your email and password.');
+      setLoading(false);
     }
   };
 
   const handleGoogleLogin = async () => {
-    if (!isSupabaseConfigured) {
-      setError('Supabase is not configured in .env.local yet.');
+    if (!isFirebaseConfigured) {
+      setError('Firebase Auth is not configured in .env.local yet.');
       return;
     }
     setGoogleLoading(true);
     setError('');
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?redirect=${encodeURIComponent(redirectPath)}`,
-      },
-    });
-    if (error) {
-      setError(error.message);
+    setNotice('');
+    try {
+      await signInWithGoogle();
+      router.push(redirectPath);
+    } catch (err: any) {
+      setError(err?.message || 'Google sign-in failed. Please try again.');
       setGoogleLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    if (!email.trim()) {
+      router.push('/forgot-password');
+      return;
+    }
+    setError('');
+    setNotice('');
+    try {
+      await sendFirebasePasswordReset(email.trim());
+      setNotice(`Password reset link sent to ${email.trim()}.`);
+    } catch (err: any) {
+      setError(err?.message || 'Could not send reset email.');
     }
   };
 
@@ -98,6 +117,12 @@ export default function LoginPage() {
           {error && (
             <div className="mt-5 rounded-2xl border border-[#FF5000]/30 bg-[#FF5000]/10 px-4 py-3 text-sm text-[#FF5000]">
               {error}
+            </div>
+          )}
+
+          {notice && (
+            <div className="mt-5 rounded-2xl border border-[#00C805]/30 bg-[#00C805]/10 px-4 py-3 text-sm text-[#009E04] dark:text-[#00C805]">
+              {notice}
             </div>
           )}
 
@@ -165,9 +190,13 @@ export default function LoginPage() {
                 <input type="checkbox" className="rounded border-theme-border" />
                 Remember me
               </label>
-              <Link href="/forgot-password" className="font-semibold text-[#009E04] hover:underline dark:text-[#CCFF00]">
+              <button
+                type="button"
+                onClick={handleForgotPassword}
+                className="font-semibold text-[#009E04] hover:underline dark:text-[#CCFF00]"
+              >
                 Forgot password?
-              </Link>
+              </button>
             </div>
 
             <button

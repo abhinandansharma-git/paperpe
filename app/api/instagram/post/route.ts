@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { IG_POST_TEMPLATES, selectTemplateForDate } from '@/lib/instagram/content';
+import { verifyAdminUser } from '@/lib/firebase/server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const ADMIN_EMAIL = 'data.abhinandan73@gmail.com';
 const GRAPH_BASE = 'https://graph.facebook.com/v21.0';
 
 async function verifyAuthorized(req: NextRequest): Promise<boolean> {
@@ -16,19 +16,8 @@ async function verifyAuthorized(req: NextRequest): Promise<boolean> {
   if (process.env.AGENT_SECRET && authHeader === `Bearer ${process.env.AGENT_SECRET}`) {
     return true;
   }
-  if (authHeader.startsWith('Bearer ')) {
-    const token = authHeader.slice(7);
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (url && key) {
-      const supabase = createClient(url, key);
-      const { data } = await supabase.auth.getUser(token);
-      if (data?.user?.email === ADMIN_EMAIL) {
-        return true;
-      }
-    }
-  }
-  return false;
+  const adminUser = await verifyAdminUser(req);
+  return Boolean(adminUser);
 }
 
 function getSupabaseLogClient() {

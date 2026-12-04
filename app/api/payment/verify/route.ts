@@ -5,6 +5,9 @@ import { sendTransactionalEmail } from '@/lib/email/resend';
 import { purchaseEmail } from '@/lib/email/templates';
 import { getProductCatalogEntry } from '@/lib/commerce/catalog.js';
 import { buildVerifiedOrderInsert } from '@/lib/commerce/checkout.js';
+import { resolveSupabaseProfile, verifyRequestUser } from '@/lib/firebase/server';
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function getSupabaseAdmin() {
   return createClient(
@@ -74,11 +77,25 @@ export async function POST(req: NextRequest) {
       ? phone.trim()
       : undefined;
 
+    let resolvedUserId: string | undefined =
+      typeof userId === 'string' && UUID_RE.test(userId) ? userId : undefined;
+    if (!resolvedUserId) {
+      const fbUser = await verifyRequestUser(req);
+      if (fbUser) {
+        const profile = await resolveSupabaseProfile({
+          uid: fbUser.uid,
+          email: fbUser.email,
+          fullName: fbUser.name,
+        });
+        resolvedUserId = profile?.id;
+      }
+    }
+
     // Save order to DB
     const { data: order, error: orderError } = await supabaseAdmin
       .from('orders')
       .insert(buildVerifiedOrderInsert({
-        userId,
+        userId: resolvedUserId,
         productId: product?.id,
         amount: resolvedAmount,
         razorpayOrderId: razorpay_order_id,

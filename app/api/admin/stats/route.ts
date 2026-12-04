@@ -1,26 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { getSupabaseAdmin, verifyAdminUser } from '@/lib/firebase/server';
 
 export const dynamic = 'force-dynamic';
 
-const ADMIN_EMAIL = 'data.abhinandan73@gmail.com';
-
-function getSupabaseAdmin() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  );
-}
-
 export async function GET(req: NextRequest) {
   const supabaseAdmin = getSupabaseAdmin();
-  // Verify admin via auth header (user's JWT)
   const authHeader = req.headers.get('authorization');
   if (!authHeader) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const token = authHeader.replace('Bearer ', '');
-  const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
-  if (error || !user || user.email !== ADMIN_EMAIL) {
+  const user = await verifyAdminUser(req);
+  if (!user) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 

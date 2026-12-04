@@ -3,7 +3,13 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabase';
+import {
+  getFirebaseAuth,
+  signOutFirebase,
+  subscribeAuthState,
+  syncFirebaseSession,
+} from '@/lib/firebase/client';
+import type { User as FirebaseUser } from 'firebase/auth';
 import {
   User,
   Package,
@@ -27,7 +33,7 @@ const SUPPORT_EMAIL = 'hello@paperpe.in';
 
 export default function DashboardPage() {
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<FirebaseUser | null>(null);
   const [profile, setProfile] = useState<any>(null);
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,69 +44,81 @@ export default function DashboardPage() {
   const [profileNotice, setProfileNotice] = useState('');
 
   useEffect(() => {
-    checkUser();
     if (typeof window !== 'undefined') {
       setPaymentSuccess(new URLSearchParams(window.location.search).get('payment') === 'success');
     }
-  }, []);
 
-  const checkUser = async () => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      router.push('/login');
-      return;
-    }
-    setUser(user);
-
-    const [{ data: profileData }, { data: ordersData }] = await Promise.all([
-      supabase.from('profiles').select('*').eq('id', user.id).single(),
-      supabase.from('orders').select('*, product:products(*)').eq('user_id', user.id).order('created_at', { ascending: false }),
-    ]);
-
-    setProfile(profileData);
-    setProfileForm({
-      fullName: profileData?.full_name || '',
-      phone: profileData?.phone || '',
+    const unsub = subscribeAuthState(async (fbUser) => {
+      if (!fbUser) {
+        router.push('/login');
+        return;
+      }
+      setUser(fbUser);
+      const token = await syncFirebaseSession(fbUser);
+      try {
+        const res = await fetch('/api/account/me', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setProfile(data.profile || null);
+          setProfileForm({
+            fullName: data.profile?.full_name || fbUser.displayName || '',
+            phone: data.profile?.phone || '',
+          });
+          setOrders(data.orders || []);
+        }
+      } catch {
+        // fallback handled cleanly
+      }
+      setLoading(false);
     });
-    setOrders(ordersData || []);
-    setLoading(false);
-  };
+
+    return () => unsub();
+  }, [router]);
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
+    await signOutFirebase();
     router.push('/');
   };
 
   const handleProfileSave = async () => {
-    if (!user) return;
+    const auth = getFirebaseAuth();
+    const currentUser = auth?.currentUser || user;
+    if (!currentUser) return;
     setProfileSaving(true);
     setProfileNotice('');
 
-    const { data, error } = await supabase
-      .from('profiles')
-      .update({
-        full_name: profileForm.fullName.trim() || null,
-        phone: profileForm.phone.trim() || null,
-      })
-      .eq('id', user.id)
-      .select()
-      .single();
-
-    if (error) {
+    try {
+      const token = await currentUser.getIdToken();
+      const res = await fetch('/api/account/me', {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          full_name: profileForm.fullName.trim() || null,
+          phone: profileForm.phone.trim() || null,
+        }),
+      });
+      if (!res.ok) {
+        setProfileNotice('Could not save your profile right now.');
+      } else {
+        const data = await res.json();
+        setProfile(data.profile);
+        setProfileNotice('Profile updated successfully.');
+      }
+    } catch {
       setProfileNotice('Could not save your profile right now.');
-    } else {
-      setProfile(data);
-      setProfileNotice('Profile updated successfully.');
     }
 
     setProfileSaving(false);
   };
 
   const paidOrders = orders.filter((o) => o.status === 'paid');
-  const memberSince = user
-    ? new Date(user.created_at).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
+  const memberSince = user?.metadata?.creationTime
+    ? new Date(user.metadata.creationTime).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
     : '';
   const hasDownload = (order: any) => Boolean(order.product?.file_url);
 
