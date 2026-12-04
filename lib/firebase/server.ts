@@ -2,10 +2,12 @@ import { NextRequest } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 
+const cleanEnv = (value?: string) => (value || '').replace(/[\uFEFF\r\n]/g, '').trim();
+
 export const ADMIN_EMAIL = 'data.abhinandan73@gmail.com';
 export const FB_SESSION_COOKIE = 'paperpe_fb_token';
 
-const FIREBASE_PROJECT_ID = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'paperpe-in';
+const FIREBASE_PROJECT_ID = cleanEnv(process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID) || 'paperpe-in';
 const FIREBASE_JWKS = createRemoteJWKSet(
   new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com')
 );
@@ -19,8 +21,8 @@ export interface VerifiedFirebaseUser {
 
 export function getSupabaseAdmin() {
   return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
+    cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_URL),
+    cleanEnv(process.env.SUPABASE_SERVICE_ROLE_KEY)
   );
 }
 
