@@ -42,3 +42,5 @@ CREDENTIALS.md
 
 .vercel
 .env*
+
+supabase/.temp/
