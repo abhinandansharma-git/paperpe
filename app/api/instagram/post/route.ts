@@ -181,7 +181,6 @@ interface ChannelSyncResult {
   success: boolean;
   id?: string;
   permalink?: string;
-  pinned?: boolean;
   error?: string;
 }
 
@@ -280,24 +279,7 @@ async function publishToTelegramChannel(opts: {
   }
 
   const messageId = String(sendJson.result.message_id);
-  let pinned = false;
-  try {
-    const pinRes = await fetch(`https://api.telegram.org/bot${botToken}/pinChatMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: channelId,
-        message_id: sendJson.result.message_id,
-        disable_notification: true,
-      }),
-    });
-    const pinJson = await pinRes.json();
-    pinned = Boolean(pinRes.ok && pinJson.ok);
-  } catch {
-    pinned = false;
-  }
-
-  return { success: true, id: messageId, pinned };
+  return { success: true, id: messageId };
 }
 
 async function publishSyncedSocialPost(
