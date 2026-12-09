@@ -3,7 +3,7 @@ import satori from 'satori';
 import fs from 'fs';
 import path from 'path';
 import sharp from 'sharp';
-import { selectTemplateForDate } from '@/lib/instagram/content';
+import { resolvePostTemplateForDate } from '@/lib/instagram/market-topics';
 import { getCardPalette, InstagramCardElement } from '@/lib/instagram/card-element';
 import { generateGeminiBackdropDataUri } from '@/lib/instagram/gemini';
 
@@ -59,7 +59,7 @@ export async function GET(req: NextRequest) {
     const format = searchParams.get('format') === 'story' ? 'story' : 'feed';
     const canvasHeight = format === 'story' ? 1920 : 1350;
 
-    const template = selectTemplateForDate(new Date(), slug);
+    const { template } = await resolvePostTemplateForDate(new Date(), slug);
     const resolvedSlideIdx = Math.min(slideIndex, template.slides.length - 1);
     const slide = template.slides[resolvedSlideIdx] || template.slides[0];
     const palette = getCardPalette(template.theme);
@@ -99,7 +99,7 @@ export async function GET(req: NextRequest) {
       status: 200,
       headers: {
         'Content-Type': 'image/jpeg',
-        'Cache-Control': 'public, max-age=3600',
+        'Cache-Control': 'public, max-age=600',
       },
     });
   } catch (err: any) {

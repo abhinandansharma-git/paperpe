@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { IG_POST_TEMPLATES, selectTemplateForDate, type IgPostSlot } from '@/lib/instagram/content';
+import { IG_POST_TEMPLATES, type IgPostSlot } from '@/lib/instagram/content';
+import {
+  LIVE_TOPIC_SLUGS,
+  buildLiveMarketTemplate,
+  resolvePostTemplateForDate,
+} from '@/lib/instagram/market-topics';
 import { verifyAdminUser } from '@/lib/firebase/server';
 import { isTwitterConfigured, postTweetWithImages } from '@/agents/social/twitter';
 
@@ -312,7 +317,8 @@ async function publishSyncedSocialPost(
   tags: string[]
 ) {
   const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://paperpe.in').replace(/\/$/, '');
-  const storyCardUrl = `${baseUrl}/api/instagram/card?slug=${encodeURIComponent(slug)}&slide=1&format=story`;
+  const dateParam = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  const storyCardUrl = `${baseUrl}/api/instagram/card?slug=${encodeURIComponent(slug)}&slide=1&format=story&d=${dateParam}`;
 
   const igResult = await publishToInstagram(imageUrls, caption);
   const igPermalink = await getInstagramPermalink(igResult.mediaId);
@@ -404,8 +410,9 @@ async function publishSyncedSocialPost(
 
 function buildPublicCardUrls(slug: string, slideCount: number): string[] {
   const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://paperpe.in').replace(/\/$/, '');
+  const dateParam = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
   return Array.from({ length: slideCount }, (_, idx) =>
-    `${baseUrl}/api/instagram/card?slug=${encodeURIComponent(slug)}&slide=${idx + 1}`
+    `${baseUrl}/api/instagram/card?slug=${encodeURIComponent(slug)}&slide=${idx + 1}&d=${dateParam}`
   );
 }
 
@@ -449,7 +456,7 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const template = selectTemplateForDate(new Date(), slug, slot, recentSlugs);
+  const { template } = await resolvePostTemplateForDate(new Date(), slug, slot, recentSlugs);
   const imageUrls = buildPublicCardUrls(template.slug, template.slides.length);
 
   if (!process.env.INSTAGRAM_USER_ID || !process.env.INSTAGRAM_ACCESS_TOKEN) {
@@ -511,23 +518,38 @@ export async function POST(req: NextRequest) {
   const rawSlot = body.slot;
   const slot: IgPostSlot | undefined =
     rawSlot === 'morning' || rawSlot === 'evening' ? rawSlot : undefined;
-  const template = selectTemplateForDate(new Date(), body.slug, slot);
+  const { template } = await resolvePostTemplateForDate(new Date(), body.slug, slot);
   const caption = typeof body.caption === 'string' && body.caption.trim() ? body.caption : template.caption;
   const imageUrls = buildPublicCardUrls(template.slug, template.slides.length);
   const configured = Boolean(process.env.INSTAGRAM_USER_ID && process.env.INSTAGRAM_ACCESS_TOKEN);
 
   if (action === 'preview') {
-    return NextResponse.json({
-      configured,
-      activeSlug: template.slug,
-      template,
-      templates: IG_POST_TEMPLATES.map((t) => ({
+    const livePreviewTemplates = (
+      await Promise.all(LIVE_TOPIC_SLUGS.map((s) => buildLiveMarketTemplate(s)))
+    )
+      .filter((t): t is NonNullable<typeof t> => Boolean(t))
+      .map((t) => ({
         slug: t.slug,
         theme: t.theme,
         title: t.slides[0]?.headline || t.slug,
         slideCount: t.slides.length,
         caption: t.caption,
-      })),
+      }));
+
+    return NextResponse.json({
+      configured,
+      activeSlug: template.slug,
+      template,
+      templates: [
+        ...livePreviewTemplates,
+        ...IG_POST_TEMPLATES.map((t) => ({
+          slug: t.slug,
+          theme: t.theme,
+          title: t.slides[0]?.headline || t.slug,
+          slideCount: t.slides.length,
+          caption: t.caption,
+        })),
+      ],
       imageUrls,
     });
   }

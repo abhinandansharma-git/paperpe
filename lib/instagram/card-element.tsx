@@ -86,7 +86,22 @@ interface CardRenderProps {
   backdropDataUri?: string | null;
 }
 
-function renderChartPlot(kind: IgChartKind, p: CardPalette) {
+function buildSeriesSvgPaths(points: number[]) {
+  const min = Math.min(...points);
+  const max = Math.max(...points);
+  const span = Math.max(1e-6, max - min);
+  const coords = points.map((v, idx) => {
+    const x = 24 + (idx / Math.max(1, points.length - 1)) * (832 - 24);
+    const y = 186 - ((v - min) / span) * (186 - 26);
+    return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
+  });
+  const primary = coords.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x} ${pt.y}`).join(' ');
+  const last = coords[coords.length - 1];
+  const area = `${primary} L ${last.x} 200 L 24 200 Z`;
+  return { primary, area, endDot: last };
+}
+
+function renderChartPlot(kind: IgChartKind, p: CardPalette, customSeries?: number[]) {
   const w = 852;
   const h = 210;
 
@@ -182,6 +197,15 @@ function renderChartPlot(kind: IgChartKind, p: CardPalette) {
   };
 
   const c = configs[kind];
+  const dynamicSeries =
+    customSeries && customSeries.length >= 6 ? buildSeriesSvgPaths(customSeries) : null;
+  const primaryPath = dynamicSeries ? dynamicSeries.primary : c.primary;
+  const areaPath = dynamicSeries ? dynamicSeries.area : c.area;
+  const dots = dynamicSeries
+    ? [{ x: 24, y: buildSeriesSvgPaths(customSeries!).endDot ? Number((186 - ((customSeries![0] - Math.min(...customSeries!)) / Math.max(1e-6, Math.max(...customSeries!) - Math.min(...customSeries!))) * 160).toFixed(1)) : 186, color: p.accent }, { x: dynamicSeries.endDot.x, y: dynamicSeries.endDot.y, color: p.green }]
+    : c.dots;
+  const legendLeft = dynamicSeries ? 'NIFTY 50 Historic Trend' : c.legendLeft;
+  const legendRight = dynamicSeries ? undefined : c.legendRight;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%' }}>
@@ -197,8 +221,8 @@ function renderChartPlot(kind: IgChartKind, p: CardPalette) {
         <line x1="20" y1="104" x2={w - 20} y2="104" stroke={p.borderCol} strokeWidth="1.5" strokeDasharray="6 6" />
         <line x1="20" y1="164" x2={w - 20} y2="164" stroke={p.borderCol} strokeWidth="1.5" strokeDasharray="6 6" />
 
-        <path d={c.area} fill={`url(#grad-${kind})`} />
-        {c.secondary ? (
+        <path d={areaPath} fill={`url(#grad-${kind})`} />
+        {!dynamicSeries && c.secondary ? (
           <path
             d={c.secondary}
             fill="none"
@@ -209,13 +233,13 @@ function renderChartPlot(kind: IgChartKind, p: CardPalette) {
           />
         ) : null}
         <path
-          d={c.primary}
+          d={primaryPath}
           fill="none"
           stroke={c.primaryColor}
           strokeWidth="6"
           strokeLinecap="round"
         />
-        {c.dots.map((d, idx) => (
+        {dots.map((d, idx) => (
           <circle
             key={idx}
             cx={d.x}
@@ -241,9 +265,9 @@ function renderChartPlot(kind: IgChartKind, p: CardPalette) {
         <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '18px' }}>
           <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '8px' }}>
             <div style={{ width: '12px', height: '12px', borderRadius: '6px', backgroundColor: c.primaryColor }} />
-            <span style={{ color: p.ink, fontSize: '16px', fontWeight: 600 }}>{c.legendLeft}</span>
+            <span style={{ color: p.ink, fontSize: '16px', fontWeight: 600 }}>{legendLeft}</span>
           </div>
-          {c.legendRight ? (
+          {legendRight ? (
             <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '8px' }}>
               <div
                 style={{
@@ -253,7 +277,7 @@ function renderChartPlot(kind: IgChartKind, p: CardPalette) {
                   backgroundColor: c.secondaryColor || p.muted,
                 }}
               />
-              <span style={{ color: p.muted, fontSize: '16px', fontWeight: 400 }}>{c.legendRight}</span>
+              <span style={{ color: p.muted, fontSize: '16px', fontWeight: 400 }}>{legendRight}</span>
             </div>
           ) : null}
         </div>
@@ -590,7 +614,7 @@ export function InstagramCardElement({
                 </span>
               </div>
 
-              {renderChartPlot(slide.chartSvg.kind, p)}
+              {renderChartPlot(slide.chartSvg.kind, p, slide.chartSvg.customSeries)}
 
               <div
                 style={{

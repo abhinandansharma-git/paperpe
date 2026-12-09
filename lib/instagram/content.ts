@@ -27,6 +27,7 @@ export interface IgSlide {
     xStart: string;
     xMid: string;
     xEnd: string;
+    customSeries?: number[];
   };
   statLabel?: string;
   statValue?: string;
