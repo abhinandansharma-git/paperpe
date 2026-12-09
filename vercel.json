@@ -18,7 +18,7 @@
     },
     {
       "path": "/api/instagram/post?slot=evening",
-      "schedule": "17 13 * * *"
+      "schedule": "30 12 * * *"
     }
   ]
 }

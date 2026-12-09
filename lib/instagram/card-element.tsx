@@ -37,7 +37,8 @@ export function InstagramCardElement({
 }: CardRenderProps): React.ReactElement {
   const { bg, cardBg, borderCol, ink, muted, accent } = getCardPalette(template.theme);
   const totalSlides = template.slides.length;
-  const rightFooter = totalSlides > 1 && slideIndex === 0 ? 'Swipe →' : 'Save & Share';
+  const rightFooter =
+    totalSlides > 1 && slideIndex < totalSlides - 1 ? 'Swipe →' : 'Follow @paperpe.in';
 
   return (
     <div
@@ -97,16 +98,21 @@ export function InstagramCardElement({
         >
           <img
             src={logoDataUri}
-            width={56}
-            height={56}
+            width={64}
+            height={64}
             alt="PaperPe"
-            style={{ width: '56px', height: '56px', borderRadius: '14px' }}
+            style={{
+              width: '64px',
+              height: '64px',
+              borderRadius: '16px',
+              border: `2px solid ${borderCol}`,
+            }}
           />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
             <span
               style={{
                 color: ink,
-                fontSize: '28px',
+                fontSize: '30px',
                 fontWeight: 700,
                 lineHeight: 1.15,
               }}
@@ -116,34 +122,32 @@ export function InstagramCardElement({
             <span
               style={{
                 color: muted,
-                fontSize: '16px',
-                fontWeight: 400,
+                fontSize: '17px',
+                fontWeight: 600,
                 lineHeight: 1.2,
               }}
             >
-              @paperpe.in · India F&O & MCX
+              paperpe.in · @paperpe.in
             </span>
           </div>
         </div>
 
-        {totalSlides > 1 ? (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '10px 22px',
-              borderRadius: '9999px',
-              backgroundColor: cardBg,
-              border: `2px solid ${borderCol}`,
-              color: muted,
-              fontSize: '18px',
-              fontWeight: 600,
-            }}
-          >
-            {slideIndex + 1} / {totalSlides}
-          </div>
-        ) : null}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '10px 22px',
+            borderRadius: '9999px',
+            backgroundColor: cardBg,
+            border: `2px solid ${borderCol}`,
+            color: totalSlides > 1 ? muted : accent,
+            fontSize: '18px',
+            fontWeight: 700,
+          }}
+        >
+          {totalSlides > 1 ? `${slideIndex + 1} / ${totalSlides}` : 'paperpe.in'}
+        </div>
       </div>
 
       {/* Main Content */}
@@ -330,19 +334,35 @@ export function InstagramCardElement({
           paddingTop: '28px',
         }}
       >
-        <span
+        <div
           style={{
-            color: muted,
-            fontSize: '22px',
-            fontWeight: 400,
+            display: 'flex',
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: '12px',
           }}
         >
-          {slide.footerNote || 'paperpe.in · Free trading tools'}
-        </span>
+          <img
+            src={logoDataUri}
+            width={28}
+            height={28}
+            alt="PaperPe"
+            style={{ width: '28px', height: '28px', borderRadius: '8px' }}
+          />
+          <span
+            style={{
+              color: muted,
+              fontSize: '21px',
+              fontWeight: 400,
+            }}
+          >
+            {slide.footerNote || 'paperpe.in · Free Indian trading tools'}
+          </span>
+        </div>
         <span
           style={{
             color: accent,
-            fontSize: '22px',
+            fontSize: '21px',
             fontWeight: 700,
           }}
         >

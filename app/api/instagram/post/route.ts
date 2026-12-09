@@ -132,7 +132,7 @@ export async function GET(req: NextRequest) {
       .like('tweet_type', 'ig:%')
       .eq('success', true)
       .order('posted_at', { ascending: false })
-      .limit(10);
+      .limit(30);
 
     if (recent && recent.length > 0) {
       const latestAt = new Date(recent[0].posted_at).getTime();
