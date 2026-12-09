@@ -10,6 +10,8 @@ import {
   updateProfile,
   sendEmailVerification,
   sendPasswordResetEmail,
+  verifyPasswordResetCode,
+  confirmPasswordReset,
   signOut,
   onAuthStateChanged,
   type Auth,
@@ -205,6 +207,18 @@ export async function sendFirebasePasswordReset(email: string) {
     normalizedEmail,
     continueUrl ? { url: continueUrl, handleCodeInApp: false } : undefined
   );
+}
+
+export async function verifyFirebasePasswordResetCode(oobCode: string): Promise<string> {
+  const auth = getFirebaseAuth();
+  if (!auth) throw new AuthFlowError('auth/not-configured', 'Firebase Auth is not configured.');
+  return verifyPasswordResetCode(auth, oobCode);
+}
+
+export async function confirmFirebasePasswordReset(oobCode: string, newPassword: string): Promise<void> {
+  const auth = getFirebaseAuth();
+  if (!auth) throw new AuthFlowError('auth/not-configured', 'Firebase Auth is not configured.');
+  await confirmPasswordReset(auth, oobCode, newPassword);
 }
 
 export async function signOutFirebase() {

@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  checkAccountExists,
   formatFirebaseAuthError,
   isFirebaseConfigured,
   sendFirebasePasswordReset,
@@ -42,16 +41,34 @@ export default function ForgotPasswordPage() {
     setNoAccountEmail('');
 
     try {
-      const exists = await checkAccountExists(cleanEmail);
-      if (exists === false) {
+      const apiRes = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail }),
+      });
+      const apiData = await apiRes.json().catch(() => ({}));
+
+      if (apiRes.status === 404 || apiData?.code === 'paperpe/user-not-found') {
         setNoAccountEmail(cleanEmail);
-        setError(`No PaperPe account found for ${cleanEmail}. Please sign up to create an account.`);
+        setError(
+          apiData?.error || `No PaperPe account found for ${cleanEmail}. Please sign up to create an account.`
+        );
         setLoading(false);
         return;
       }
 
-      await sendFirebasePasswordReset(cleanEmail);
-      setSentTo(cleanEmail);
+      if (apiRes.ok && apiData?.sentVia === 'resend') {
+        setSentTo(cleanEmail);
+        return;
+      }
+
+      if (apiData?.sentVia === 'firebase-fallback') {
+        await sendFirebasePasswordReset(cleanEmail);
+        setSentTo(cleanEmail);
+        return;
+      }
+
+      setError(apiData?.error || 'Could not send reset email. Please try again.');
     } catch (err: any) {
       if (err?.code === 'auth/user-not-found') {
         setNoAccountEmail(cleanEmail);

@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { createRemoteJWKSet, jwtVerify } from 'jose';
+import { SignJWT, createRemoteJWKSet, importPKCS8, jwtVerify } from 'jose';
 
 const cleanEnv = (value?: string) => (value || '').replace(/[\uFEFF\r\n]/g, '').trim();
 
@@ -129,4 +129,116 @@ export async function resolveSupabaseProfile(user: {
     .single();
 
   return upserted || { id: profileId, email: normalizedEmail, full_name: user.fullName || null };
+}
+
+function resolveServiceAccountCreds(): { clientEmail: string; privateKey: string; projectId: string } | null {
+  const rawJson = cleanEnv(process.env.FIREBASE_SERVICE_ACCOUNT_KEY);
+  if (rawJson) {
+    try {
+      const parsed = JSON.parse(rawJson.startsWith('{') ? rawJson : Buffer.from(rawJson, 'base64').toString('utf8'));
+      if (parsed?.client_email && parsed?.private_key) {
+        return {
+          clientEmail: String(parsed.client_email).trim(),
+          privateKey: String(parsed.private_key).replace(/\\n/g, '\n'),
+          projectId: String(parsed.project_id || FIREBASE_PROJECT_ID).trim(),
+        };
+      }
+    } catch {
+      // fall through to individual env vars
+    }
+  }
+
+  const clientEmail = cleanEnv(process.env.FIREBASE_CLIENT_EMAIL);
+  const rawKey = (process.env.FIREBASE_PRIVATE_KEY || '').replace(/^\uFEFF/, '').trim();
+  if (clientEmail && rawKey) {
+    return {
+      clientEmail,
+      privateKey: rawKey.replace(/\\n/g, '\n'),
+      projectId: FIREBASE_PROJECT_ID,
+    };
+  }
+  return null;
+}
+
+export function hasFirebaseServiceAccount(): boolean {
+  return Boolean(resolveServiceAccountCreds());
+}
+
+/**
+ * Mints a Firebase PASSWORD_RESET OOB link via Google Identity Toolkit API so the email
+ * itself can be rendered and delivered through Resend (noreply@paperpe.in) rather than Firebase's default mailer.
+ */
+export async function generateFirebasePasswordResetLink(
+  email: string,
+  appOrigin = 'https://paperpe.in'
+): Promise<string | null> {
+  const creds = resolveServiceAccountCreds();
+  if (!creds) return null;
+
+  const normalizedEmail = email.trim().toLowerCase();
+  const key = await importPKCS8(creds.privateKey, 'RS256');
+  const nowSec = Math.floor(Date.now() / 1000);
+  const assertion = await new SignJWT({
+    scope: 'https://www.googleapis.com/auth/identitytoolkit',
+  })
+    .setProtectedHeader({ alg: 'RS256', typ: 'JWT' })
+    .setIssuer(creds.clientEmail)
+    .setSubject(creds.clientEmail)
+    .setAudience('https://oauth2.googleapis.com/token')
+    .setIssuedAt(nowSec)
+    .setExpirationTime(nowSec + 300)
+    .sign(key);
+
+  const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion,
+    }),
+  });
+
+  if (!tokenRes.ok) {
+    throw new Error(`Google OAuth token exchange failed (${tokenRes.status})`);
+  }
+
+  const tokenData = (await tokenRes.json()) as { access_token?: string };
+  if (!tokenData.access_token) {
+    throw new Error('Google OAuth token response missing access_token');
+  }
+
+  const cleanOrigin = (appOrigin || 'https://paperpe.in').replace(/\/$/, '');
+  const oobRes = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/projects/${creds.projectId}/accounts:sendOobCode`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${tokenData.access_token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        requestType: 'PASSWORD_RESET',
+        email: normalizedEmail,
+        continueUrl: `${cleanOrigin}/login?email=${encodeURIComponent(normalizedEmail)}`,
+        returnOobLink: true,
+      }),
+    }
+  );
+
+  const oobData = (await oobRes.json()) as { oobLink?: string; error?: { message?: string } };
+  if (!oobRes.ok || !oobData.oobLink) {
+    throw new Error(oobData?.error?.message || `Failed to generate reset link (${oobRes.status})`);
+  }
+
+  try {
+    const parsed = new URL(oobData.oobLink);
+    const oobCode = parsed.searchParams.get('oobCode');
+    if (oobCode) {
+      return `${cleanOrigin}/reset-password?oobCode=${encodeURIComponent(oobCode)}&email=${encodeURIComponent(normalizedEmail)}`;
+    }
+  } catch {
+    // fallback to original oobLink
+  }
+
+  return oobData.oobLink;
 }
