@@ -16,6 +16,7 @@ import {
   FileText,
   KeyRound,
   RefreshCw,
+  Share2,
 } from 'lucide-react';
 
 type TopicId = 'delivery' | 'account' | 'partnerships';
@@ -58,6 +59,27 @@ const DIRECT_INBOXES = [
   { label: 'Support & Orders', email: 'support@paperpe.in', note: 'Payments, downloads & refunds' },
   { label: 'General & Accounts', email: 'hello@paperpe.in', note: 'Account access & feedback' },
   { label: 'Partnerships', email: 'office@paperpe.in', note: 'Educators & business inquiries' },
+];
+
+const SOCIAL_CHANNELS = [
+  {
+    platform: 'Instagram',
+    handle: '@paperpe.in',
+    href: 'https://www.instagram.com/paperpe.in/',
+    note: 'Daily 9 AM & 6 PM visual tools & carousels',
+  },
+  {
+    platform: 'Telegram',
+    handle: '@paperpe_in',
+    href: 'https://t.me/paperpe_in',
+    note: 'NIFTY, BankNifty & MCX daily channel updates',
+  },
+  {
+    platform: 'Facebook',
+    handle: 'PaperPe',
+    href: 'https://www.facebook.com/1542569392265528',
+    note: 'Official PaperPe Page updates & guides',
+  },
 ];
 
 const CONTACT_FAQS = [
@@ -356,6 +378,39 @@ export default function ContactDesk() {
                       )}
                     </button>
                   </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Official Social Channels */}
+            <div className="rh-surface-panel p-6">
+              <div className="flex items-center gap-2">
+                <Share2 className="h-4 w-4 text-[#009E04] dark:text-[#CCFF00]" />
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-theme-ink">
+                  Official Social Channels
+                </h3>
+              </div>
+
+              <div className="mt-4 grid gap-2.5">
+                {SOCIAL_CHANNELS.map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group flex items-center justify-between gap-3 rounded-2xl border border-theme-border bg-theme-soft px-4 py-3 transition-colors hover:border-[#0d0f0d] dark:hover:border-[#CCFF00]/50"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-theme-ink">{item.platform}</span>
+                        <span className="rh-mono text-xs font-medium text-[#009E04] dark:text-[#CCFF00]">
+                          {item.handle}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-xs text-theme-muted">{item.note}</p>
+                    </div>
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-theme-muted transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-theme-ink" />
+                  </a>
                 ))}
               </div>
             </div>
