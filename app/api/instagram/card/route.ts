@@ -5,6 +5,7 @@ import path from 'path';
 import sharp from 'sharp';
 import { selectTemplateForDate } from '@/lib/instagram/content';
 import { getCardPalette, InstagramCardElement } from '@/lib/instagram/card-element';
+import { generateGeminiBackdropDataUri } from '@/lib/instagram/gemini';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -68,6 +69,11 @@ export async function GET(req: NextRequest) {
     const logoPath = path.join(process.cwd(), 'public', 'brand', logoFile);
     const logoDataUri = `data:image/png;base64,${fs.readFileSync(logoPath).toString('base64')}`;
 
+    const useAiBackdrop = searchParams.get('ai') !== '0';
+    const backdropDataUri = useAiBackdrop
+      ? await generateGeminiBackdropDataUri(slide.headline, isLight)
+      : null;
+
     const svg = await satori(
       InstagramCardElement({
         template,
@@ -75,6 +81,7 @@ export async function GET(req: NextRequest) {
         slideIndex: resolvedSlideIdx,
         logoDataUri,
         format,
+        backdropDataUri,
       }),
       {
         width: 1080,

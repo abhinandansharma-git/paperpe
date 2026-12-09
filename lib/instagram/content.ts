@@ -1,10 +1,33 @@
 export type IgCardTheme = 'dark-brief' | 'stone-rule' | 'chart-stat' | 'tool-spotlight';
 export type IgPostSlot = 'morning' | 'evening';
+export type IgChartKind =
+  | 'theta-decay'
+  | 'sip-growth'
+  | 'payoff-spread'
+  | 'vix-bell'
+  | 'cagr-curve'
+  | 'equity-curve';
 
 export interface IgSlide {
   kicker: string;
   headline: string;
   body: string;
+  kpis?: { label: string; value: string; tone?: 'green' | 'red' | 'accent' }[];
+  comparison?: {
+    leftTitle: string;
+    leftItems: string[];
+    rightTitle: string;
+    rightItems: string[];
+  };
+  steps?: { num: string; title: string; detail: string }[];
+  chartSvg?: {
+    kind: IgChartKind;
+    title: string;
+    badge: string;
+    xStart: string;
+    xMid: string;
+    xEnd: string;
+  };
   statLabel?: string;
   statValue?: string;
   statSub?: string;
@@ -30,22 +53,34 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
     tags: ['#OptionsTradingIndia', '#Nifty50', '#TradingPsychology', '#PaperPe'],
     slides: [
       {
-        kicker: 'DESK NOTE · OPTIONS REALITY',
-        headline: 'You can predict the market direction and still lose money.',
-        body: 'In weekly index options, being right about direction is only half the trade. Theta decay and post-event IV crush quietly erase premiums when price moves too slowly.',
-        statLabel: 'SILENT BUYER DRAG',
-        statValue: '-35% to -60%',
-        statSub: 'Typical OTM premium drop during 2 sideways sessions',
+        kicker: 'OPTIONS REALITY · WHY BUYERS LOSE',
+        headline: 'Right on market direction, still red in MTM?',
+        body: 'Weekly OTM premiums lose value exponentially as expiry nears. Unless price beats both Theta bleed and IV crush, buyers lose even on mild green days.',
+        kpis: [
+          { label: 'THETA DECAY', value: '-35% to -60%', tone: 'red' },
+          { label: 'BEST DEFENSE', value: 'VIX Band Check', tone: 'green' },
+          { label: 'FREE TOOL', value: 'vix.paperpe.in', tone: 'accent' },
+        ],
+        chartSvg: {
+          kind: 'theta-decay',
+          title: 'WEEKLY OPTION TIME VALUE CURVE',
+          badge: 'Last 48h Collapse',
+          xStart: '7 DTE',
+          xMid: '3 DTE',
+          xEnd: 'Expiry 3:30 PM',
+        },
         footerNote: 'Practice position timing first on paperpe.in',
       },
       {
-        kicker: 'WHAT TO CHECK BEFORE ENTRY',
-        headline: 'Three numbers before clicking Buy CE or PE.',
-        body: '1. Check expected 1-SD move from India VIX. 2. Confirm breakeven distance at expiry. 3. Cap single-trade risk at 1–2% of total capital.',
-        statLabel: 'FREE TOOL',
-        statValue: 'vix.paperpe.in',
-        statSub: 'Expected NIFTY & BANKNIFTY range before expiry',
-        footerNote: 'Save this before the next expiry session',
+        kicker: 'PRE-TRADE CHECKLIST · 3 STEPS',
+        headline: 'Check these 3 numbers before Buy CE or PE.',
+        body: 'Filter low-edge entries in 20 seconds using PaperPe’s free options toolkit.',
+        steps: [
+          { num: '01', title: '1-SD Expected Move', detail: 'Check today’s NIFTY point band at vix.paperpe.in' },
+          { num: '02', title: 'Expiry Payoff Curve', detail: 'Verify exact breakeven & max loss at payoff.paperpe.in' },
+          { num: '03', title: '1–2% Capital Risk Cap', detail: 'Size exact lots before clicking order at fo-sizing.paperpe.in' },
+        ],
+        footerNote: 'Save this workflow before expiry open',
       },
     ],
     caption: `Ever bought a NIFTY call, watched the index move up 60 points, and STILL saw red in your MTM?\n\nYou didn't read the trend wrong — you paid too much time value for a move that came too slow.\n\nBefore taking your next weekly option trade, run the expected range on vix.paperpe.in so you know what move is already priced in.\n\nHas theta caught you off guard this month? Drop a comment below.\n\n—\n#OptionsTradingIndia #Nifty50 #TradingPsychology`,
@@ -105,13 +140,23 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
     tags: ['#PersonalFinanceIndia', '#MutualFundsIndia', '#WealthBuilding'],
     slides: [
       {
-        kicker: 'LONG-TERM WEALTH · THE 10% STEP-UP',
-        headline: 'Increasing your SIP by 10% a year can nearly double your corpus.',
-        body: 'A flat ₹15,000/month SIP for 15 years at 12% builds ~₹75.7L. Stepping it up 10% annually as income grows pushes it past ₹1.30 Cr.',
-        statLabel: 'FLAT VS 10% STEP-UP',
-        statValue: '+₹54L Extra',
-        statSub: 'Over 15 years at 12% annualized return',
-        footerNote: 'Run your own numbers · sip.paperpe.in',
+        kicker: 'WEALTH INFOGRAPHIC · STEP-UP COMPOUNDING',
+        headline: 'A 10% annual SIP step-up adds ₹54L+ extra.',
+        body: 'Starting at ₹15,000/month for 15 years (12% p.a.): increasing SIP by just 10% each year nearly doubles your final corpus.',
+        kpis: [
+          { label: 'FLAT ₹15K SIP', value: '₹75.7 Lakhs', tone: 'red' },
+          { label: '10% STEP-UP SIP', value: '₹1.30 Cr', tone: 'green' },
+          { label: 'EXTRA WEALTH', value: '+₹54.3 Lakhs', tone: 'accent' },
+        ],
+        chartSvg: {
+          kind: 'sip-growth',
+          title: '15-YEAR CORPUS TRAJECTORY (12% P.A.)',
+          badge: '+72% Larger Corpus',
+          xStart: 'Year 1',
+          xMid: 'Year 8',
+          xEnd: 'Year 15',
+        },
+        footerNote: 'Model your salary curve · sip.paperpe.in',
       },
     ],
     caption: `Active trading pays for discipline; long-term compounding builds freedom.\n\nYou don't need to start huge — even a 10% annual SIP step-up as your income grows dramatically changes year-15 outcomes.\n\nTry your own salary growth curve free on sip.paperpe.in.\n\n—\n#PersonalFinanceIndia #MutualFundsIndia #WealthBuilding`,
@@ -508,22 +553,37 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
     tags: ['#TradingJournal', '#TraderDiscipline', '#SelfImprovement', '#StockMarketIndia', '#PaperPe'],
     slides: [
       {
-        kicker: 'FEATURE SPOTLIGHT · TRADE JOURNAL',
-        headline: 'What gets logged gets improved. What gets ignored gets repeated.',
-        body: 'Reviewing your entry reason, emotion tag, and exit execution at 6:00 PM reveals the 2 habits causing 80% of your losses.',
-        statLabel: 'DIGITAL TRADING DIARY',
-        statValue: 'paperpe.in/journal',
-        statSub: 'Log setups, mistakes & lessons after every session',
-        footerNote: 'Turn bad days into data · paperpe.in/journal',
+        kicker: 'TRADING HABIT · AMATEUR VS PRO DESK',
+        headline: 'What gets logged improves. What gets ignored repeats.',
+        body: 'A 5-minute 6 PM journal habit exposes the 2 mistakes draining 80% of monthly P&L.',
+        comparison: {
+          leftTitle: 'UNTRACKED TRADER',
+          leftItems: [
+            'Enters on FOMO & Telegram noise',
+            'Forgets why a loser got held late',
+            'Repeats revenge trades weekly',
+            'Only checks final ledger P&L',
+          ],
+          rightTitle: 'PAPERPE JOURNAL DESK',
+          rightItems: [
+            'Logs setup, reason & emotion tag',
+            'Spots best 9:30–11:30 AM setups',
+            'Cuts recurring overtrading hours',
+            'Tracks disciplined R:R free',
+          ],
+        },
+        footerNote: 'Log every setup cleanly · paperpe.in/journal',
       },
       {
         kicker: '5-MINUTE EVENING REVIEW',
         headline: 'Ask these 3 questions after every close.',
-        body: '1. Did I follow my pre-market plan? 2. Was my stop-loss respected immediately? 3. Which setup produced clean R:R today?',
-        statLabel: 'CONSISTENCY ENGINE',
-        statValue: 'Track Daily',
-        statSub: 'Free trader journal built inside PaperPe',
-        footerNote: 'Follow @paperpe.in for evening reviews',
+        body: 'Turn raw market sessions into measurable skill compounding.',
+        steps: [
+          { num: '01', title: 'Rule Adherence', detail: 'Did every entry wait for my pre-market zone?' },
+          { num: '02', title: 'Stop-Loss Speed', detail: 'Was risk cut at invalidation without hoping?' },
+          { num: '03', title: 'Best A+ Setup', detail: 'Which clean trade deserves more size next week?' },
+        ],
+        footerNote: 'Free trader diary · paperpe.in/journal',
       },
     ],
     caption: `Traders who don't journal keep paying for the exact same mistake every single month.\n\nSpend 5 minutes tonight logging your best setup and worst mistake inside paperpe.in/journal.\n\nSave this post & follow @paperpe.in for daily 6 PM desk tools.\n\n—\n#TradingJournal #TraderDiscipline #SelfImprovement #StockMarketIndia #PaperPe`,
@@ -536,12 +596,22 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
     slides: [
       {
         kicker: 'FEATURE SPOTLIGHT · PERFORMANCE ANALYTICS',
-        headline: 'Do you know which time of day makes or loses you money?',
-        body: 'Many traders are profitable between 9:30–11:30 AM and lose it all overtrading chop after 1:30 PM. Let your data show you.',
-        statLabel: 'PERFORMANCE DASHBOARD',
-        statValue: 'paperpe.in/analytics',
-        statSub: 'Inspect Win Rate, Expectancy & Drawdown curves',
-        footerNote: 'Measure real edge · paperpe.in/analytics',
+        headline: 'Track equity curves & cut your worst trading hour.',
+        body: 'Most traders profit during morning momentum and give it back in midday chop. Inspect real metrics before scaling up.',
+        kpis: [
+          { label: 'METRICS TRACKED', value: 'Win % · R:R', tone: 'accent' },
+          { label: 'BEST WINDOW', value: '9:30–11:30 AM', tone: 'green' },
+          { label: 'CHOP LEAK', value: '1:00–2:15 PM', tone: 'red' },
+        ],
+        chartSvg: {
+          kind: 'equity-curve',
+          title: 'DISCIPLINED EQUITY CURVE VS OVERTRADING',
+          badge: 'Sharpe + Expectancy',
+          xStart: 'Week 1',
+          xMid: 'Week 4',
+          xEnd: 'Week 8',
+        },
+        footerNote: 'Inspect your curve free · paperpe.in/analytics',
       },
     ],
     caption: `Sometimes improving your P&L isn't about learning a new indicator — it's cutting the single worst setup or hour from your day.\n\nInspect your performance breakdown on paperpe.in/analytics.\n\nFollow @paperpe.in.\n\n—\n#TradingAnalytics #ProfitableTrader #PnLReview #FnOIndia #PaperPe`,
@@ -602,18 +672,47 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'free-trading-academy',
-    theme: 'stone-rule',
+    theme: 'dark-brief',
     slot: 'evening',
     tags: ['#LearnTrading', '#StockMarketBasics', '#OptionsEducation', '#FinancialLiteracy', '#PaperPe'],
     slides: [
       {
-        kicker: 'FEATURE SPOTLIGHT · LEARNING DESK',
-        headline: 'Master Options, Risk Math & Market Structure step by step.',
-        body: 'Zero ₹49,999 "guru" hype. Clear, practical modules covering Option Greeks, payoff structures, and Indian market mechanics.',
-        statLabel: 'FREE KNOWLEDGE HUB',
-        statValue: 'paperpe.in/learn',
-        statSub: 'Structured lessons for Indian retail traders',
-        footerNote: 'Learn free · Practice on paperpe.in',
+        kicker: 'PAPERPE ECOSYSTEM · COMPLETE TOOLKIT',
+        headline: 'Practice, Analyze & Master Indian F&O — ₹0 Cost.',
+        body: 'Skip ₹49,999 "guru" courses. PaperPe bundles a ₹10L virtual trading desk, live NSE tools, and structured lessons into one free platform.',
+        kpis: [
+          { label: 'VIRTUAL DESK', value: '₹10,00,000', tone: 'accent' },
+          { label: 'FREE TOOLS', value: '22 Calculators', tone: 'green' },
+          { label: 'REAL RISK', value: '₹0 · No KYC', tone: 'green' },
+        ],
+        steps: [
+          { num: '01', title: 'Learn Concepts (paperpe.in/learn)', detail: 'Greeks, Max Pain, PCR, VIX & position sizing guides' },
+          { num: '02', title: 'Run Exact Math (tools)', detail: 'Check brokerage, drawdown recovery & spread payoffs' },
+          { num: '03', title: 'Simulate Live (paperpe.in/trade)', detail: 'Take 30 practice trades before risking real money' },
+        ],
+        footerNote: 'Start free in 10 seconds · paperpe.in',
+      },
+      {
+        kicker: 'EXPENSIVE COURSES VS PAPERPE',
+        headline: 'Why pay to learn basic risk & option math?',
+        body: 'Everything needed to build real execution discipline is built cleanly into one free workspace.',
+        comparison: {
+          leftTitle: 'PAID "GURU" GROUPS',
+          leftItems: [
+            '₹25,000+ upfront fees & upsells',
+            'Cherry-picked P&L screenshots',
+            'Blind tips with zero risk sizing',
+            'No live practice desk or tools',
+          ],
+          rightTitle: 'PAPERPE PLATFORM',
+          rightItems: [
+            '100% Free calculators & guides',
+            '₹10L simulated NSE & MCX desk',
+            'Live Max Pain, PCR & VIX bands',
+            'Trade journal & P&L analytics',
+          ],
+        },
+        footerNote: 'Bookmark paperpe.in · Link in bio',
       },
     ],
     caption: `You don't need an expensive Telegram course to understand Option Greeks, Max Pain, and strict position sizing.\n\nExplore structured, practical Indian trading guides free at paperpe.in/learn.\n\nShare with someone starting out & follow @paperpe.in.\n\n—\n#LearnTrading #StockMarketBasics #OptionsEducation #FinancialLiteracy #PaperPe`,
