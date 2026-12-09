@@ -433,8 +433,17 @@ export async function GET(req: NextRequest) {
       telegram: tgResult,
     });
   } catch (err: any) {
+    const errMsg = err?.message || 'Instagram publish failed';
     console.error('Instagram cron publish failed:', err);
-    return NextResponse.json({ error: err?.message || 'Instagram publish failed' }, { status: 500 });
+    if (sb) {
+      await sb.from('social_posts').insert({
+        tweet_text: errMsg.slice(0, 1000),
+        tweet_type: `ig-error:${template.slug}`,
+        success: false,
+        posted_at: new Date().toISOString(),
+      });
+    }
+    return NextResponse.json({ error: errMsg }, { status: 500 });
   }
 }
 
