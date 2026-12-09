@@ -61,20 +61,61 @@ const DIRECT_INBOXES = [
   { label: 'Partnerships', email: 'office@paperpe.in', note: 'Educators & business inquiries' },
 ];
 
-const SOCIAL_CHANNELS = [
+type SocialId = 'instagram' | 'telegram' | 'facebook';
+
+function SocialPlatformIcon({ id }: { id: SocialId }) {
+  if (id === 'instagram') {
+    return (
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white shadow-sm">
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="5" />
+          <circle cx="12" cy="12" r="4" />
+          <circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none" />
+        </svg>
+      </span>
+    );
+  }
+  if (id === 'telegram') {
+    return (
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#229ED9] text-white shadow-sm">
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
+          <path d="M21.2 4.6 2.9 11.7c-1.2.5-1.2 1.2-.2 1.5l4.7 1.5 10.9-6.9c.5-.3 1-.1.6.2l-8.8 8-.3 4.9c.5 0 .7-.2 1-.5l2.4-2.3 4.9 3.6c.9.5 1.5.2 1.8-.8l3.2-15.1c.3-1.3-.5-1.9-1.9-1.2Z" />
+        </svg>
+      </span>
+    );
+  }
+  return (
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1877F2] text-white shadow-sm">
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
+        <path d="M13.5 21v-8.2h2.8l.4-3.2h-3.2V7.6c0-.9.3-1.6 1.6-1.6h1.7V3.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.3H7.4v3.2h2.7V21h3.4Z" />
+      </svg>
+    </span>
+  );
+}
+
+const SOCIAL_CHANNELS: {
+  id: SocialId;
+  platform: string;
+  handle: string;
+  href: string;
+  note: string;
+}[] = [
   {
+    id: 'instagram',
     platform: 'Instagram',
     handle: '@paperpe.in',
     href: 'https://www.instagram.com/paperpe.in/',
     note: 'Daily 9 AM & 6 PM visual tools & carousels',
   },
   {
+    id: 'telegram',
     platform: 'Telegram',
     handle: '@paperpe_in',
     href: 'https://t.me/paperpe_in',
     note: 'NIFTY, BankNifty & MCX daily channel updates',
   },
   {
+    id: 'facebook',
     platform: 'Facebook',
     handle: 'PaperPe',
     href: 'https://www.facebook.com/1542569392265528',
@@ -400,14 +441,17 @@ export default function ContactDesk() {
                     rel="noopener noreferrer"
                     className="group flex items-center justify-between gap-3 rounded-2xl border border-theme-border bg-theme-soft px-4 py-3 transition-colors hover:border-[#0d0f0d] dark:hover:border-[#CCFF00]/50"
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-theme-ink">{item.platform}</span>
-                        <span className="rh-mono text-xs font-medium text-[#009E04] dark:text-[#CCFF00]">
-                          {item.handle}
-                        </span>
+                    <div className="flex min-w-0 items-center gap-3.5">
+                      <SocialPlatformIcon id={item.id} />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-semibold text-theme-ink">{item.platform}</span>
+                          <span className="rh-mono text-xs font-medium text-[#009E04] dark:text-[#CCFF00]">
+                            {item.handle}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-xs text-theme-muted">{item.note}</p>
                       </div>
-                      <p className="mt-0.5 text-xs text-theme-muted">{item.note}</p>
                     </div>
                     <ArrowUpRight className="h-4 w-4 shrink-0 text-theme-muted transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-theme-ink" />
                   </a>
