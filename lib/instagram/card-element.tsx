@@ -121,7 +121,7 @@ export function InstagramCardElement({
                 lineHeight: 1.2,
               }}
             >
-              @paperpe_in · India F&O & MCX
+              @paperpe.in · India F&O & MCX
             </span>
           </div>
         </div>
