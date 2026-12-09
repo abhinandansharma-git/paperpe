@@ -324,20 +324,50 @@ export function InstagramCardElement({
         overflow: 'hidden',
       }}
     >
-      {/* Optional Gemini AI visual backdrop */}
+      {/* Optional Nano Banana visual backdrop + top/bottom readability scrims */}
       {backdropDataUri ? (
         <img
           src={backdropDataUri}
           width={1080}
-          height={canvasHeight}
+          height={1350}
           alt=""
+          style={{
+            position: 'absolute',
+            top: isStory ? '285px' : '0px',
+            left: '0px',
+            width: '1080px',
+            height: '1350px',
+            opacity: p.isLight ? 0.94 : 0.92,
+          }}
+        />
+      ) : null}
+
+      {backdropDataUri ? (
+        <div
           style={{
             position: 'absolute',
             top: 0,
             left: 0,
             width: '1080px',
-            height: `${canvasHeight}px`,
-            opacity: p.isLight ? 0.28 : 0.45,
+            height: isStory ? '620px' : '440px',
+            backgroundImage: p.isLight
+              ? 'linear-gradient(180deg, rgba(244,246,241,0.96) 0%, rgba(244,246,241,0.72) 55%, rgba(244,246,241,0) 100%)'
+              : 'linear-gradient(180deg, rgba(8,10,14,0.94) 0%, rgba(8,10,14,0.68) 55%, rgba(8,10,14,0) 100%)',
+          }}
+        />
+      ) : null}
+
+      {backdropDataUri ? (
+        <div
+          style={{
+            position: 'absolute',
+            bottom: 0,
+            left: 0,
+            width: '1080px',
+            height: isStory ? '960px' : '640px',
+            backgroundImage: p.isLight
+              ? 'linear-gradient(0deg, rgba(244,246,241,0.98) 0%, rgba(244,246,241,0.82) 58%, rgba(244,246,241,0) 100%)'
+              : 'linear-gradient(0deg, rgba(8,10,14,0.96) 0%, rgba(8,10,14,0.78) 60%, rgba(8,10,14,0) 100%)',
           }}
         />
       ) : null}
@@ -347,7 +377,12 @@ export function InstagramCardElement({
         width="1080"
         height={canvasHeight}
         viewBox={`0 0 1080 ${canvasHeight}`}
-        style={{ position: 'absolute', top: 0, left: 0, opacity: p.isLight ? 0.35 : 0.22 }}
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          opacity: backdropDataUri ? 0.08 : p.isLight ? 0.35 : 0.22,
+        }}
       >
         {Array.from({ length: 10 }, (_, i) => (
           <line
@@ -469,56 +504,62 @@ export function InstagramCardElement({
             display: 'flex',
             flexDirection: 'column',
             flexGrow: 1,
-            justifyContent: 'center',
+            justifyContent: backdropDataUri ? 'space-between' : 'center',
             paddingTop: '14px',
             paddingBottom: '14px',
             gap: '18px',
           }}
         >
-          {/* Kicker pill */}
-          <div style={{ display: 'flex', flexDirection: 'row' }}>
+          {/* Upper Poster Header Zone */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            {/* Kicker pill */}
+            <div style={{ display: 'flex', flexDirection: 'row' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  padding: '7px 16px',
+                  borderRadius: '9999px',
+                  backgroundColor: p.cardBg,
+                  border: `1.5px solid ${p.borderCol}`,
+                  color: p.accent,
+                  fontSize: '15px',
+                  fontWeight: 700,
+                  letterSpacing: '2px',
+                }}
+              >
+                {slide.kicker}
+              </div>
+            </div>
+
+            {/* Headline */}
             <div
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                padding: '7px 16px',
-                borderRadius: '9999px',
-                backgroundColor: p.cardBg,
-                border: `1.5px solid ${p.borderCol}`,
-                color: p.accent,
-                fontSize: '15px',
+                color: p.ink,
+                fontSize: headlineSize,
                 fontWeight: 700,
-                letterSpacing: '2px',
+                lineHeight: 1.14,
+                letterSpacing: '-1px',
               }}
             >
-              {slide.kicker}
+              {slide.headline}
+            </div>
+
+            {/* Lead Copy */}
+            <div
+              style={{
+                color: p.muted,
+                fontSize: bodySize,
+                fontWeight: 400,
+                lineHeight: 1.42,
+              }}
+            >
+              {slide.body}
             </div>
           </div>
 
-          {/* Headline */}
-          <div
-            style={{
-              color: p.ink,
-              fontSize: headlineSize,
-              fontWeight: 700,
-              lineHeight: 1.14,
-              letterSpacing: '-1px',
-            }}
-          >
-            {slide.headline}
-          </div>
-
-          {/* Lead Copy */}
-          <div
-            style={{
-              color: p.muted,
-              fontSize: bodySize,
-              fontWeight: 400,
-              lineHeight: 1.42,
-            }}
-          >
-            {slide.body}
-          </div>
+          {/* Lower Data Showcase Zone */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
 
           {/* KPI Strip */}
           {slide.kpis && slide.kpis.length > 0 ? (
@@ -948,6 +989,7 @@ export function InstagramCardElement({
               </div>
             </div>
           ) : null}
+          </div>
         </div>
 
         {isStory ? (

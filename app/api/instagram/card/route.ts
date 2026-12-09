@@ -92,6 +92,29 @@ export async function GET(req: NextRequest) {
     const logoPath = path.join(process.cwd(), 'public', 'brand', logoFile);
     const logoDataUri = `data:image/png;base64,${fs.readFileSync(logoPath).toString('base64')}`;
 
+    const topicPlateMap: Record<string, string> = {
+      'weekly-top-gainers': 'gainers.jpg',
+      'weekly-top-losers': 'losers.jpg',
+      'nifty-market-news': 'news.jpg',
+      'market-historic-data': 'historic.jpg',
+      'daily-top-market-movers': 'movers.jpg',
+      'fii-dii-weekly-flow': 'fiidii.jpg',
+    };
+    const themePlateFallback: Record<string, string> = {
+      'stone-rule': 'news.jpg',
+      'chart-stat': 'historic.jpg',
+      'tool-spotlight': 'movers.jpg',
+      'dark-brief': 'losers.jpg',
+    };
+    const plateFile = topicPlateMap[template.slug] || themePlateFallback[template.theme];
+    let backdropDataUri: string | null = null;
+    if (plateFile) {
+      const platePath = path.join(process.cwd(), 'public', 'social', 'plates', plateFile);
+      if (fs.existsSync(platePath)) {
+        backdropDataUri = `data:image/jpeg;base64,${fs.readFileSync(platePath).toString('base64')}`;
+      }
+    }
+
     const svg = await satori(
       InstagramCardElement({
         template,
@@ -99,6 +122,7 @@ export async function GET(req: NextRequest) {
         slideIndex: resolvedSlideIdx,
         logoDataUri,
         format,
+        backdropDataUri,
       }),
       {
         width: 1080,

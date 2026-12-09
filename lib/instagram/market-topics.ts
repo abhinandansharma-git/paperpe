@@ -480,7 +480,7 @@ export async function buildLiveMarketTemplate(slug: LiveTopicSlug): Promise<IgPo
 
     return {
       slug,
-      theme: 'dark-brief',
+      theme: 'stone-rule',
       slot: 'evening',
       tags: ['#FIIDII', '#SmartMoneyIndia', '#Nifty50', '#InstitutionalFlow', '#PaperPe'],
       slides: [
