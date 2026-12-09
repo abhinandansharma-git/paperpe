@@ -61,7 +61,7 @@ const DIRECT_INBOXES = [
   { label: 'Partnerships', email: 'office@paperpe.in', note: 'Educators & business inquiries' },
 ];
 
-type SocialId = 'instagram' | 'telegram' | 'facebook';
+type SocialId = 'instagram' | 'telegram' | 'facebook' | 'x';
 
 function SocialPlatformIcon({ id }: { id: SocialId }) {
   if (id === 'instagram') {
@@ -80,6 +80,15 @@ function SocialPlatformIcon({ id }: { id: SocialId }) {
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#229ED9] text-white shadow-sm">
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
           <path d="M21.2 4.6 2.9 11.7c-1.2.5-1.2 1.2-.2 1.5l4.7 1.5 10.9-6.9c.5-.3 1-.1.6.2l-8.8 8-.3 4.9c.5 0 .7-.2 1-.5l2.4-2.3 4.9 3.6c.9.5 1.5.2 1.8-.8l3.2-15.1c.3-1.3-.5-1.9-1.9-1.2Z" />
+        </svg>
+      </span>
+    );
+  }
+  if (id === 'x') {
+    return (
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0d0f0d] text-white shadow-sm dark:border dark:border-theme-border">
+        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true">
+          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
         </svg>
       </span>
     );
@@ -120,6 +129,13 @@ const SOCIAL_CHANNELS: {
     handle: 'PaperPe',
     href: 'https://www.facebook.com/1542569392265528',
     note: 'Official PaperPe Page updates & guides',
+  },
+  {
+    id: 'x',
+    platform: 'X (Twitter)',
+    handle: '@paperpe_in',
+    href: 'https://x.com/paperpe_in',
+    note: 'Daily NIFTY, options & tool threads',
   },
 ];
 

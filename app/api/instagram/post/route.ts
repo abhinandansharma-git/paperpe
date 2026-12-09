@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { IG_POST_TEMPLATES, selectTemplateForDate, type IgPostSlot } from '@/lib/instagram/content';
 import { verifyAdminUser } from '@/lib/firebase/server';
+import { isTwitterConfigured, postTweetWithImages } from '@/agents/social/twitter';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -270,11 +271,45 @@ async function publishToTelegramChannel(opts: {
   return { success: true, id: messageId };
 }
 
+function buildXTweetCopy(headline: string, caption: string, tags: string[]): string {
+  const cleanBody = caption
+    .replace(/\n—\n[\s\S]*$/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const chosenTags = tags.slice(0, 2).join(' ');
+  const footer = `\n\nhttps://paperpe.in${chosenTags ? ` ${chosenTags}` : ''}`;
+  const budget = Math.max(80, 276 - footer.length);
+
+  let snippet = `${headline}\n\n${cleanBody}`;
+  if (snippet.length > budget) {
+    snippet = `${snippet.slice(0, budget - 1).trimEnd()}…`;
+  }
+  return `${snippet}${footer}`;
+}
+
+async function publishToXChannel(opts: {
+  imageUrls: string[];
+  headline: string;
+  caption: string;
+  tags: string[];
+}): Promise<ChannelSyncResult> {
+  if (!isTwitterConfigured()) {
+    return { success: false, error: 'Missing TWITTER_CONSUMER_KEY / TWITTER_ACCESS_TOKEN env vars' };
+  }
+  const tweetText = buildXTweetCopy(opts.headline, opts.caption, opts.tags);
+  const res = await postTweetWithImages(tweetText, opts.imageUrls);
+  if (!res.success) {
+    return { success: false, error: res.error };
+  }
+  return { success: true, id: res.id, permalink: res.permalink };
+}
+
 async function publishSyncedSocialPost(
   slug: string,
   headline: string,
   imageUrls: string[],
-  caption: string
+  caption: string,
+  tags: string[]
 ) {
   const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://paperpe.in').replace(/\/$/, '');
   const storyCardUrl = `${baseUrl}/api/instagram/card?slug=${encodeURIComponent(slug)}&slide=1&format=story`;
@@ -307,6 +342,13 @@ async function publishSyncedSocialPost(
     });
   } catch (err: any) {
     tgResult = { success: false, error: err?.message || 'Telegram cross-share failed' };
+  }
+
+  let xResult: ChannelSyncResult;
+  try {
+    xResult = await publishToXChannel({ imageUrls, headline, caption, tags });
+  } catch (err: any) {
+    xResult = { success: false, error: err?.message || 'X cross-share failed' };
   }
 
   const sb = getSupabaseLogClient();
@@ -346,9 +388,18 @@ async function publishSyncedSocialPost(
         posted_at: nowIso,
       });
     }
+    if (xResult.success) {
+      await sb.from('social_posts').insert({
+        tweet_text: caption,
+        tweet_type: `x:${slug}`,
+        tweet_id: xResult.id || null,
+        success: true,
+        posted_at: nowIso,
+      });
+    }
   }
 
-  return { igResult, igPermalink, storyResult, fbResult, tgResult };
+  return { igResult, igPermalink, storyResult, fbResult, tgResult, xResult };
 }
 
 function buildPublicCardUrls(slug: string, slideCount: number): string[] {
@@ -415,11 +466,12 @@ export async function GET(req: NextRequest) {
 
   try {
     const headline = template.slides[0]?.headline || template.slug;
-    const { igResult, igPermalink, storyResult, fbResult, tgResult } = await publishSyncedSocialPost(
+    const { igResult, igPermalink, storyResult, fbResult, tgResult, xResult } = await publishSyncedSocialPost(
       template.slug,
       headline,
       imageUrls,
-      template.caption
+      template.caption,
+      template.tags
     );
 
     return NextResponse.json({
@@ -431,6 +483,7 @@ export async function GET(req: NextRequest) {
       story: storyResult,
       facebook: fbResult,
       telegram: tgResult,
+      x: xResult,
     });
   } catch (err: any) {
     const errMsg = err?.message || 'Instagram publish failed';
@@ -488,11 +541,12 @@ export async function POST(req: NextRequest) {
 
   try {
     const headline = template.slides[0]?.headline || template.slug;
-    const { igResult, igPermalink, storyResult, fbResult, tgResult } = await publishSyncedSocialPost(
+    const { igResult, igPermalink, storyResult, fbResult, tgResult, xResult } = await publishSyncedSocialPost(
       template.slug,
       headline,
       imageUrls,
-      caption
+      caption,
+      template.tags
     );
     return NextResponse.json({
       success: true,
@@ -502,6 +556,7 @@ export async function POST(req: NextRequest) {
       story: storyResult,
       facebook: fbResult,
       telegram: tgResult,
+      x: xResult,
     });
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Failed to publish' }, { status: 500 });
