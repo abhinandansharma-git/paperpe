@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { IG_POST_TEMPLATES, selectTemplateForDate } from '@/lib/instagram/content';
+import { IG_POST_TEMPLATES, selectTemplateForDate, type IgPostSlot } from '@/lib/instagram/content';
 import { verifyAdminUser } from '@/lib/firebase/server';
 
 export const runtime = 'nodejs';
@@ -118,24 +118,40 @@ export async function GET(req: NextRequest) {
 
   const { searchParams } = new URL(req.url);
   const slug = searchParams.get('slug') || undefined;
-  const template = selectTemplateForDate(new Date(), slug);
-  const imageUrls = buildPublicCardUrls(template.slug, template.slides.length);
+  const rawSlot = searchParams.get('slot');
+  const slot: IgPostSlot | undefined =
+    rawSlot === 'morning' || rawSlot === 'evening' ? rawSlot : undefined;
 
-  // Anti-bot spacing guard: skip if an IG post already went out in the last 18 hours
+  // Anti-burst spacing (4 hours allows morning + evening slots twice daily) & anti-repeat history
   const sb = getSupabaseLogClient();
+  let recentSlugs: string[] = [];
   if (sb) {
-    const cutoff = new Date(Date.now() - 18 * 60 * 60 * 1000).toISOString();
     const { data: recent } = await sb
       .from('social_posts')
-      .select('id, posted_at')
+      .select('id, tweet_type, posted_at')
       .like('tweet_type', 'ig:%')
-      .gte('posted_at', cutoff)
-      .limit(1);
+      .eq('success', true)
+      .order('posted_at', { ascending: false })
+      .limit(10);
 
     if (recent && recent.length > 0) {
-      return NextResponse.json({ skipped: true, reason: 'Already posted within 18 hours' });
+      const latestAt = new Date(recent[0].posted_at).getTime();
+      const fourHoursMs = 4 * 60 * 60 * 1000;
+      if (!Number.isNaN(latestAt) && Date.now() - latestAt < fourHoursMs) {
+        return NextResponse.json({
+          skipped: true,
+          reason: 'Already posted within 4 hours',
+          lastPostedAt: recent[0].posted_at,
+        });
+      }
+      recentSlugs = recent
+        .map((r: any) => String(r.tweet_type || '').replace(/^ig:/, '').trim())
+        .filter(Boolean);
     }
   }
+
+  const template = selectTemplateForDate(new Date(), slug, slot, recentSlugs);
+  const imageUrls = buildPublicCardUrls(template.slug, template.slides.length);
 
   if (!process.env.INSTAGRAM_USER_ID || !process.env.INSTAGRAM_ACCESS_TOKEN) {
     return NextResponse.json(
@@ -182,7 +198,10 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => ({}));
   const action = body.action === 'publish' ? 'publish' : 'preview';
-  const template = selectTemplateForDate(new Date(), body.slug);
+  const rawSlot = body.slot;
+  const slot: IgPostSlot | undefined =
+    rawSlot === 'morning' || rawSlot === 'evening' ? rawSlot : undefined;
+  const template = selectTemplateForDate(new Date(), body.slug, slot);
   const caption = typeof body.caption === 'string' && body.caption.trim() ? body.caption : template.caption;
   const imageUrls = buildPublicCardUrls(template.slug, template.slides.length);
   const configured = Boolean(process.env.INSTAGRAM_USER_ID && process.env.INSTAGRAM_ACCESS_TOKEN);

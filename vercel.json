@@ -13,7 +13,11 @@
       "schedule": "30 6 * * 2,4"
     },
     {
-      "path": "/api/instagram/post",
+      "path": "/api/instagram/post?slot=morning",
+      "schedule": "37 3 * * *"
+    },
+    {
+      "path": "/api/instagram/post?slot=evening",
       "schedule": "17 13 * * *"
     }
   ]
