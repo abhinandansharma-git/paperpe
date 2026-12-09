@@ -5,7 +5,7 @@ import path from 'path';
 import sharp from 'sharp';
 import { resolvePostTemplateForDate } from '@/lib/instagram/market-topics';
 import { getCardPalette, InstagramCardElement } from '@/lib/instagram/card-element';
-import { generateGeminiBackdropDataUri } from '@/lib/instagram/gemini';
+import { generateNanoBananaPosterJpeg } from '@/lib/instagram/gemini';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -65,14 +65,32 @@ export async function GET(req: NextRequest) {
     const palette = getCardPalette(template.theme);
 
     const isLight = template.theme === 'stone-rule';
+    const isStory = format === 'story';
+
+    // When GEMINI_API_KEY / NANO_BANANA_API_KEY is configured, try full Nano Banana illustrated poster first
+    const useNanoBanana = searchParams.get('ai') !== '0';
+    if (useNanoBanana) {
+      const nanoBananaJpeg = await generateNanoBananaPosterJpeg({
+        template,
+        slide,
+        slideIndex: resolvedSlideIdx,
+        isStory,
+      });
+      if (nanoBananaJpeg) {
+        return new NextResponse(new Uint8Array(nanoBananaJpeg), {
+          status: 200,
+          headers: {
+            'Content-Type': 'image/jpeg',
+            'Cache-Control': 'public, max-age=600',
+            'X-Renderer': 'nano-banana',
+          },
+        });
+      }
+    }
+
     const logoFile = isLight ? 'logo-mark.png' : 'logo-mark-dark.png';
     const logoPath = path.join(process.cwd(), 'public', 'brand', logoFile);
     const logoDataUri = `data:image/png;base64,${fs.readFileSync(logoPath).toString('base64')}`;
-
-    const useAiBackdrop = searchParams.get('ai') !== '0';
-    const backdropDataUri = useAiBackdrop
-      ? await generateGeminiBackdropDataUri(slide.headline, isLight)
-      : null;
 
     const svg = await satori(
       InstagramCardElement({
@@ -81,7 +99,6 @@ export async function GET(req: NextRequest) {
         slideIndex: resolvedSlideIdx,
         logoDataUri,
         format,
-        backdropDataUri,
       }),
       {
         width: 1080,
