@@ -142,21 +142,9 @@ async function publishToFacebookPage(imageUrls: string[], caption: string): Prom
     return { success: false, error: 'No linked Facebook Page with access_token found.' };
   }
 
-  if (imageUrls.length === 1) {
-    const photoRes = await graphPost(`/${matchedPage.id}/photos`, {
-      url: imageUrls[0],
-      caption,
-      access_token: matchedPage.access_token,
-    });
-    return {
-      success: true,
-      pageId: matchedPage.id,
-      postId: photoRes.post_id || photoRes.id,
-    };
-  }
-
   const attachedMediaParams: Record<string, string> = {
     message: caption,
+    published: 'true',
     access_token: matchedPage.access_token,
   };
 
