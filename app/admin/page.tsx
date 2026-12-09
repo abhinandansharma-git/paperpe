@@ -288,7 +288,12 @@ export default function AdminPage() {
       });
       const json = await res.json();
       if (res.ok) {
-        showToast(`Published to Instagram (Media ID: ${json.mediaId})`);
+        const fbMsg = json.facebook?.success
+          ? ` + Facebook (${json.facebook.postId})`
+          : json.facebook?.error
+            ? ` (FB skipped: ${json.facebook.error})`
+            : '';
+        showToast(`Published to Instagram (${json.mediaId})${fbMsg}`);
       } else {
         showToast(json.error || 'Instagram publish failed', 'err');
       }

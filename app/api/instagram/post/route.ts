@@ -103,6 +103,114 @@ async function publishToInstagram(imageUrls: string[], caption: string) {
   return { creationId: publishContainerId, mediaId: published.id };
 }
 
+interface FacebookSyncResult {
+  success: boolean;
+  pageId?: string;
+  postId?: string;
+  error?: string;
+}
+
+async function publishToFacebookPage(imageUrls: string[], caption: string): Promise<FacebookSyncResult> {
+  const igUserId = process.env.INSTAGRAM_USER_ID || '';
+  const accessToken = process.env.INSTAGRAM_ACCESS_TOKEN || '';
+  const explicitPageId = process.env.FACEBOOK_PAGE_ID || '';
+
+  const accountsRes = await fetch(
+    `${GRAPH_BASE}/me/accounts?fields=id,name,access_token,instagram_business_account&access_token=${encodeURIComponent(accessToken)}`
+  );
+  const accountsJson = await accountsRes.json();
+  if (!accountsRes.ok || accountsJson.error) {
+    return {
+      success: false,
+      error: accountsJson?.error?.message || `Failed to fetch Facebook Pages (${accountsRes.status})`,
+    };
+  }
+
+  const pages: Array<{
+    id: string;
+    name?: string;
+    access_token?: string;
+    instagram_business_account?: { id: string };
+  }> = accountsJson.data || [];
+
+  const matchedPage =
+    (explicitPageId && pages.find((p) => p.id === explicitPageId)) ||
+    (igUserId && pages.find((p) => p.instagram_business_account?.id === igUserId)) ||
+    pages[0];
+
+  if (!matchedPage?.id || !matchedPage?.access_token) {
+    return { success: false, error: 'No linked Facebook Page with access_token found.' };
+  }
+
+  if (imageUrls.length === 1) {
+    const photoRes = await graphPost(`/${matchedPage.id}/photos`, {
+      url: imageUrls[0],
+      caption,
+      access_token: matchedPage.access_token,
+    });
+    return {
+      success: true,
+      pageId: matchedPage.id,
+      postId: photoRes.post_id || photoRes.id,
+    };
+  }
+
+  const attachedMediaParams: Record<string, string> = {
+    message: caption,
+    access_token: matchedPage.access_token,
+  };
+
+  for (let i = 0; i < imageUrls.length; i++) {
+    const uploaded = await graphPost(`/${matchedPage.id}/photos`, {
+      url: imageUrls[i],
+      published: 'false',
+      access_token: matchedPage.access_token,
+    });
+    attachedMediaParams[`attached_media[${i}]`] = JSON.stringify({ media_fbid: uploaded.id });
+  }
+
+  const feedRes = await graphPost(`/${matchedPage.id}/feed`, attachedMediaParams);
+  return {
+    success: true,
+    pageId: matchedPage.id,
+    postId: feedRes.id,
+  };
+}
+
+async function publishSyncedSocialPost(slug: string, imageUrls: string[], caption: string) {
+  const igResult = await publishToInstagram(imageUrls, caption);
+
+  let fbResult: FacebookSyncResult;
+  try {
+    fbResult = await publishToFacebookPage(imageUrls, caption);
+  } catch (err: any) {
+    fbResult = { success: false, error: err?.message || 'Facebook publish failed' };
+  }
+
+  const sb = getSupabaseLogClient();
+  if (sb) {
+    const nowIso = new Date().toISOString();
+    await sb.from('social_posts').insert({
+      tweet_text: caption,
+      tweet_type: `ig:${slug}`,
+      tweet_id: igResult.mediaId,
+      success: true,
+      posted_at: nowIso,
+    });
+    if (fbResult.success) {
+      await sb.from('social_posts').insert({
+        tweet_text: caption,
+        tweet_type: `fb:${slug}`,
+        tweet_id: fbResult.postId || null,
+        success: true,
+        posted_at: nowIso,
+      });
+    }
+  }
+
+  return { igResult, fbResult };
+}
+
 function buildPublicCardUrls(slug: string, slideCount: number): string[] {
   const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://paperpe.in').replace(/\/$/, '');
   return Array.from({ length: slideCount }, (_, idx) =>
@@ -166,23 +274,18 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const result = await publishToInstagram(imageUrls, template.caption);
-
-    if (sb) {
-      await sb.from('social_posts').insert({
-        tweet_text: template.caption,
-        tweet_type: `ig:${template.slug}`,
-        tweet_id: result.mediaId,
-        success: true,
-        posted_at: new Date().toISOString(),
-      });
-    }
+    const { igResult, fbResult } = await publishSyncedSocialPost(
+      template.slug,
+      imageUrls,
+      template.caption
+    );
 
     return NextResponse.json({
       success: true,
       slug: template.slug,
-      mediaId: result.mediaId,
+      mediaId: igResult.mediaId,
       imageUrls,
+      facebook: fbResult,
     });
   } catch (err: any) {
     console.error('Instagram cron publish failed:', err);
@@ -230,18 +333,13 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const result = await publishToInstagram(imageUrls, caption);
-    const sb = getSupabaseLogClient();
-    if (sb) {
-      await sb.from('social_posts').insert({
-        tweet_text: caption,
-        tweet_type: `ig:${template.slug}`,
-        tweet_id: result.mediaId,
-        success: true,
-        posted_at: new Date().toISOString(),
-      });
-    }
-    return NextResponse.json({ success: true, mediaId: result.mediaId, slug: template.slug });
+    const { igResult, fbResult } = await publishSyncedSocialPost(template.slug, imageUrls, caption);
+    return NextResponse.json({
+      success: true,
+      mediaId: igResult.mediaId,
+      slug: template.slug,
+      facebook: fbResult,
+    });
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Failed to publish' }, { status: 500 });
   }
