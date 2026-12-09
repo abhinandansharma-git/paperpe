@@ -27,6 +27,7 @@ interface CardRenderProps {
   slide: IgSlide;
   slideIndex: number;
   logoDataUri: string;
+  format?: 'feed' | 'story';
 }
 
 export function InstagramCardElement({
@@ -34,17 +35,22 @@ export function InstagramCardElement({
   slide,
   slideIndex,
   logoDataUri,
+  format = 'feed',
 }: CardRenderProps): React.ReactElement {
   const { bg, cardBg, borderCol, ink, muted, accent } = getCardPalette(template.theme);
   const totalSlides = template.slides.length;
-  const rightFooter =
-    totalSlides > 1 && slideIndex < totalSlides - 1 ? 'Swipe →' : 'Follow @paperpe.in';
+  const isStory = format === 'story';
+  const rightFooter = isStory
+    ? 'New Post · Follow @paperpe.in'
+    : totalSlides > 1 && slideIndex < totalSlides - 1
+      ? 'Swipe →'
+      : 'Follow @paperpe.in';
 
   return (
     <div
       style={{
         width: '1080px',
-        height: '1350px',
+        height: isStory ? '1920px' : '1350px',
         backgroundColor: bg,
         display: 'flex',
         flexDirection: 'column',
@@ -56,7 +62,7 @@ export function InstagramCardElement({
       <div
         style={{
           position: 'absolute',
-          top: '-100px',
+          top: isStory ? '-40px' : '-100px',
           right: '-120px',
           width: '480px',
           height: '480px',
@@ -69,8 +75,8 @@ export function InstagramCardElement({
       <div
         style={{
           width: '920px',
-          height: '1224px',
-          marginTop: '68px',
+          height: isStory ? '1560px' : '1224px',
+          marginTop: isStory ? '170px' : '68px',
           marginLeft: '80px',
           display: 'flex',
           flexDirection: 'column',
@@ -321,6 +327,42 @@ export function InstagramCardElement({
           </div>
         ) : null}
       </div>
+
+      {isStory ? (
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            padding: '24px 30px',
+            borderRadius: '22px',
+            backgroundColor: cardBg,
+            border: `2px solid ${accent}`,
+            marginBottom: '26px',
+          }}
+        >
+          <span
+            style={{
+              color: accent,
+              fontFamily: 'GeistMono',
+              fontSize: '25px',
+              fontWeight: 700,
+            }}
+          >
+            https://paperpe.in
+          </span>
+          <span
+            style={{
+              color: ink,
+              fontSize: '20px',
+              fontWeight: 600,
+            }}
+          >
+            Try Free · Link in Bio ↑
+          </span>
+        </div>
+      ) : null}
 
       {/* Footer */}
       <div

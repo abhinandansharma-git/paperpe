@@ -177,14 +177,166 @@ async function publishToFacebookPage(imageUrls: string[], caption: string): Prom
   };
 }
 
-async function publishSyncedSocialPost(slug: string, imageUrls: string[], caption: string) {
+interface ChannelSyncResult {
+  success: boolean;
+  id?: string;
+  permalink?: string;
+  pinned?: boolean;
+  error?: string;
+}
+
+async function getInstagramPermalink(mediaId: string): Promise<string | undefined> {
+  const accessToken = process.env.INSTAGRAM_ACCESS_TOKEN || '';
+  if (!accessToken || !mediaId) return undefined;
+  try {
+    const res = await fetch(
+      `${GRAPH_BASE}/${encodeURIComponent(mediaId)}?fields=permalink&access_token=${encodeURIComponent(accessToken)}`
+    );
+    const json = await res.json();
+    return typeof json?.permalink === 'string' ? json.permalink : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function publishToInstagramStory(storyImageUrl: string): Promise<ChannelSyncResult> {
+  const igUserId = process.env.INSTAGRAM_USER_ID || '';
+  const accessToken = process.env.INSTAGRAM_ACCESS_TOKEN || '';
+  if (!igUserId || !accessToken) {
+    return { success: false, error: 'Missing Instagram credentials' };
+  }
+
+  const created = await graphPost(`/${igUserId}/media`, {
+    media_type: 'STORIES',
+    image_url: storyImageUrl,
+    access_token: accessToken,
+  });
+  await waitForContainerFinished(created.id, accessToken);
+  const published = await graphPost(`/${igUserId}/media_publish`, {
+    creation_id: created.id,
+    access_token: accessToken,
+  });
+
+  return { success: true, id: published.id };
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+async function publishToTelegramChannel(opts: {
+  imageUrl: string;
+  headline: string;
+  caption: string;
+  igPermalink?: string;
+  fbPermalink?: string;
+}): Promise<ChannelSyncResult> {
+  const botToken = process.env.TELEGRAM_BOT_TOKEN;
+  const channelId = process.env.TELEGRAM_CHANNEL_ID;
+  if (!botToken || !channelId) {
+    return { success: false, error: 'Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHANNEL_ID' };
+  }
+
+  const baseBody = opts.caption
+    .replace(/\n—\n[\s\S]*$/, '')
+    .trim()
+    .slice(0, 650);
+
+  const lines = [
+    `📌 <b>${escapeHtml(opts.headline)}</b>`,
+    '',
+    escapeHtml(baseBody),
+    '',
+    `🌐 Try free: <a href="https://paperpe.in">paperpe.in</a>`,
+  ];
+  if (opts.igPermalink) {
+    lines.push(`📸 Instagram: <a href="${opts.igPermalink}">View &amp; Save Post</a>`);
+  }
+
+  const rowButtons: Array<{ text: string; url: string }> = [
+    { text: '🚀 Open PaperPe (Free)', url: 'https://paperpe.in' },
+  ];
+  if (opts.igPermalink) {
+    rowButtons.push({ text: '📸 Instagram', url: opts.igPermalink });
+  }
+  if (opts.fbPermalink) {
+    rowButtons.push({ text: '📘 Facebook', url: opts.fbPermalink });
+  }
+
+  const sendRes = await fetch(`https://api.telegram.org/bot${botToken}/sendPhoto`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      chat_id: channelId,
+      photo: opts.imageUrl,
+      caption: lines.join('\n').slice(0, 1020),
+      parse_mode: 'HTML',
+      reply_markup: { inline_keyboard: [rowButtons] },
+    }),
+  });
+  const sendJson = await sendRes.json();
+  if (!sendRes.ok || !sendJson.ok) {
+    return { success: false, error: sendJson?.description || `Telegram sendPhoto error (${sendRes.status})` };
+  }
+
+  const messageId = String(sendJson.result.message_id);
+  let pinned = false;
+  try {
+    const pinRes = await fetch(`https://api.telegram.org/bot${botToken}/pinChatMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: channelId,
+        message_id: sendJson.result.message_id,
+        disable_notification: true,
+      }),
+    });
+    const pinJson = await pinRes.json();
+    pinned = Boolean(pinRes.ok && pinJson.ok);
+  } catch {
+    pinned = false;
+  }
+
+  return { success: true, id: messageId, pinned };
+}
+
+async function publishSyncedSocialPost(
+  slug: string,
+  headline: string,
+  imageUrls: string[],
+  caption: string
+) {
+  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://paperpe.in').replace(/\/$/, '');
+  const storyCardUrl = `${baseUrl}/api/instagram/card?slug=${encodeURIComponent(slug)}&slide=1&format=story`;
+
   const igResult = await publishToInstagram(imageUrls, caption);
+  const igPermalink = await getInstagramPermalink(igResult.mediaId);
+
+  let storyResult: ChannelSyncResult;
+  try {
+    storyResult = await publishToInstagramStory(storyCardUrl);
+  } catch (err: any) {
+    storyResult = { success: false, error: err?.message || 'Instagram Story publish failed' };
+  }
 
   let fbResult: FacebookSyncResult;
   try {
     fbResult = await publishToFacebookPage(imageUrls, caption);
   } catch (err: any) {
     fbResult = { success: false, error: err?.message || 'Facebook publish failed' };
+  }
+
+  let tgResult: ChannelSyncResult;
+  try {
+    tgResult = await publishToTelegramChannel({
+      imageUrl: imageUrls[0],
+      headline,
+      caption,
+      igPermalink,
+      fbPermalink: fbResult.postId ? `https://www.facebook.com/${fbResult.postId}` : undefined,
+    });
+  } catch (err: any) {
+    tgResult = { success: false, error: err?.message || 'Telegram cross-share failed' };
   }
 
   const sb = getSupabaseLogClient();
@@ -197,6 +349,15 @@ async function publishSyncedSocialPost(slug: string, imageUrls: string[], captio
       success: true,
       posted_at: nowIso,
     });
+    if (storyResult.success) {
+      await sb.from('social_posts').insert({
+        tweet_text: caption,
+        tweet_type: `ig-story:${slug}`,
+        tweet_id: storyResult.id || null,
+        success: true,
+        posted_at: nowIso,
+      });
+    }
     if (fbResult.success) {
       await sb.from('social_posts').insert({
         tweet_text: caption,
@@ -206,9 +367,18 @@ async function publishSyncedSocialPost(slug: string, imageUrls: string[], captio
         posted_at: nowIso,
       });
     }
+    if (tgResult.success) {
+      await sb.from('social_posts').insert({
+        tweet_text: caption,
+        tweet_type: `tg:${slug}`,
+        tweet_id: tgResult.id || null,
+        success: true,
+        posted_at: nowIso,
+      });
+    }
   }
 
-  return { igResult, fbResult };
+  return { igResult, igPermalink, storyResult, fbResult, tgResult };
 }
 
 function buildPublicCardUrls(slug: string, slideCount: number): string[] {
@@ -274,8 +444,10 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const { igResult, fbResult } = await publishSyncedSocialPost(
+    const headline = template.slides[0]?.headline || template.slug;
+    const { igResult, igPermalink, storyResult, fbResult, tgResult } = await publishSyncedSocialPost(
       template.slug,
+      headline,
       imageUrls,
       template.caption
     );
@@ -284,8 +456,11 @@ export async function GET(req: NextRequest) {
       success: true,
       slug: template.slug,
       mediaId: igResult.mediaId,
+      permalink: igPermalink,
       imageUrls,
+      story: storyResult,
       facebook: fbResult,
+      telegram: tgResult,
     });
   } catch (err: any) {
     console.error('Instagram cron publish failed:', err);
@@ -333,12 +508,21 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { igResult, fbResult } = await publishSyncedSocialPost(template.slug, imageUrls, caption);
+    const headline = template.slides[0]?.headline || template.slug;
+    const { igResult, igPermalink, storyResult, fbResult, tgResult } = await publishSyncedSocialPost(
+      template.slug,
+      headline,
+      imageUrls,
+      caption
+    );
     return NextResponse.json({
       success: true,
       mediaId: igResult.mediaId,
+      permalink: igPermalink,
       slug: template.slug,
+      story: storyResult,
       facebook: fbResult,
+      telegram: tgResult,
     });
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Failed to publish' }, { status: 500 });

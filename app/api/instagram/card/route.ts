@@ -55,6 +55,8 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const slug = searchParams.get('slug') || undefined;
     const slideIndex = Math.max(0, (Number(searchParams.get('slide') || '1') || 1) - 1);
+    const format = searchParams.get('format') === 'story' ? 'story' : 'feed';
+    const canvasHeight = format === 'story' ? 1920 : 1350;
 
     const template = selectTemplateForDate(new Date(), slug);
     const resolvedSlideIdx = Math.min(slideIndex, template.slides.length - 1);
@@ -72,10 +74,11 @@ export async function GET(req: NextRequest) {
         slide,
         slideIndex: resolvedSlideIdx,
         logoDataUri,
+        format,
       }),
       {
         width: 1080,
-        height: 1350,
+        height: canvasHeight,
         fonts: getCardFonts(),
       }
     );
