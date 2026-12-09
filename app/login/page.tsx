@@ -1,15 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  formatFirebaseAuthError,
   isFirebaseConfigured,
-  sendFirebasePasswordReset,
   signInWithEmail,
   signInWithGoogle,
+  signOutFirebase,
+  subscribeAuthState,
 } from '@/lib/firebase/client';
-import { Mail, Lock, Loader2, Check } from 'lucide-react';
+import type { User as FirebaseUser } from 'firebase/auth';
+import { Mail, Lock, Loader2, Check, ArrowRight } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
 
 export default function LoginPage() {
@@ -19,14 +22,27 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState('');
+  const [notFoundEmail, setNotFoundEmail] = useState('');
   const [notice, setNotice] = useState('');
   const [redirectPath, setRedirectPath] = useState('/dashboard');
+  const [activeUser, setActiveUser] = useState<FirebaseUser | null>(null);
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const redirect = new URLSearchParams(window.location.search).get('redirect');
+    const params = new URLSearchParams(window.location.search);
+    const redirect = params.get('redirect');
     if (redirect && redirect.startsWith('/')) {
       setRedirectPath(redirect);
     }
+    const qEmail = params.get('email');
+    if (qEmail) {
+      setEmail(qEmail.trim());
+    }
+    const unsub = subscribeAuthState((u) => setActiveUser(u));
+    return () => {
+      unsub();
+      if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
+    };
   }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -35,15 +51,30 @@ export default function LoginPage() {
       setError('Firebase Auth is not configured in .env.local yet.');
       return;
     }
+    if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
+    const cleanEmail = email.trim().toLowerCase();
     setLoading(true);
     setError('');
+    setNotFoundEmail('');
     setNotice('');
 
     try {
-      await signInWithEmail(email, password);
+      await signInWithEmail(cleanEmail, password);
       router.push(redirectPath);
     } catch (err: any) {
-      setError(err?.message || 'Sign in failed. Check your email and password.');
+      const isUserMissing = err?.code === 'paperpe/user-not-found' || err?.code === 'auth/user-not-found';
+      if (isUserMissing) {
+        setError(`No account found for ${cleanEmail}. Switching you to Sign up...`);
+        setNotFoundEmail(cleanEmail);
+        setLoading(false);
+        const signupParams = new URLSearchParams({ email: cleanEmail, reason: 'not-found' });
+        if (redirectPath !== '/dashboard') signupParams.set('redirect', redirectPath);
+        redirectTimerRef.current = setTimeout(() => {
+          router.push(`/signup?${signupParams.toString()}`);
+        }, 700);
+        return;
+      }
+      setError(formatFirebaseAuthError(err, 'Sign in failed. Check your email and password.'));
       setLoading(false);
     }
   };
@@ -55,28 +86,14 @@ export default function LoginPage() {
     }
     setGoogleLoading(true);
     setError('');
+    setNotFoundEmail('');
     setNotice('');
     try {
       await signInWithGoogle();
       router.push(redirectPath);
     } catch (err: any) {
-      setError(err?.message || 'Google sign-in failed. Please try again.');
+      setError(formatFirebaseAuthError(err, 'Google sign-in failed. Please try again.'));
       setGoogleLoading(false);
-    }
-  };
-
-  const handleForgotPassword = async () => {
-    if (!email.trim()) {
-      router.push('/forgot-password');
-      return;
-    }
-    setError('');
-    setNotice('');
-    try {
-      await sendFirebasePasswordReset(email.trim());
-      setNotice(`Password reset link sent to ${email.trim()}.`);
-    } catch (err: any) {
-      setError(err?.message || 'Could not send reset email.');
     }
   };
 
@@ -114,9 +131,41 @@ export default function LoginPage() {
           <h1 className="rh-serif text-3xl font-normal text-theme-ink">Log in to PaperPe</h1>
           <p className="mt-1 text-sm text-theme-muted">Welcome back — sign in to your account</p>
 
+          {activeUser && !loading && !googleLoading && (
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#00C805]/30 bg-[#00C805]/10 px-4 py-3 text-xs text-theme-ink">
+              <span>
+                Signed in as{' '}
+                <strong>{activeUser.displayName || activeUser.email}</strong>
+              </span>
+              <div className="flex items-center gap-3">
+                <Link
+                  href={redirectPath}
+                  className="font-semibold text-[#009E04] hover:underline dark:text-[#CCFF00]"
+                >
+                  Dashboard →
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => signOutFirebase()}
+                  className="font-semibold text-theme-muted hover:text-[#FF5000]"
+                >
+                  Sign out
+                </button>
+              </div>
+            </div>
+          )}
+
           {error && (
             <div className="mt-5 rounded-2xl border border-[#FF5000]/30 bg-[#FF5000]/10 px-4 py-3 text-sm text-[#FF5000]">
-              {error}
+              <p>{error}</p>
+              {notFoundEmail && (
+                <Link
+                  href={`/signup?email=${encodeURIComponent(notFoundEmail)}&reason=not-found`}
+                  className="mt-2 inline-flex items-center gap-1 font-semibold underline"
+                >
+                  Create account for {notFoundEmail} now <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              )}
             </div>
           )}
 
@@ -190,13 +239,16 @@ export default function LoginPage() {
                 <input type="checkbox" className="rounded border-theme-border" />
                 Remember me
               </label>
-              <button
-                type="button"
-                onClick={handleForgotPassword}
+              <Link
+                href={
+                  email.trim()
+                    ? `/forgot-password?email=${encodeURIComponent(email.trim())}`
+                    : '/forgot-password'
+                }
                 className="font-semibold text-[#009E04] hover:underline dark:text-[#CCFF00]"
               >
                 Forgot password?
-              </button>
+              </Link>
             </div>
 
             <button

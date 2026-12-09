@@ -1,14 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  formatFirebaseAuthError,
   isFirebaseConfigured,
   signInWithGoogle,
+  signOutFirebase,
   signUpWithEmail,
 } from '@/lib/firebase/client';
-import { Mail, Lock, User, Loader2, CheckCircle, Check } from 'lucide-react';
+import { Mail, Lock, User, Loader2, CheckCircle, Check, ArrowRight } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
 
 export default function SignupPage() {
@@ -19,7 +21,29 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState('');
+  const [existsEmail, setExistsEmail] = useState('');
+  const [switchedNotice, setSwitchedNotice] = useState('');
+  const [redirectPath, setRedirectPath] = useState('/dashboard');
   const [success, setSuccess] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const qEmail = params.get('email');
+    const reason = params.get('reason');
+    const redirect = params.get('redirect');
+    if (redirect && redirect.startsWith('/')) {
+      setRedirectPath(redirect);
+    }
+    if (qEmail) {
+      const clean = qEmail.trim();
+      setEmail(clean);
+      if (reason === 'not-found') {
+        setSwitchedNotice(
+          `No account exists for ${clean} yet. We switched you to Sign up — create your free account below.`
+        );
+      }
+    }
+  }, []);
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,14 +51,19 @@ export default function SignupPage() {
       setError('Firebase Auth is not configured in .env.local yet.');
       return;
     }
+    const cleanEmail = email.trim().toLowerCase();
     setLoading(true);
     setError('');
+    setExistsEmail('');
 
     try {
-      await signUpWithEmail(name, email, password);
+      await signUpWithEmail(name, cleanEmail, password);
       setSuccess(true);
     } catch (err: any) {
-      setError(err?.message || 'Could not create account.');
+      if (err?.code === 'auth/email-already-in-use') {
+        setExistsEmail(cleanEmail);
+      }
+      setError(formatFirebaseAuthError(err, 'Could not create account.'));
     } finally {
       setLoading(false);
     }
@@ -47,11 +76,12 @@ export default function SignupPage() {
     }
     setGoogleLoading(true);
     setError('');
+    setExistsEmail('');
     try {
       await signInWithGoogle();
-      router.push('/dashboard');
+      router.push(redirectPath);
     } catch (err: any) {
-      setError(err?.message || 'Google sign-in failed. Please try again.');
+      setError(formatFirebaseAuthError(err, 'Google sign-in failed. Please try again.'));
       setGoogleLoading(false);
     }
   };
@@ -63,13 +93,28 @@ export default function SignupPage() {
           <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[#00C805]/15">
             <CheckCircle className="h-8 w-8 text-[#009E04] dark:text-[#CCFF00]" />
           </div>
-          <h1 className="rh-serif text-3xl font-normal text-theme-ink">Check your inbox</h1>
+          <h1 className="rh-serif text-3xl font-normal text-theme-ink">Account created</h1>
           <p className="mt-3 text-sm leading-6 text-theme-muted">
-            We sent a confirmation link to <strong className="text-theme-ink">{email}</strong>. Click it to activate your practice book.
+            Welcome to PaperPe, <strong className="text-theme-ink">{name || email}</strong>! Your ₹10,00,000 practice account is live. We also sent a verification email to <strong className="text-theme-ink">{email}</strong>.
           </p>
-          <Link href="/login" className="rh-pill-dark mt-6">
-            Back to login
-          </Link>
+          <div className="mt-6 flex flex-col gap-3">
+            <Link
+              href={redirectPath}
+              className="rh-pill-dark flex w-full items-center justify-center gap-2 py-3.5"
+            >
+              Continue to Dashboard <ArrowRight className="h-4 w-4" />
+            </Link>
+            <button
+              type="button"
+              onClick={async () => {
+                await signOutFirebase();
+                router.push(`/login?email=${encodeURIComponent(email.trim())}`);
+              }}
+              className="rh-pill-outline-light w-full py-3 text-sm"
+            >
+              Sign out &amp; test Log in
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -109,9 +154,26 @@ export default function SignupPage() {
           <h1 className="rh-serif text-3xl font-normal text-theme-ink">Create your account</h1>
           <p className="mt-1 text-sm text-theme-muted">Start practicing Indian markets risk-free</p>
 
+          {switchedNotice && (
+            <div className="mt-5 rounded-2xl border border-[#FF5000]/30 bg-[#FF5000]/10 px-4 py-3 text-sm text-[#FF5000]">
+              <p>{switchedNotice}</p>
+              <Link href="/login" className="mt-1.5 inline-block text-xs font-semibold underline">
+                Typed the wrong email? Back to Log in
+              </Link>
+            </div>
+          )}
+
           {error && (
             <div className="mt-5 rounded-2xl border border-[#FF5000]/30 bg-[#FF5000]/10 px-4 py-3 text-sm text-[#FF5000]">
-              {error}
+              <p>{error}</p>
+              {existsEmail && (
+                <Link
+                  href={`/login?email=${encodeURIComponent(existsEmail)}`}
+                  className="mt-2 inline-flex items-center gap-1 font-semibold underline"
+                >
+                  Log in with {existsEmail} <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              )}
             </div>
           )}
 

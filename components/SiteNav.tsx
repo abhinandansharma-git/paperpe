@@ -2,8 +2,10 @@
 
 import Link from 'next/link';
 import BrandLogo from './BrandLogo';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useState, useRef, useEffect } from 'react';
+import { signOutFirebase, subscribeAuthState } from '@/lib/firebase/client';
+import type { User as FirebaseUser } from 'firebase/auth';
 import {
   ChevronDown,
   Menu,
@@ -29,6 +31,7 @@ import {
   Percent,
   FileSpreadsheet,
   Coins,
+  LogOut,
 } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
 
@@ -95,10 +98,41 @@ const NAV_GROUPS: { id: string; label: string; items: NavItem[] }[] = [
 
 export default function SiteNav() {
   const path = usePathname() || '/';
+  const router = useRouter();
   const { theme, toggleTheme } = useTheme();
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [authUser, setAuthUser] = useState<FirebaseUser | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const navRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const unsub = subscribeAuthState((u) => {
+      setAuthUser(u);
+      setAuthReady(true);
+    });
+    return () => unsub();
+  }, []);
+
+  const displayName =
+    authUser?.displayName?.trim() ||
+    authUser?.email?.split('@')[0] ||
+    'Account';
+  const initials = displayName
+    .split(/[\s._-]+/)
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase() || 'U';
+
+  const handleLogout = async () => {
+    await signOutFirebase();
+    setMobileOpen(false);
+    if (path.startsWith('/dashboard') || path.startsWith('/admin')) {
+      router.push('/');
+    }
+  };
 
   useEffect(() => {
     setOpenMenu(null);
@@ -248,19 +282,57 @@ export default function SiteNav() {
             )}
           </button>
 
-          <Link
-            href="/login"
-            className="hidden rounded-full border border-[#dde1d7] bg-white px-4 py-2 text-sm font-medium text-[#0d0f0d] transition-all hover:border-[#0d0f0d] hover:bg-[#f4f6f1] dark:border-[#262b25] dark:bg-transparent dark:text-white dark:hover:border-white/50 dark:hover:bg-white/10 sm:inline-flex"
-          >
-            Log in
-          </Link>
-          <Link
-            href="/signup"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#0d0f0d] px-4 py-2.5 text-sm font-semibold tracking-tight text-[#CCFF00] transition-all duration-200 hover:-translate-y-px hover:bg-neutral-800 dark:bg-[#CCFF00] dark:text-black dark:hover:bg-[#d9ff33]"
-          >
-            Sign up
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </Link>
+          {authUser ? (
+            <div className="hidden items-center gap-2 sm:flex">
+              <Link
+                href="/dashboard"
+                title={authUser.email || displayName}
+                className="inline-flex items-center gap-2 rounded-full border border-[#dde1d7] bg-[#f4f6f1] py-1.5 pl-1.5 pr-3.5 text-sm font-semibold text-[#0d0f0d] transition-all hover:border-[#0d0f0d] dark:border-[#262b25] dark:bg-[#141714] dark:text-white dark:hover:border-[#CCFF00]"
+              >
+                {authUser.photoURL ? (
+                  <img
+                    src={authUser.photoURL}
+                    alt={displayName}
+                    className="h-6 w-6 rounded-full object-cover"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0d0f0d] text-[11px] font-bold text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black">
+                    {initials}
+                  </span>
+                )}
+                <span className="max-w-[140px] truncate">{displayName}</span>
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Log out"
+                aria-label="Log out"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#dde1d7] bg-white px-3 text-xs font-semibold text-[#464c44] transition-colors hover:border-[#FF5000]/50 hover:text-[#FF5000] dark:border-[#262b25] dark:bg-transparent dark:text-[#b5bbb3] dark:hover:border-[#FF5000]/60 dark:hover:text-[#FF5000]"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span className="hidden md:inline">Log out</span>
+              </button>
+            </div>
+          ) : authReady ? (
+            <>
+              <Link
+                href="/login"
+                className="hidden rounded-full border border-[#dde1d7] bg-white px-4 py-2 text-sm font-medium text-[#0d0f0d] transition-all hover:border-[#0d0f0d] hover:bg-[#f4f6f1] dark:border-[#262b25] dark:bg-transparent dark:text-white dark:hover:border-white/50 dark:hover:bg-white/10 sm:inline-flex"
+              >
+                Log in
+              </Link>
+              <Link
+                href="/signup"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#0d0f0d] px-4 py-2.5 text-sm font-semibold tracking-tight text-[#CCFF00] transition-all duration-200 hover:-translate-y-px hover:bg-neutral-800 dark:bg-[#CCFF00] dark:text-black dark:hover:bg-[#d9ff33]"
+              >
+                Sign up
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </>
+          ) : (
+            <div className="hidden h-9 w-[168px] sm:block" aria-hidden="true" />
+          )}
           <button
             type="button"
             className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#dde1d7] text-[#0d0f0d] transition-colors hover:bg-[#f4f6f1] dark:border-[#262b25] dark:text-white dark:hover:bg-white/10 lg:hidden"
@@ -321,20 +393,44 @@ export default function SiteNav() {
               >
                 Blog
               </Link>
-              <Link
-                href="/login"
-                onClick={() => setMobileOpen(false)}
-                className="rounded-full border border-[#dde1d7] bg-[#f4f6f1] px-4 py-2 text-sm text-[#0d0f0d] dark:border-[#262b25] dark:bg-[#141714] dark:text-[#f7f8f5]"
-              >
-                Log in
-              </Link>
-              <Link
-                href="/signup"
-                onClick={() => setMobileOpen(false)}
-                className="rh-pill-dark px-5 py-2 text-sm"
-              >
-                Get started free
-              </Link>
+              {authUser ? (
+                <>
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setMobileOpen(false)}
+                    className="inline-flex items-center gap-2 rounded-full border border-[#dde1d7] bg-[#f4f6f1] py-1.5 pl-2 pr-4 text-sm font-semibold text-[#0d0f0d] dark:border-[#262b25] dark:bg-[#141714] dark:text-[#f7f8f5]"
+                  >
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0d0f0d] text-[11px] font-bold text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black">
+                      {initials}
+                    </span>
+                    <span className="max-w-[180px] truncate">{displayName}</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#FF5000]/40 px-4 py-2 text-sm font-semibold text-[#FF5000]"
+                  >
+                    <LogOut className="h-4 w-4" /> Log out
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="rounded-full border border-[#dde1d7] bg-[#f4f6f1] px-4 py-2 text-sm text-[#0d0f0d] dark:border-[#262b25] dark:bg-[#141714] dark:text-[#f7f8f5]"
+                  >
+                    Log in
+                  </Link>
+                  <Link
+                    href="/signup"
+                    onClick={() => setMobileOpen(false)}
+                    className="rh-pill-dark px-5 py-2 text-sm"
+                  >
+                    Get started free
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </div>

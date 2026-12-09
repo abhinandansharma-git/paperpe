@@ -82,22 +82,110 @@ export async function signInWithGoogle() {
   return cred.user;
 }
 
+export class AuthFlowError extends Error {
+  code: string;
+  constructor(code: string, message: string) {
+    super(message);
+    this.name = 'AuthFlowError';
+    this.code = code;
+  }
+}
+
+export function formatFirebaseAuthError(err: any, fallback = 'Authentication failed. Please try again.'): string {
+  const code = err?.code || '';
+  switch (code) {
+    case 'paperpe/user-not-found':
+    case 'auth/user-not-found':
+      return err?.message || 'No account found with this email. Please sign up first.';
+    case 'auth/wrong-password':
+      return err?.message || 'Incorrect password. Try again or reset your password.';
+    case 'auth/invalid-credential':
+      return 'Incorrect email or password. Check your details and try again.';
+    case 'auth/invalid-email':
+      return 'Please enter a valid email address.';
+    case 'auth/email-already-in-use':
+      return 'An account already exists with this email. Please log in instead.';
+    case 'auth/weak-password':
+      return 'Password must be at least 6 characters long.';
+    case 'auth/too-many-requests':
+      return 'Too many failed attempts. Please wait a few minutes or reset your password.';
+    case 'auth/network-request-failed':
+      return 'Network error while reaching Firebase Auth. Check your connection and try again.';
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return 'Google sign-in popup was closed before completing.';
+    default:
+      return err?.message || fallback;
+  }
+}
+
+export async function checkAccountExists(email: string): Promise<boolean | null> {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return null;
+  try {
+    const res = await fetch('/api/auth/check-email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: normalized }),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return typeof data?.exists === 'boolean' ? data.exists : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function signInWithEmail(email: string, password: string) {
   const auth = getFirebaseAuth();
-  if (!auth) throw new Error('Firebase Auth is not configured.');
-  const cred = await signInWithEmailAndPassword(auth, email, password);
-  await syncFirebaseSession(cred.user);
-  return cred.user;
+  if (!auth) throw new AuthFlowError('auth/not-configured', 'Firebase Auth is not configured.');
+  const normalizedEmail = email.trim().toLowerCase();
+  try {
+    const cred = await signInWithEmailAndPassword(auth, normalizedEmail, password);
+    await syncFirebaseSession(cred.user);
+    return cred.user;
+  } catch (err: any) {
+    const code = err?.code || '';
+    if (code === 'auth/user-not-found') {
+      throw new AuthFlowError(
+        'paperpe/user-not-found',
+        `No account found for ${normalizedEmail}. Switching you to Sign up...`
+      );
+    }
+    if (code === 'auth/invalid-credential') {
+      const exists = await checkAccountExists(normalizedEmail);
+      if (exists === false) {
+        throw new AuthFlowError(
+          'paperpe/user-not-found',
+          `No account found for ${normalizedEmail}. Switching you to Sign up...`
+        );
+      }
+      if (exists === true) {
+        throw new AuthFlowError(
+          'auth/wrong-password',
+          'Incorrect password. If you signed up with Google, click Continue with Google — or reset your password below.'
+        );
+      }
+    }
+    throw new AuthFlowError(code || 'auth/error', formatFirebaseAuthError(err, 'Sign in failed.'));
+  }
 }
 
 export async function signUpWithEmail(name: string, email: string, password: string) {
   const auth = getFirebaseAuth();
-  if (!auth) throw new Error('Firebase Auth is not configured.');
-  const cred = await createUserWithEmailAndPassword(auth, email, password);
-  if (name.trim()) {
-    await updateProfile(cred.user, { displayName: name.trim() });
+  if (!auth) throw new AuthFlowError('auth/not-configured', 'Firebase Auth is not configured.');
+  const normalizedEmail = email.trim().toLowerCase();
+  const cleanName = name.trim();
+  const cred = await createUserWithEmailAndPassword(auth, normalizedEmail, password);
+  if (cleanName) {
+    await updateProfile(cred.user, { displayName: cleanName });
+    try {
+      await cred.user.getIdToken(true);
+    } catch {
+      // ignore force-refresh error; syncFirebaseSession passes fullName explicitly
+    }
   }
-  await syncFirebaseSession(cred.user, { fullName: name.trim(), isNew: true });
+  await syncFirebaseSession(cred.user, { fullName: cleanName, isNew: true });
   try {
     await sendEmailVerification(cred.user);
   } catch {
@@ -108,8 +196,15 @@ export async function signUpWithEmail(name: string, email: string, password: str
 
 export async function sendFirebasePasswordReset(email: string) {
   const auth = getFirebaseAuth();
-  if (!auth) throw new Error('Firebase Auth is not configured.');
-  await sendPasswordResetEmail(auth, email);
+  if (!auth) throw new AuthFlowError('auth/not-configured', 'Firebase Auth is not configured.');
+  const normalizedEmail = email.trim().toLowerCase();
+  const continueUrl =
+    typeof window !== 'undefined' ? `${window.location.origin}/login?email=${encodeURIComponent(normalizedEmail)}` : undefined;
+  await sendPasswordResetEmail(
+    auth,
+    normalizedEmail,
+    continueUrl ? { url: continueUrl, handleCodeInApp: false } : undefined
+  );
 }
 
 export async function signOutFirebase() {
