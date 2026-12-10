@@ -1,0 +1,143 @@
+const cleanEnv = (v?: string) => (v || '').replace(/[\uFEFF\r\n]/g, '').trim();
+
+function getYouTubeCreds() {
+  const clientId = cleanEnv(process.env.YOUTUBE_CLIENT_ID);
+  const clientSecret = cleanEnv(process.env.YOUTUBE_CLIENT_SECRET);
+  const refreshToken = cleanEnv(process.env.YOUTUBE_REFRESH_TOKEN);
+  return { clientId, clientSecret, refreshToken };
+}
+
+export function isYouTubeConfigured(): boolean {
+  const { clientId, clientSecret, refreshToken } = getYouTubeCreds();
+  return Boolean(clientId && clientSecret && refreshToken);
+}
+
+async function getAccessToken(): Promise<string> {
+  const { clientId, clientSecret, refreshToken } = getYouTubeCreds();
+  if (!clientId || !clientSecret || !refreshToken) {
+    throw new Error('Missing YOUTUBE_CLIENT_ID / YOUTUBE_CLIENT_SECRET / YOUTUBE_REFRESH_TOKEN env vars');
+  }
+
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      refresh_token: refreshToken,
+      grant_type: 'refresh_token',
+    }).toString(),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.access_token) {
+    throw new Error(json?.error_description || json?.error || `YouTube OAuth refresh failed (${res.status})`);
+  }
+  return json.access_token as string;
+}
+
+export interface YouTubeUploadResult {
+  success: boolean;
+  videoId?: string;
+  permalink?: string;
+  error?: string;
+}
+
+export async function uploadYouTubeShortFromUrl(opts: {
+  videoUrl: string;
+  title: string;
+  description: string;
+  tags?: string[];
+}): Promise<YouTubeUploadResult> {
+  if (!isYouTubeConfigured()) {
+    return {
+      success: false,
+      error: 'Missing YOUTUBE_CLIENT_ID / YOUTUBE_CLIENT_SECRET / YOUTUBE_REFRESH_TOKEN env vars',
+    };
+  }
+
+  try {
+    const [accessToken, videoRes] = await Promise.all([
+      getAccessToken(),
+      fetch(opts.videoUrl),
+    ]);
+
+    if (!videoRes.ok) {
+      throw new Error(`Failed to fetch Reel MP4 for YouTube (${videoRes.status})`);
+    }
+    const videoBuffer = Buffer.from(await videoRes.arrayBuffer());
+
+    const baseTitle = opts.title.replace(/\s+/g, ' ').trim();
+    const shortTitle = /#shorts\b/i.test(baseTitle)
+      ? baseTitle.slice(0, 100)
+      : `${baseTitle.slice(0, 91).trimEnd()} #Shorts`;
+
+    const cleanDesc = opts.description.trim();
+    const shortDescription = /#shorts\b/i.test(cleanDesc)
+      ? cleanDesc.slice(0, 4950)
+      : `${cleanDesc.slice(0, 4930)}\n\n#Shorts`;
+
+    const metadata = {
+      snippet: {
+        title: shortTitle,
+        description: shortDescription,
+        tags: opts.tags || ['PaperPe', 'Nifty50', 'OptionsTradingIndia', 'StockMarketIndia', 'Shorts'],
+        categoryId: '27', // Education
+        defaultLanguage: 'en-IN',
+      },
+      status: {
+        privacyStatus: 'public',
+        selfDeclaredMadeForKids: false,
+      },
+    };
+
+    const initRes = await fetch(
+      'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json; charset=UTF-8',
+          'X-Upload-Content-Length': String(videoBuffer.length),
+          'X-Upload-Content-Type': 'video/mp4',
+        },
+        body: JSON.stringify(metadata),
+      }
+    );
+
+    if (!initRes.ok) {
+      const errBody = await initRes.text().catch(() => '');
+      throw new Error(`YouTube upload init failed (${initRes.status}): ${errBody.slice(0, 300)}`);
+    }
+
+    const uploadUrl = initRes.headers.get('location');
+    if (!uploadUrl) {
+      throw new Error('YouTube resumable upload URL missing from response headers');
+    }
+
+    const upRes = await fetch(uploadUrl, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'video/mp4',
+        'Content-Length': String(videoBuffer.length),
+      },
+      body: videoBuffer,
+    });
+
+    const upJson = await upRes.json().catch(() => ({}));
+    if (!upRes.ok || !upJson.id) {
+      throw new Error(upJson?.error?.message || `YouTube video upload failed (${upRes.status})`);
+    }
+
+    return {
+      success: true,
+      videoId: upJson.id,
+      permalink: `https://youtube.com/shorts/${upJson.id}`,
+    };
+  } catch (err: any) {
+    console.error('YouTube Shorts upload failed:', err?.message || err);
+    return {
+      success: false,
+      error: err?.message || 'YouTube Shorts upload failed',
+    };
+  }
+}

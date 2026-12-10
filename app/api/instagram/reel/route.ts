@@ -7,6 +7,7 @@ import {
   resolveReelForDate,
   type ScheduledReel,
 } from '@/lib/instagram/reels';
+import { isYouTubeConfigured, uploadYouTubeShortFromUrl } from '@/agents/social/youtube';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -155,7 +156,8 @@ async function publishTgVideo(
   videoUrl: string,
   reel: ScheduledReel,
   igPermalink?: string,
-  fbPermalink?: string
+  fbPermalink?: string,
+  ytPermalink?: string
 ): Promise<{ success: boolean; messageId?: string; error?: string }> {
   const botToken = process.env.TELEGRAM_BOT_TOKEN;
   const channelId = process.env.TELEGRAM_CHANNEL_ID;
@@ -163,7 +165,7 @@ async function publishTgVideo(
     return { success: false, error: 'Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHANNEL_ID' };
   }
 
-  const body = reel.caption.replace(/\n—\n[\s\S]*$/, '').trim().slice(0, 650);
+  const body = reel.caption.replace(/\n—\n[\s\S]*$/, '').trim().slice(0, 620);
   const lines = [
     `🎬 <b>${escapeHtml(reel.headline)}</b>`,
     '',
@@ -174,12 +176,16 @@ async function publishTgVideo(
   if (igPermalink) {
     lines.push(`📸 Instagram Reel: <a href="${igPermalink}">Watch &amp; Save</a>`);
   }
+  if (ytPermalink) {
+    lines.push(`▶️ YouTube Shorts: <a href="${ytPermalink}">Watch</a>`);
+  }
 
   const rowButtons: Array<{ text: string; url: string }> = [
     { text: '🚀 Open PaperPe (Free)', url: 'https://paperpe.in' },
   ];
   if (igPermalink) rowButtons.push({ text: '📸 Instagram', url: igPermalink });
   if (fbPermalink) rowButtons.push({ text: '📘 Facebook', url: fbPermalink });
+  if (ytPermalink) rowButtons.push({ text: '▶️ YouTube', url: ytPermalink });
 
   const tgRes = await fetch(`https://api.telegram.org/bot${botToken}/sendVideo`, {
     method: 'POST',
@@ -209,17 +215,28 @@ async function publishScheduledReel(reel: ScheduledReel) {
 
   const videoUrl = getReelPublicUrl(reel.storageKey);
 
-  // Run Instagram Reel, Instagram Story, and Facebook Video concurrently to fit within Vercel timeout
-  const [igSettled, storySettled, fbResult] = await Promise.all([
+  // Run Instagram Reel, Instagram Story, Facebook Video, and YouTube Shorts concurrently
+  const [igSettled, storySettled, fbResult, ytResult] = await Promise.all([
     publishIgVideo(igUserId, accessToken, 'REELS', videoUrl, reel.caption),
     publishIgVideo(igUserId, accessToken, 'STORIES', videoUrl).then(
       (r) => ({ success: true as const, ...r }),
       (e: any) => ({ success: false as const, error: e?.message || 'Story publish failed' })
     ),
     publishFbVideo(igUserId, accessToken, videoUrl, reel),
+    uploadYouTubeShortFromUrl({
+      videoUrl,
+      title: reel.title,
+      description: reel.caption,
+    }),
   ]);
 
-  const tgResult = await publishTgVideo(videoUrl, reel, igSettled.permalink, fbResult.permalink);
+  const tgResult = await publishTgVideo(
+    videoUrl,
+    reel,
+    igSettled.permalink,
+    fbResult.permalink,
+    ytResult.permalink
+  );
 
   const sb = getSupabaseAdmin();
   if (sb) {
@@ -249,6 +266,23 @@ async function publishScheduledReel(reel: ScheduledReel) {
         posted_at: nowIso,
       });
     }
+    if (ytResult.success && ytResult.videoId) {
+      await sb.from('social_posts').insert({
+        tweet_text: reel.caption,
+        tweet_type: `yt-short:${reel.slug}`,
+        tweet_id: ytResult.videoId,
+        success: true,
+        posted_at: nowIso,
+      });
+    } else if (isYouTubeConfigured() && ytResult.error) {
+      await sb.from('social_posts').insert({
+        tweet_text: ytResult.error.slice(0, 1000),
+        tweet_type: `yt-short-error:${reel.slug}`,
+        tweet_id: null,
+        success: false,
+        posted_at: nowIso,
+      });
+    }
     if (tgResult.success && tgResult.messageId) {
       await sb.from('social_posts').insert({
         tweet_text: reel.caption,
@@ -267,6 +301,7 @@ async function publishScheduledReel(reel: ScheduledReel) {
     instagram: igSettled,
     story: storySettled,
     facebook: fbResult,
+    youtube: ytResult,
     telegram: tgResult,
   };
 }
