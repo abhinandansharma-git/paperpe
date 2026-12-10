@@ -88,8 +88,7 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const logoFile = isLight ? 'logo-mark.png' : 'logo-mark-dark.png';
-    const logoPath = path.join(process.cwd(), 'public', 'brand', logoFile);
+    const logoPath = path.join(process.cwd(), 'public', 'brand', 'logo-mark.png');
     const logoDataUri = `data:image/png;base64,${fs.readFileSync(logoPath).toString('base64')}`;
 
     const topicPlateMap: Record<string, string> = {

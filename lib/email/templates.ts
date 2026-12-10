@@ -79,7 +79,7 @@ export function welcomeEmail({ name }: { name: string }) {
                     <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                       <tr>
                         <td valign="middle" style="padding-right:12px;">
-                          <img src="https://paperpe.in/brand/logo-mark-dark.png" width="40" height="40" alt="PaperPe" style="display:block;border-radius:10px;border:1px solid #262b25;" />
+                          <img src="https://paperpe.in/brand/logo-mark.png" width="48" height="48" alt="PaperPe" style="display:block;border-radius:12px;" />
                         </td>
                         <td valign="middle">
                           <span style="display:block;font-size:18px;font-weight:700;color:#f7f8f5;letter-spacing:-0.3px;">PaperPe</span>
@@ -256,7 +256,7 @@ export function passwordResetEmail({
                     <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                       <tr>
                         <td valign="middle" style="padding-right:12px;">
-                          <img src="https://paperpe.in/brand/logo-mark-dark.png" width="40" height="40" alt="PaperPe" style="display:block;border-radius:10px;border:1px solid #262b25;" />
+                          <img src="https://paperpe.in/brand/logo-mark.png" width="48" height="48" alt="PaperPe" style="display:block;border-radius:12px;" />
                         </td>
                         <td valign="middle">
                           <span style="display:block;font-size:18px;font-weight:700;color:#f7f8f5;letter-spacing:-0.3px;">PaperPe</span>
@@ -369,7 +369,7 @@ export function purchaseEmail({
 <div style="${baseStyle}">
   <div style="${cardStyle}">
     <div style="${headerStyle}">
-      <div style="font-size:40px;margin-bottom:8px;">✅</div>
+      <img src="https://paperpe.in/brand/logo-mark.png" width="52" height="52" alt="PaperPe" style="display:inline-block;border-radius:12px;margin-bottom:12px;" />
       <h1 style="margin:0;color:white;font-size:22px;">Payment Successful!</h1>
     </div>
     <div style="${bodyStyle}">
@@ -435,6 +435,7 @@ export function newsletterEmail({
 <div style="${baseStyle}">
   <div style="${cardStyle}">
     <div style="${headerStyle}">
+      <img src="https://paperpe.in/brand/logo-mark.png" width="48" height="48" alt="PaperPe" style="display:inline-block;border-radius:12px;margin-bottom:10px;" />
       <p style="margin:0;color:rgba(255,255,255,0.7);font-size:13px;letter-spacing:2px;text-transform:uppercase;">PaperPe Weekly</p>
       <h1 style="margin:12px 0 0;color:white;font-size:22px;line-height:1.3;">${headline}</h1>
     </div>

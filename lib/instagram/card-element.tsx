@@ -460,12 +460,12 @@ export function InstagramCardElement({
           <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '16px' }}>
             <img
               src={logoDataUri}
-              width={64}
-              height={64}
+              width={72}
+              height={72}
               alt="PaperPe"
               style={{
-                width: '64px',
-                height: '64px',
+                width: '72px',
+                height: '72px',
                 borderRadius: '16px',
                 border: `2px solid ${p.borderCol}`,
               }}
@@ -1037,10 +1037,10 @@ export function InstagramCardElement({
           <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '12px' }}>
             <img
               src={logoDataUri}
-              width={28}
-              height={28}
+              width={32}
+              height={32}
               alt="PaperPe"
-              style={{ width: '28px', height: '28px', borderRadius: '8px' }}
+              style={{ width: '32px', height: '32px', borderRadius: '8px' }}
             />
             <span style={{ color: p.muted, fontSize: '21px', fontWeight: 400 }}>
               {slide.footerNote || 'paperpe.in · Free Indian trading tools'}

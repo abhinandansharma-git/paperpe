@@ -99,44 +99,13 @@ export async function compositePaperPeCornerBadge(
   bgFill = '#080A08'
 ): Promise<Buffer> {
   const logoPath = path.join(process.cwd(), 'public', 'brand', 'logo-mark.png');
-  const markBuf = await sharp(logoPath).resize(78, 78).png().toBuffer();
-  const fontBold = fs.readFileSync(path.join(process.cwd(), 'public', 'fonts', 'Geist-Bold.ttf'));
-
-  const labelSvg = await satori(
-    {
-      type: 'div',
-      props: {
-        style: {
-          width: '116px',
-          height: '116px',
-          backgroundColor: '#FFFFFF',
-          border: '2px solid #E2E8F0',
-          borderRadius: '18px',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'flex-end',
-          paddingBottom: '8px',
-          fontFamily: 'Geist',
-        },
-        children: {
-          type: 'span',
-          props: {
-            style: { fontSize: '14px', fontWeight: 700, color: '#0D0F0D' },
-            children: 'PaperPe',
-          },
-        },
-      },
-    } as any,
-    {
-      width: 116,
-      height: 116,
-      fonts: [{ name: 'Geist', data: fontBold, weight: 700, style: 'normal' }],
-    }
+  const badgeSize = 120;
+  const radiusMask = Buffer.from(
+    `<svg width="${badgeSize}" height="${badgeSize}"><rect x="0" y="0" width="${badgeSize}" height="${badgeSize}" rx="20" ry="20" fill="#ffffff"/></svg>`
   );
-
-  const badgeBase = await sharp(Buffer.from(labelSvg))
-    .composite([{ input: markBuf, left: 19, top: 8 }])
+  const badgeBase = await sharp(logoPath)
+    .resize(badgeSize, badgeSize)
+    .composite([{ input: radiusMask, blend: 'dest-in' }])
     .png()
     .toBuffer();
 
@@ -148,8 +117,8 @@ export async function compositePaperPeCornerBadge(
     .composite([
       {
         input: badgeBase,
-        left: width - 116 - marginRight,
-        top: height - 116 - marginBottom,
+        left: width - badgeSize - marginRight,
+        top: height - badgeSize - marginBottom,
       },
     ])
     .jpeg({ quality: 92, mozjpeg: true })
