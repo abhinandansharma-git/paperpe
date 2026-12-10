@@ -215,12 +215,29 @@ async function fetchNiftyNewsHeadlines(): Promise<Array<{ headline: string; sour
         xml.matchAll(/<item>[\s\S]*?<title>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?<\/title>[\s\S]*?<\/item>/g)
       );
       const parsed: Array<{ headline: string; source: string }> = [];
+      const seenFingerprints: Set<string>[] = [];
       for (const m of items) {
         const raw = decodeHtmlEntities(m[1]);
         const dashIdx = raw.lastIndexOf(' - ');
         const headline = dashIdx > 20 ? raw.slice(0, dashIdx).trim() : raw;
         const source = dashIdx > 20 ? raw.slice(dashIdx + 3).trim() : 'Market Wire';
-        if (headline && !parsed.some((p) => p.headline === headline)) {
+        if (!headline || /\(\^NSEI\)|Charts,\s*Data\s*&\s*News|Stock\s+Price\s+Today|Quote/i.test(headline)) {
+          continue;
+        }
+        const words = new Set(
+          headline
+            .toLowerCase()
+            .replace(/[^a-z0-9\s]/g, ' ')
+            .split(/\s+/)
+            .filter((w) => w.length > 3)
+        );
+        const isDup = seenFingerprints.some((prev) => {
+          let overlap = 0;
+          prev.forEach((w) => { if (words.has(w)) overlap++; });
+          return words.size > 0 && overlap / Math.min(words.size, prev.size || 1) >= 0.55;
+        });
+        if (!isDup) {
+          seenFingerprints.push(words);
           parsed.push({ headline, source });
         }
         if (parsed.length >= 3) break;
