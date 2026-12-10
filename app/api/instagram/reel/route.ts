@@ -340,12 +340,12 @@ export async function GET(req: NextRequest) {
 
     if (recent && recent.length > 0) {
       if (!explicitDay) {
-        const lastIstDate = new Date(recent[0].posted_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-        const todayIstDate = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-        if (lastIstDate === todayIstDate) {
+        const latestAt = new Date(recent[0].posted_at).getTime();
+        const sixHoursMs = 6 * 60 * 60 * 1000;
+        if (!Number.isNaN(latestAt) && Date.now() - latestAt < sixHoursMs) {
           return NextResponse.json({
             skipped: true,
-            reason: `Already published a scheduled Reel today (${todayIstDate} IST)`,
+            reason: 'Already published a scheduled Reel within 6 hours',
             lastPostedAt: recent[0].posted_at,
           });
         }
@@ -387,7 +387,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   if (body.action === 'list') {
     return NextResponse.json({
-      scheduleTimeIst: '3:00 PM IST (09:30 UTC daily)',
+      scheduleTimeIst: '1:00 PM & 9:00 PM IST (07:30 & 15:30 UTC daily)',
       startDate: '2026-12-11',
       reels: SCHEDULED_REELS.map((r) => ({
         day: r.day,

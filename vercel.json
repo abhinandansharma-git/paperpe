@@ -17,12 +17,16 @@
       "schedule": "37 3 * * *"
     },
     {
-      "path": "/api/instagram/post?slot=evening",
-      "schedule": "30 12 * * *"
+      "path": "/api/instagram/reel?slot=afternoon",
+      "schedule": "30 7 * * *"
     },
     {
-      "path": "/api/instagram/reel",
-      "schedule": "30 9 * * *"
+      "path": "/api/instagram/post?slot=evening",
+      "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/instagram/reel?slot=night",
+      "schedule": "30 15 * * *"
     }
   ]
 }

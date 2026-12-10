@@ -211,14 +211,11 @@ export function resolveReelForDate(
   if (istDate < REEL_SCHEDULE_START_DATE) {
     return {
       reel: null,
-      reason: `Scheduled to start ${REEL_SCHEDULE_START_DATE} at 3:00 PM IST (today IST is ${istDate})`,
+      reason: `Scheduled to start ${REEL_SCHEDULE_START_DATE} at 1:00 PM IST (today IST is ${istDate})`,
     };
   }
 
   const postedSet = new Set(postedSlugs);
-  const dated = SCHEDULED_REELS.find((r) => r.scheduleDate === istDate && !postedSet.has(r.slug));
-  if (dated) return { reel: dated };
-
   const nextUnposted = SCHEDULED_REELS.find((r) => !postedSet.has(r.slug));
   if (nextUnposted) return { reel: nextUnposted };
 
