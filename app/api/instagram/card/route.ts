@@ -51,6 +51,24 @@ function getCardFonts() {
   return cachedFonts;
 }
 
+const STOCK_LOGO_CACHE = new Map<string, string | null>();
+
+function loadStockLogoDataUri(symbol?: string): string | undefined {
+  if (!symbol) return undefined;
+  const key = symbol.replace(/[^A-Z0-9_-]/gi, '_');
+  if (STOCK_LOGO_CACHE.has(key)) {
+    return STOCK_LOGO_CACHE.get(key) || undefined;
+  }
+  const logoFile = path.join(process.cwd(), 'public', 'social', 'logos', `${key}.png`);
+  if (!fs.existsSync(logoFile)) {
+    STOCK_LOGO_CACHE.set(key, null);
+    return undefined;
+  }
+  const uri = `data:image/png;base64,${fs.readFileSync(logoFile).toString('base64')}`;
+  STOCK_LOGO_CACHE.set(key, uri);
+  return uri;
+}
+
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
@@ -61,10 +79,20 @@ export async function GET(req: NextRequest) {
 
     const { template } = await resolvePostTemplateForDate(new Date(), slug);
     const resolvedSlideIdx = Math.min(slideIndex, template.slides.length - 1);
-    const slide = template.slides[resolvedSlideIdx] || template.slides[0];
+    const rawSlide = template.slides[resolvedSlideIdx] || template.slides[0];
+    const slide = {
+      ...rawSlide,
+      kpis: rawSlide.kpis?.map((k) => ({
+        ...k,
+        iconDataUri: k.iconDataUri || loadStockLogoDataUri(k.symbol),
+      })),
+      bars: rawSlide.bars?.map((b) => ({
+        ...b,
+        iconDataUri: b.iconDataUri || loadStockLogoDataUri(b.symbol),
+      })),
+    };
     const palette = getCardPalette(template.theme);
 
-    const isLight = template.theme === 'stone-rule';
     const isStory = format === 'story';
 
     // When GEMINI_API_KEY / NANO_BANANA_API_KEY is configured, try full Nano Banana illustrated poster first

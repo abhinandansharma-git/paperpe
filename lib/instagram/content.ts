@@ -12,7 +12,13 @@ export interface IgSlide {
   kicker: string;
   headline: string;
   body: string;
-  kpis?: { label: string; value: string; tone?: 'green' | 'red' | 'accent' }[];
+  kpis?: {
+    label: string;
+    value: string;
+    tone?: 'green' | 'red' | 'accent';
+    symbol?: string;
+    iconDataUri?: string;
+  }[];
   comparison?: {
     leftTitle: string;
     leftItems: string[];
@@ -32,7 +38,14 @@ export interface IgSlide {
   statLabel?: string;
   statValue?: string;
   statSub?: string;
-  bars?: { label: string; value: string; pct: number; tone?: 'green' | 'red' | 'neutral' }[];
+  bars?: {
+    label: string;
+    value: string;
+    pct: number;
+    tone?: 'green' | 'red' | 'neutral';
+    symbol?: string;
+    iconDataUri?: string;
+  }[];
   footerNote?: string;
 }
 

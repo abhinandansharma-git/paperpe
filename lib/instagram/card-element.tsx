@@ -592,16 +592,33 @@ export function InstagramCardElement({
                     >
                       {kpi.label}
                     </span>
-                    <span
-                      style={{
-                        color: col,
-                        fontFamily: 'GeistMono',
-                        fontSize: '26px',
-                        fontWeight: 700,
-                      }}
-                    >
-                      {kpi.value}
-                    </span>
+                    <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '10px' }}>
+                      {kpi.iconDataUri ? (
+                        <img
+                          src={kpi.iconDataUri}
+                          width={32}
+                          height={32}
+                          alt={kpi.symbol || ''}
+                          style={{
+                            width: '32px',
+                            height: '32px',
+                            borderRadius: '9999px',
+                            border: `1.5px solid ${p.borderCol}`,
+                            flexShrink: 0,
+                          }}
+                        />
+                      ) : null}
+                      <span
+                        style={{
+                          color: col,
+                          fontFamily: 'GeistMono',
+                          fontSize: '26px',
+                          fontWeight: 700,
+                        }}
+                      >
+                        {kpi.value}
+                      </span>
+                    </div>
                   </div>
                 );
               })}
@@ -885,9 +902,26 @@ export function InstagramCardElement({
                         width: '100%',
                       }}
                     >
-                      <span style={{ color: p.ink, fontSize: '21px', fontWeight: 600 }}>
-                        {b.label}
-                      </span>
+                      <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '12px' }}>
+                        {b.iconDataUri ? (
+                          <img
+                            src={b.iconDataUri}
+                            width={32}
+                            height={32}
+                            alt={b.symbol || ''}
+                            style={{
+                              width: '32px',
+                              height: '32px',
+                              borderRadius: '9999px',
+                              border: `1.5px solid ${p.borderCol}`,
+                              flexShrink: 0,
+                            }}
+                          />
+                        ) : null}
+                        <span style={{ color: p.ink, fontSize: '21px', fontWeight: 600 }}>
+                          {b.label}
+                        </span>
+                      </div>
                       <span
                         style={{
                           color: barCol,
