@@ -48,7 +48,7 @@ async function graphPost(path: string, params: Record<string, string>) {
 }
 
 async function waitForVideoContainer(containerId: string, accessToken: string) {
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 26; i++) {
     const res = await fetch(
       `${GRAPH_BASE}/${encodeURIComponent(containerId)}?fields=status_code,status&access_token=${encodeURIComponent(accessToken)}`
     );
@@ -217,7 +217,10 @@ async function publishScheduledReel(reel: ScheduledReel) {
 
   // Run Instagram Reel, Instagram Story, Facebook Video, and YouTube Shorts concurrently
   const [igSettled, storySettled, fbResult, ytResult] = await Promise.all([
-    publishIgVideo(igUserId, accessToken, 'REELS', videoUrl, reel.caption),
+    publishIgVideo(igUserId, accessToken, 'REELS', videoUrl, reel.caption).then(
+      (r) => ({ success: true as const, ...r }),
+      (e: any) => ({ success: false as const, error: e?.message || 'Instagram Reel publish failed' })
+    ),
     publishIgVideo(igUserId, accessToken, 'STORIES', videoUrl).then(
       (r) => ({ success: true as const, ...r }),
       (e: any) => ({ success: false as const, error: e?.message || 'Story publish failed' })
@@ -233,7 +236,7 @@ async function publishScheduledReel(reel: ScheduledReel) {
   const tgResult = await publishTgVideo(
     videoUrl,
     reel,
-    igSettled.permalink,
+    igSettled.success ? igSettled.permalink : undefined,
     fbResult.permalink,
     ytResult.permalink
   );
@@ -241,13 +244,23 @@ async function publishScheduledReel(reel: ScheduledReel) {
   const sb = getSupabaseAdmin();
   if (sb) {
     const nowIso = new Date().toISOString();
-    await sb.from('social_posts').insert({
-      tweet_text: reel.caption,
-      tweet_type: `ig-reel:${reel.slug}`,
-      tweet_id: igSettled.mediaId,
-      success: true,
-      posted_at: nowIso,
-    });
+    if (igSettled.success) {
+      await sb.from('social_posts').insert({
+        tweet_text: reel.caption,
+        tweet_type: `ig-reel:${reel.slug}`,
+        tweet_id: igSettled.mediaId,
+        success: true,
+        posted_at: nowIso,
+      });
+    } else {
+      await sb.from('social_posts').insert({
+        tweet_text: igSettled.error.slice(0, 1000),
+        tweet_type: `ig-reel-error:${reel.slug}`,
+        tweet_id: null,
+        success: false,
+        posted_at: nowIso,
+      });
+    }
     if (storySettled.success) {
       await sb.from('social_posts').insert({
         tweet_text: reel.caption,
@@ -327,12 +340,12 @@ export async function GET(req: NextRequest) {
 
     if (recent && recent.length > 0) {
       if (!explicitDay) {
-        const latestAt = new Date(recent[0].posted_at).getTime();
-        const eighteenHoursMs = 18 * 60 * 60 * 1000;
-        if (!Number.isNaN(latestAt) && Date.now() - latestAt < eighteenHoursMs) {
+        const lastIstDate = new Date(recent[0].posted_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        const todayIstDate = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        if (lastIstDate === todayIstDate) {
           return NextResponse.json({
             skipped: true,
-            reason: 'Already published a scheduled Reel within 18 hours',
+            reason: `Already published a scheduled Reel today (${todayIstDate} IST)`,
             lastPostedAt: recent[0].posted_at,
           });
         }
