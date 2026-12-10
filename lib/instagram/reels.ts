@@ -211,7 +211,7 @@ export function resolveReelForDate(
   if (istDate < REEL_SCHEDULE_START_DATE) {
     return {
       reel: null,
-      reason: `Scheduled to start ${REEL_SCHEDULE_START_DATE} at 12:00 PM IST (today IST is ${istDate})`,
+      reason: `Scheduled to start ${REEL_SCHEDULE_START_DATE} at 3:00 PM IST (today IST is ${istDate})`,
     };
   }
 

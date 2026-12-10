@@ -339,7 +339,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   if (body.action === 'list') {
     return NextResponse.json({
-      scheduleTimeIst: '12:00 PM IST (06:30 UTC daily)',
+      scheduleTimeIst: '3:00 PM IST (09:30 UTC daily)',
       startDate: '2026-12-11',
       reels: SCHEDULED_REELS.map((r) => ({
         day: r.day,
