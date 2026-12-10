@@ -1,11 +1,13 @@
-﻿import { postTweet } from './twitter';
+import { postTweet } from './twitter';
 import { generateTweet, TWEET_TEMPLATES } from './content';
 import { createClient } from '@supabase/supabase-js';
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_KEY!
-);
+function getSupabaseAdmin() {
+  const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
+  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || '').trim();
+  if (!url || !key) return null;
+  return createClient(url, key);
+}
 
 export type TweetType = keyof typeof TWEET_TEMPLATES;
 
@@ -25,30 +27,36 @@ export async function runSocialAgent(tweetType?: TweetType) {
   console.log(`[Social Agent] Generating ${type} tweet...`);
   console.log(`[Social Agent] Content: ${tweet}`);
   
+  const supabase = getSupabaseAdmin();
+
   // Check if we posted recently (within 2 hours)
-  const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
-  const { data: recent } = await supabase
-    .from('social_posts')
-    .select('*')
-    .gte('posted_at', twoHoursAgo)
-    .limit(1);
-  
-  if (recent && recent.length > 0) {
-    console.log('[Social Agent] Posted recently, skipping...');
-    return { skipped: true, reason: 'Posted within last 2 hours' };
+  if (supabase) {
+    const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+    const { data: recent } = await supabase
+      .from('social_posts')
+      .select('*')
+      .gte('posted_at', twoHoursAgo)
+      .limit(1);
+
+    if (recent && recent.length > 0) {
+      console.log('[Social Agent] Posted recently, skipping...');
+      return { skipped: true, reason: 'Posted within last 2 hours' };
+    }
   }
   
   // Post the tweet
   const result = await postTweet(tweet);
   
   // Log to database
-  await supabase.from('social_posts').insert({
-    tweet_text: tweet,
-    tweet_type: type,
-    tweet_id: result.success ? result.id : null,
-    success: result.success,
-    posted_at: new Date().toISOString(),
-  });
+  if (supabase) {
+    await supabase.from('social_posts').insert({
+      tweet_text: tweet,
+      tweet_type: type,
+      tweet_id: result.success ? result.id : null,
+      success: result.success,
+      posted_at: new Date().toISOString(),
+    });
+  }
   
   return {
     success: result.success,
@@ -79,6 +87,9 @@ function getScheduledType(): TweetType {
 }
 
 export async function getPostHistory(limit = 10): Promise<PostHistory[]> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return [];
+
   const { data } = await supabase
     .from('social_posts')
     .select('*')

@@ -1,11 +1,26 @@
 import { TwitterApi } from 'twitter-api-v2';
 
 function getTwitterCreds() {
-  const appKey = (process.env.TWITTER_CONSUMER_KEY || process.env.X_API_KEY || '').trim();
-  const appSecret = (process.env.TWITTER_CONSUMER_SECRET || process.env.X_API_SECRET || '').trim();
-  const accessToken = (process.env.TWITTER_ACCESS_TOKEN || process.env.X_ACCESS_TOKEN || '').trim();
+  const appKey = (
+    process.env.TWITTER_CONSUMER_KEY ||
+    process.env.TWITTER_API_KEY ||
+    process.env.X_API_KEY ||
+    ''
+  ).trim();
+  const appSecret = (
+    process.env.TWITTER_CONSUMER_SECRET ||
+    process.env.TWITTER_API_SECRET ||
+    process.env.X_API_SECRET ||
+    ''
+  ).trim();
+  const accessToken = (
+    process.env.TWITTER_ACCESS_TOKEN ||
+    process.env.X_ACCESS_TOKEN ||
+    ''
+  ).trim();
   const accessSecret = (
     process.env.TWITTER_ACCESS_TOKEN_SECRET ||
+    process.env.TWITTER_ACCESS_SECRET ||
     process.env.X_ACCESS_TOKEN_SECRET ||
     ''
   ).trim();

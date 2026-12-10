@@ -402,6 +402,14 @@ async function publishSyncedSocialPost(
         success: true,
         posted_at: nowIso,
       });
+    } else if (xResult.error) {
+      await sb.from('social_posts').insert({
+        tweet_text: xResult.error.slice(0, 1000),
+        tweet_type: `x-error:${slug}`,
+        tweet_id: null,
+        success: false,
+        posted_at: nowIso,
+      });
     }
   }
 

@@ -2,12 +2,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import { postTweet } from '../../../../agents/social/twitter';
 import { generateTweet } from '../../../../agents/social/content';
 
-const AGENT_SECRET = process.env.AGENT_SECRET;
+function isAuthorized(request: NextRequest): boolean {
+  const authHeader = (request.headers.get('authorization') || '').trim();
+  const secrets = [process.env.AGENT_SECRET, process.env.CRON_SECRET]
+    .map((s) => (s || '').trim())
+    .filter(Boolean);
+  return secrets.some((secret) => authHeader === `Bearer ${secret}`);
+}
 
 export async function POST(request: NextRequest) {
   try {
-    const authHeader = request.headers.get('authorization');
-    if (!AGENT_SECRET || authHeader !== `Bearer ${AGENT_SECRET}`) {
+    if (!isAuthorized(request)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     
@@ -33,8 +38,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get('authorization');
-  if (!AGENT_SECRET || authHeader !== `Bearer ${AGENT_SECRET}`) {
+  if (!isAuthorized(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   
