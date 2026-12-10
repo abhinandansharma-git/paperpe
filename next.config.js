@@ -33,7 +33,7 @@ const nextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com https://apis.google.com https://accounts.google.com https://www.gstatic.com",
+              `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'"} https://checkout.razorpay.com https://apis.google.com https://accounts.google.com https://www.gstatic.com`,
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' data: https://fonts.gstatic.com",
               "img-src 'self' data: https: blob:",
@@ -43,6 +43,7 @@ const nextConfig = {
               "base-uri 'self'",
               "form-action 'self' https://accounts.google.com https://api.razorpay.com",
               "frame-ancestors 'none'",
+              'upgrade-insecure-requests',
             ].join('; '),
           },
           // Prevent DNS prefetch leaks

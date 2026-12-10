@@ -90,6 +90,11 @@ const rateMap = new Map<string, { count: number; reset: number }>();
 
 function isRateLimited(key: string, limit: number, windowMs: number): boolean {
   const now = Date.now();
+  if (rateMap.size > 2000) {
+    rateMap.forEach((v, k) => {
+      if (now > v.reset) rateMap.delete(k);
+    });
+  }
   const entry = rateMap.get(key);
   if (!entry || now > entry.reset) {
     rateMap.set(key, { count: 1, reset: now + windowMs });
@@ -136,6 +141,18 @@ export async function middleware(req: NextRequest) {
   }
 
   // ── Rate limiting per route type ──
+  if (pathname.startsWith('/api/auth/forgot-password')) {
+    if (isRateLimited(`auth-reset:${ip}`, 5, 60_000)) {
+      return NextResponse.json({ error: 'Too many reset attempts. Please try again in a minute.' }, { status: 429 });
+    }
+  }
+
+  if (pathname.startsWith('/api/auth/check-email')) {
+    if (isRateLimited(`auth-check:${ip}`, 8, 60_000)) {
+      return NextResponse.json({ error: 'Too many lookup requests. Please wait a minute.' }, { status: 429 });
+    }
+  }
+
   if (pathname.startsWith('/api/payment')) {
     if (isRateLimited(`pay:${ip}`, 10, 60_000)) {
       return NextResponse.json({ error: 'Too many payment requests. Try again later.' }, { status: 429 });

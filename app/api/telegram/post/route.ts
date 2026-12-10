@@ -141,10 +141,16 @@ ${tool.cta}
 #FreeTools #OptionsTrading #NIFTY #FnO #PaperPe`;
 }
 
+function isAuthorizedCron(req: NextRequest): boolean {
+  const secret = process.env.CRON_SECRET?.trim();
+  if (!secret) return false;
+  const authHeader = req.headers.get('authorization') || '';
+  return authHeader === `Bearer ${secret}`;
+}
+
 export async function POST(req: NextRequest) {
   // Verify cron secret
-  const authHeader = req.headers.get('authorization');
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isAuthorizedCron(req)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -177,8 +183,7 @@ export async function POST(req: NextRequest) {
 
 // GET is called by Vercel cron (Authorization: Bearer CRON_SECRET sent automatically)
 export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get('authorization');
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isAuthorizedCron(req)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

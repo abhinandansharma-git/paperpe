@@ -37,6 +37,7 @@ next-env.d.ts
 .vercel
 
 CREDENTIALS.md
+*-firebase-adminsdk-*.json
 .env.local
 .env*.local
 
