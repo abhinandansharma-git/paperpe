@@ -557,7 +557,7 @@ export default function AdminPage() {
               <h2 className="font-semibold text-theme-ink text-lg">Send email (Resend)</h2>
             </div>
             <p className="text-theme-muted text-sm mb-6">
-              Sends from your @paperpe.in address via Resend. Replies go to support@paperpe.in (Gmail via ImprovMX).
+              Sends in PaperPe&apos;s obsidian branded template via Resend, with Reply-To matching your chosen sender address.
             </p>
             <div className="space-y-4">
               <div>

@@ -455,6 +455,178 @@ export function newsletterEmail({
   };
 }
 
+// ─── Branded Support / Direct Reply Email ───────────────────────────────────
+function renderParagraphHtml(paragraph: string): string {
+  const urlRe = /(https?:\/\/[^\s<>]+)/g;
+  const parts: string[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = urlRe.exec(paragraph)) !== null) {
+    const idx = match.index;
+    if (idx > lastIndex) {
+      parts.push(escapeHtml(paragraph.slice(lastIndex, idx)).replace(/\r?\n/g, '<br/>'));
+    }
+    const rawUrl = match[0];
+    const trimmedUrl = rawUrl.replace(/[),.;!?]+$/, '');
+    const trailing = rawUrl.slice(trimmedUrl.length);
+    const safeUrl = escapeHtml(trimmedUrl);
+    parts.push(`<a href="${safeUrl}" style="color:#CCFF00;text-decoration:underline;">${safeUrl}</a>`);
+    if (trailing) {
+      parts.push(escapeHtml(trailing));
+    }
+    lastIndex = idx + rawUrl.length;
+  }
+  if (lastIndex < paragraph.length) {
+    parts.push(escapeHtml(paragraph.slice(lastIndex)).replace(/\r?\n/g, '<br/>'));
+  }
+  return parts.join('');
+}
+
+export function brandedMessageEmail({
+  subject,
+  message,
+  senderSubtitle = 'Direct Support',
+  badge = 'PaperPe Desk',
+  eyebrow = 'Message from PaperPe',
+  replyEmail = 'hello@paperpe.in',
+  ctaLabel = 'Open PaperPe →',
+  ctaUrl = 'https://paperpe.in/signup',
+}: {
+  subject: string;
+  message: string;
+  senderSubtitle?: string;
+  badge?: string;
+  eyebrow?: string;
+  replyEmail?: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+}) {
+  const safeSubject = escapeHtml(subject.trim() || 'Message from PaperPe');
+  const safeSubtitle = escapeHtml(senderSubtitle);
+  const safeBadge = escapeHtml(badge);
+  const safeEyebrow = escapeHtml(eyebrow);
+  const safeReplyEmail = escapeHtml(replyEmail);
+  const safeCtaLabel = escapeHtml(ctaLabel);
+  const safeCtaUrl = escapeHtml(ctaUrl);
+
+  const paragraphs = message
+    .trim()
+    .split(/\r?\n\s*\r?\n+/)
+    .filter(Boolean)
+    .map((para) => {
+      const htmlPara = renderParagraphHtml(para.trim());
+      return `<p style="margin:0 0 16px 0;font-size:15px;line-height:1.7;color:#d6dcd4;">${htmlPara}</p>`;
+    })
+    .join('\n                ');
+
+  return {
+    subject: subject.trim(),
+    html: `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${safeSubject}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#000000;color:#f7f8f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#000000;padding:36px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background-color:#0b0d0b;border:1px solid #262b25;border-radius:20px;overflow:hidden;">
+
+          <!-- Top Obsidian Brand Bar -->
+          <tr>
+            <td style="background-color:#000000;padding:24px 32px;border-bottom:1px solid #1e231d;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td align="left" valign="middle">
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                      <tr>
+                        <td valign="middle" style="padding-right:12px;">
+                          <img src="https://paperpe.in/brand/logo-mark.png" width="48" height="48" alt="PaperPe" style="display:block;border-radius:12px;" />
+                        </td>
+                        <td valign="middle">
+                          <span style="display:block;font-size:18px;font-weight:700;color:#f7f8f5;letter-spacing:-0.3px;">PaperPe</span>
+                          <span style="display:block;font-size:12px;color:#8e968c;">${safeSubtitle}</span>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td align="right" valign="middle">
+                    <span style="display:inline-block;padding:6px 12px;border-radius:9999px;background-color:#141714;border:1px solid #262b25;color:#CCFF00;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;">
+                      ${safeBadge}
+                    </span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Editorial Hero -->
+          <tr>
+            <td style="padding:36px 32px 20px 32px;">
+              <p style="margin:0 0 10px 0;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#CCFF00;">
+                ${safeEyebrow}
+              </p>
+              <h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:28px;font-weight:400;line-height:1.2;letter-spacing:-0.4px;color:#ffffff;">
+                ${safeSubject}
+              </h1>
+            </td>
+          </tr>
+
+          <!-- Message Card -->
+          <tr>
+            <td style="padding:0 32px 28px 32px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#121512;border:1px solid #262b25;border-radius:16px;padding:24px 24px 8px 24px;">
+                <tr>
+                  <td>
+                ${paragraphs}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Primary Pill CTA -->
+          <tr>
+            <td align="center" style="padding:0 32px 36px 32px;">
+              <a href="${safeCtaUrl}" style="display:inline-block;background-color:#CCFF00;color:#000000;font-size:15px;font-weight:700;text-decoration:none;padding:15px 34px;border-radius:9999px;letter-spacing:-0.2px;">
+                ${safeCtaLabel}
+              </a>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background-color:#080a08;border-top:1px solid #1e231d;padding:24px 32px;text-align:center;">
+              <p style="margin:0 0 8px 0;font-size:13px;color:#b2b9b0;">
+                Need help? Reply to this email or write to
+                <a href="mailto:${safeReplyEmail}" style="color:#CCFF00;text-decoration:none;">${safeReplyEmail}</a>
+              </p>
+              <p style="margin:0 0 10px 0;font-size:12px;color:#8e968c;">
+                <a href="https://t.me/paperpe_in" style="color:#8e968c;text-decoration:none;">Telegram</a>
+                &nbsp;·&nbsp;
+                <a href="https://www.instagram.com/paperpe.in/" style="color:#8e968c;text-decoration:none;">Instagram</a>
+                &nbsp;·&nbsp;
+                <a href="https://www.facebook.com/1542569392265528" style="color:#8e968c;text-decoration:none;">Facebook</a>
+                &nbsp;·&nbsp;
+                <a href="https://x.com/paperpe_in" style="color:#8e968c;text-decoration:none;">X</a>
+              </p>
+              <p style="margin:0;font-size:11px;color:#626a60;">
+                PaperPe · Built for Indian Traders · <a href="https://paperpe.in" style="color:#CCFF00;text-decoration:none;">paperpe.in</a>
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`,
+  };
+}
+
 // ─── Promo Email ────────────────────────────────────────────────────────────
 export function promoEmail({
   name,

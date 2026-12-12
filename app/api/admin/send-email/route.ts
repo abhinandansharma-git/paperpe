@@ -2,24 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   ADMIN_FROM_OPTIONS,
   type AdminFromKey,
-  REPLY_TO_SUPPORT,
+  EMAIL,
 } from '@/lib/email/addresses';
 import { sendTransactionalEmail } from '@/lib/email/resend';
+import { brandedMessageEmail } from '@/lib/email/templates';
 import { verifyAdminUser } from '@/lib/firebase/server';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function escapeHtml(value: string) {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
-}
-
-function textToHtml(text: string) {
-  return `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.6;color:#111">${escapeHtml(text).replace(/\n/g, '<br/>')}</div>`;
-}
 
 export async function POST(req: NextRequest) {
   const user = await verifyAdminUser(req);
@@ -61,12 +50,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid from address' }, { status: 400 });
   }
 
+  const replyEmail = EMAIL[fromKey];
+  const { html } = brandedMessageEmail({
+    subject,
+    message,
+    replyEmail,
+  });
+
   const { data, error } = (await sendTransactionalEmail({
     from: ADMIN_FROM_OPTIONS[fromKey],
     to,
     subject,
-    html: textToHtml(message),
-    replyTo: REPLY_TO_SUPPORT,
+    html,
+    replyTo: replyEmail,
   })) ?? { data: null, error: { message: 'Resend not configured' } };
 
   if (error || !data?.id) {
