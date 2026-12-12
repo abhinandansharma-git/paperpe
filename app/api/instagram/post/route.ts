@@ -11,6 +11,7 @@ import { isTwitterConfigured, postTweetWithImages } from '@/agents/social/twitte
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 const GRAPH_BASE = 'https://graph.facebook.com/v21.0';
 
@@ -48,17 +49,39 @@ async function graphPost(path: string, params: Record<string, string>) {
 }
 
 async function waitForContainerFinished(containerId: string, accessToken: string) {
-  for (let i = 0; i < 10; i++) {
+  let lastStatus = 'UNKNOWN';
+  for (let i = 0; i < 20; i++) {
     const res = await fetch(
       `${GRAPH_BASE}/${containerId}?fields=status_code,status&access_token=${encodeURIComponent(accessToken)}`
     );
     const json = await res.json();
-    if (json.status_code === 'FINISHED') return;
-    if (json.status_code === 'ERROR') {
-      throw new Error(json.status || 'Instagram rejected media container');
+    lastStatus = String(json?.status_code || 'UNKNOWN');
+    if (lastStatus === 'FINISHED') return;
+    if (lastStatus === 'ERROR' || lastStatus === 'EXPIRED') {
+      throw new Error(json?.status || `Instagram rejected media container (${lastStatus})`);
     }
-    await new Promise((r) => setTimeout(r, 1200));
+    await new Promise((r) => setTimeout(r, 1500));
   }
+  throw new Error(`Instagram media container not ready (${lastStatus})`);
+}
+
+async function publishContainerWithRetry(igUserId: string, creationId: string, accessToken: string) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await graphPost(`/${igUserId}/media_publish`, {
+        creation_id: creationId,
+        access_token: accessToken,
+      });
+    } catch (err: any) {
+      const msg = String(err?.message || '');
+      const isNotReady = /media id is not available/i.test(msg);
+      if (!isNotReady || attempt === 2) {
+        throw err;
+      }
+      await new Promise((r) => setTimeout(r, 2500));
+    }
+  }
+  throw new Error('Instagram media_publish failed after retries');
 }
 
 async function publishToInstagram(imageUrls: string[], caption: string) {
@@ -68,6 +91,9 @@ async function publishToInstagram(imageUrls: string[], caption: string) {
   if (!igUserId || !accessToken) {
     throw new Error('Missing INSTAGRAM_USER_ID or INSTAGRAM_ACCESS_TOKEN in environment variables.');
   }
+
+  // Warm generated JPEG card routes before Instagram's crawler fetches them
+  await Promise.allSettled(imageUrls.map((u) => fetch(u).then((r) => r.arrayBuffer())));
 
   let publishContainerId: string;
 
@@ -101,10 +127,7 @@ async function publishToInstagram(imageUrls: string[], caption: string) {
     await waitForContainerFinished(publishContainerId, accessToken);
   }
 
-  const published = await graphPost(`/${igUserId}/media_publish`, {
-    creation_id: publishContainerId,
-    access_token: accessToken,
-  });
+  const published = await publishContainerWithRetry(igUserId, publishContainerId, accessToken);
 
   return { creationId: publishContainerId, mediaId: published.id };
 }
@@ -199,16 +222,15 @@ async function publishToInstagramStory(storyImageUrl: string): Promise<ChannelSy
     return { success: false, error: 'Missing Instagram credentials' };
   }
 
+  await fetch(storyImageUrl).then((r) => r.arrayBuffer()).catch(() => {});
+
   const created = await graphPost(`/${igUserId}/media`, {
     media_type: 'STORIES',
     image_url: storyImageUrl,
     access_token: accessToken,
   });
   await waitForContainerFinished(created.id, accessToken);
-  const published = await graphPost(`/${igUserId}/media_publish`, {
-    creation_id: created.id,
-    access_token: accessToken,
-  });
+  const published = await publishContainerWithRetry(igUserId, created.id, accessToken);
 
   return { success: true, id: published.id };
 }
