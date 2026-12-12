@@ -458,7 +458,7 @@ export async function GET(req: NextRequest) {
   const slot: IgPostSlot | undefined =
     rawSlot === 'morning' || rawSlot === 'evening' ? rawSlot : undefined;
 
-  // Anti-burst spacing (4 hours allows morning + evening slots twice daily) & anti-repeat history
+  // Brief 20-minute double-fire guard only (never blocks morning/evening slots after a delay)
   const sb = getSupabaseLogClient();
   let recentSlugs: string[] = [];
   if (sb) {
@@ -472,11 +472,11 @@ export async function GET(req: NextRequest) {
 
     if (recent && recent.length > 0) {
       const latestAt = new Date(recent[0].posted_at).getTime();
-      const fourHoursMs = 4 * 60 * 60 * 1000;
-      if (!Number.isNaN(latestAt) && Date.now() - latestAt < fourHoursMs) {
+      const twentyMinutesMs = 20 * 60 * 1000;
+      if (!slug && !Number.isNaN(latestAt) && Date.now() - latestAt < twentyMinutesMs) {
         return NextResponse.json({
           skipped: true,
-          reason: 'Already posted within 4 hours',
+          reason: 'Already posted within 20 minutes (duplicate trigger guard)',
           lastPostedAt: recent[0].posted_at,
         });
       }

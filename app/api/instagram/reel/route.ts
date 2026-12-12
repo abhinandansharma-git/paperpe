@@ -341,11 +341,11 @@ export async function GET(req: NextRequest) {
     if (recent && recent.length > 0) {
       if (!explicitDay) {
         const latestAt = new Date(recent[0].posted_at).getTime();
-        const sixHoursMs = 6 * 60 * 60 * 1000;
-        if (!Number.isNaN(latestAt) && Date.now() - latestAt < sixHoursMs) {
+        const twentyMinutesMs = 20 * 60 * 1000;
+        if (!Number.isNaN(latestAt) && Date.now() - latestAt < twentyMinutesMs) {
           return NextResponse.json({
             skipped: true,
-            reason: 'Already published a scheduled Reel within 6 hours',
+            reason: 'Already published a scheduled Reel within 20 minutes (duplicate trigger guard)',
             lastPostedAt: recent[0].posted_at,
           });
         }
