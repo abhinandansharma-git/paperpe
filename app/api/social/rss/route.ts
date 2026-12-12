@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { SCHEDULED_REELS } from '@/lib/instagram/reels';
+import { SCHEDULED_REELS, getReelPublicUrl } from '@/lib/instagram/reels';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -139,6 +139,7 @@ export async function GET(req: NextRequest) {
     description: string;
     imageUrl: string;
     imageType: string;
+    mediaMedium: string;
   }
 
   const items: RssItem[] = [];
@@ -161,6 +162,7 @@ export async function GET(req: NextRequest) {
       description: rawCaption.replace(/\n—\n[\s\S]*$/, '').trim() || title,
       imageUrl,
       imageType: 'image/jpeg',
+      mediaMedium: 'image',
     });
   }
 
@@ -169,15 +171,20 @@ export async function GET(req: NextRequest) {
     if (!slug) continue;
     const reelMeta = SCHEDULED_REELS.find((r) => r.slug === slug);
     const ytId = findMatchingYoutubeId(slug, row.posted_at, ytRows);
-    const link = ytId
-      ? `https://youtube.com/shorts/${ytId}`
-      : 'https://www.instagram.com/paperpe.in/reels/';
-    const imageUrl = ytId
-      ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`
-      : `${baseUrl}/brand/og-card.png`;
+    const mp4Url = reelMeta ? getReelPublicUrl(reelMeta.storageKey) : undefined;
+    // Skip items without a direct MP4 when serving ?type=reels so IFTTT "Post a tweet with video" always gets a valid .mp4 URL
+    if (feedType === 'reels' && !mp4Url) continue;
+
+    const link =
+      mp4Url ||
+      (ytId ? `https://youtube.com/shorts/${ytId}` : 'https://www.instagram.com/paperpe.in/reels/');
+    const mediaUrl =
+      mp4Url ||
+      (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : `${baseUrl}/brand/og-card.png`);
+    const mediaType = mp4Url ? 'video/mp4' : ytId ? 'image/jpeg' : 'image/png';
+    const mediaMedium = mp4Url ? 'video' : 'image';
     const rawCaption = row.tweet_text || reelMeta?.caption || '';
-    // Keep <= 230 chars so appending "\n\n{{EntryUrl}}" stays comfortably under X's 280-char limit
-    const title = buildTweetTitle(rawCaption, 230, ' #Nifty50 #PaperPe', reelMeta?.headline);
+    const title = buildTweetTitle(rawCaption, 255, ' · paperpe.in #Nifty50 #PaperPe', reelMeta?.headline);
     items.push({
       guid: `paperpe-reel-${row.id}`,
       title,
@@ -185,8 +192,9 @@ export async function GET(req: NextRequest) {
       pubDate: new Date(row.posted_at).toUTCString(),
       postedMs: new Date(row.posted_at).getTime(),
       description: rawCaption.replace(/\n—\n[\s\S]*$/, '').trim() || title,
-      imageUrl,
-      imageType: ytId ? 'image/jpeg' : 'image/png',
+      imageUrl: mediaUrl,
+      imageType: mediaType,
+      mediaMedium,
     });
   }
 
@@ -209,9 +217,9 @@ export async function GET(req: NextRequest) {
       <guid isPermaLink="false">${escapeXmlAttr(item.guid)}</guid>
       <pubDate>${item.pubDate}</pubDate>
       <description><![CDATA[${escapeCdata(item.description)}]]></description>
-      <content:encoded><![CDATA[<p><img src="${escapeXmlAttr(item.imageUrl)}" alt="${escapeXmlAttr(item.title)}" /></p><p>${escapeCdata(item.description)}</p>]]></content:encoded>
+      <content:encoded><![CDATA[${item.mediaMedium === 'image' ? `<p><img src="${escapeXmlAttr(item.imageUrl)}" alt="${escapeXmlAttr(item.title)}" /></p>` : ''}<p>${escapeCdata(item.description)}</p>]]></content:encoded>
       <enclosure url="${escapeXmlAttr(item.imageUrl)}" length="150000" type="${item.imageType}" />
-      <media:content url="${escapeXmlAttr(item.imageUrl)}" medium="image" type="${item.imageType}" />
+      <media:content url="${escapeXmlAttr(item.imageUrl)}" medium="${item.mediaMedium}" type="${item.imageType}" />
     </item>`
     )
     .join('\n');
