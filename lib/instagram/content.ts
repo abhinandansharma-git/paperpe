@@ -1,4 +1,14 @@
-export type IgCardTheme = 'dark-brief' | 'stone-rule' | 'chart-stat' | 'tool-spotlight';
+export type IgCardTheme =
+  | 'dark-brief'
+  | 'stone-rule'
+  | 'chart-stat'
+  | 'tool-spotlight'
+  | 'sky-bull-grid'
+  | 'bear-table-alert'
+  | 'emerald-watchlist'
+  | 'chalk-slate-cards'
+  | 'vibrant-color-tiles'
+  | 'neon-growth-coin';
 export type IgPostSlot = 'morning' | 'evening';
 export type IgChartKind =
   | 'theta-decay'
@@ -62,7 +72,7 @@ export interface IgPostTemplate {
 export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   {
     slug: 'direction-right-still-lost',
-    theme: 'stone-rule',
+    theme: 'sky-bull-grid',
     slot: 'morning',
     tags: ['#OptionsTradingIndia', '#Nifty50', '#TradingPsychology', '#PaperPe'],
     slides: [
@@ -101,7 +111,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'drawdown-asymmetry',
-    theme: 'chart-stat',
+    theme: 'vibrant-color-tiles',
     slot: 'morning',
     tags: ['#RiskManagement', '#StockMarketIndia', '#FnOTrading'],
     slides: [
@@ -131,7 +141,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'hidden-brokerage-drag',
-    theme: 'dark-brief',
+    theme: 'neon-growth-coin',
     slot: 'evening',
     tags: ['#IntradayIndia', '#NiftyOptions', '#TraderHabits'],
     slides: [
@@ -149,7 +159,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'step-up-sip-effect',
-    theme: 'stone-rule',
+    theme: 'emerald-watchlist',
     slot: 'evening',
     tags: ['#PersonalFinanceIndia', '#MutualFundsIndia', '#WealthBuilding'],
     slides: [
@@ -177,7 +187,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'pre-expiry-checklist',
-    theme: 'dark-brief',
+    theme: 'bear-table-alert',
     slot: 'morning',
     weekdayOnly: true,
     tags: ['#NiftyExpiry', '#OptionChain', '#IndianStockMarket'],
@@ -196,7 +206,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'mcx-evening-discipline',
-    theme: 'tool-spotlight',
+    theme: 'chalk-slate-cards',
     slot: 'evening',
     tags: ['#MCXTrading', '#GoldMini', '#CrudeOilIndia'],
     slides: [
@@ -214,7 +224,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'paper-trade-before-real',
-    theme: 'stone-rule',
+    theme: 'sky-bull-grid',
     slot: 'evening',
     tags: ['#PaperTradingIndia', '#TradingDiscipline', '#BeginnerTradersIndia'],
     slides: [
@@ -232,7 +242,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'averaging-down-trap',
-    theme: 'chart-stat',
+    theme: 'vibrant-color-tiles',
     slot: 'morning',
     tags: ['#OptionsBuying', '#TradingMistakes', '#CapitalProtection'],
     slides: [
@@ -262,7 +272,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'expectancy-beats-winrate',
-    theme: 'dark-brief',
+    theme: 'neon-growth-coin',
     slot: 'evening',
     tags: ['#TradingEdge', '#RiskReward', '#PriceActionIndia'],
     slides: [
@@ -282,7 +292,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'vix-daily-range-math',
-    theme: 'tool-spotlight',
+    theme: 'emerald-watchlist',
     slot: 'morning',
     tags: ['#IndiaVIX', '#Nifty50', '#OptionsGreeks'],
     slides: [
@@ -300,7 +310,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'stt-and-turnover-tax',
-    theme: 'stone-rule',
+    theme: 'bear-table-alert',
     slot: 'evening',
     tags: ['#TaxPlanningIndia', '#FnOIndia', '#StockMarketTaxes'],
     slides: [
@@ -318,7 +328,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'mtf-interest-cost',
-    theme: 'chart-stat',
+    theme: 'chalk-slate-cards',
     slot: 'evening',
     tags: ['#SwingTradingIndia', '#MTF', '#DeliveryTrading'],
     slides: [
@@ -339,7 +349,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'greeks-theta-accelerate',
-    theme: 'dark-brief',
+    theme: 'sky-bull-grid',
     slot: 'morning',
     tags: ['#OptionGreeks', '#ThetaDecay', '#NiftyWeekly'],
     slides: [
@@ -368,7 +378,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'pivot-levels-before-open',
-    theme: 'tool-spotlight',
+    theme: 'vibrant-color-tiles',
     slot: 'morning',
     weekdayOnly: true,
     tags: ['#PriceAction', '#CPRTrading', '#IntradayLevels'],
@@ -387,7 +397,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'option-payoff-before-order',
-    theme: 'stone-rule',
+    theme: 'neon-growth-coin',
     slot: 'morning',
     tags: ['#OptionStrategies', '#BullCallSpread', '#IronCondor'],
     slides: [
@@ -405,7 +415,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'swp-retirement-runway',
-    theme: 'tool-spotlight',
+    theme: 'emerald-watchlist',
     slot: 'evening',
     tags: ['#SWPIndia', '#FinancialFreedom', '#RetirementPlanning'],
     slides: [
@@ -423,7 +433,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'virtual-terminal-10-lakhs',
-    theme: 'dark-brief',
+    theme: 'bear-table-alert',
     slot: 'morning',
     tags: ['#PaperTradingIndia', '#Nifty50', '#OptionsTradingIndia', '#PaperPe', '#StockMarketIndia'],
     slides: [
@@ -450,7 +460,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'pcr-sentiment-reader',
-    theme: 'chart-stat',
+    theme: 'chalk-slate-cards',
     slot: 'morning',
     tags: ['#PutCallRatio', '#OptionChain', '#NiftyOptions', '#IndianStockMarket', '#PaperPe'],
     slides: [
@@ -470,7 +480,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'live-stock-screener',
-    theme: 'stone-rule',
+    theme: 'sky-bull-grid',
     slot: 'morning',
     tags: ['#StockScreener', '#BreakoutStocks', '#SwingTradingIndia', '#NSEIndia', '#PaperPe'],
     slides: [
@@ -488,7 +498,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'market-mood-meter',
-    theme: 'tool-spotlight',
+    theme: 'vibrant-color-tiles',
     slot: 'morning',
     tags: ['#MarketSentiment', '#NiftyBankNifty', '#FearAndGreed', '#TradingPsychology', '#PaperPe'],
     slides: [
@@ -506,7 +516,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'smart-price-alerts',
-    theme: 'dark-brief',
+    theme: 'neon-growth-coin',
     slot: 'morning',
     tags: ['#PriceAlerts', '#IntradayTradingIndia', '#Discipline', '#TradingSetup', '#PaperPe'],
     slides: [
@@ -524,7 +534,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'events-calendar-check',
-    theme: 'stone-rule',
+    theme: 'emerald-watchlist',
     slot: 'morning',
     tags: ['#RBIPolicy', '#StockMarketNewsIndia', '#EarningsSeason', '#FnOTrading', '#PaperPe'],
     slides: [
@@ -542,7 +552,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'margin-leverage-check',
-    theme: 'chart-stat',
+    theme: 'bear-table-alert',
     slot: 'morning',
     tags: ['#MarginTrading', '#PositionSizing', '#FuturesTrading', '#RiskControl', '#PaperPe'],
     slides: [
@@ -562,7 +572,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'trade-journal-habit',
-    theme: 'stone-rule',
+    theme: 'chalk-slate-cards',
     slot: 'evening',
     tags: ['#TradingJournal', '#TraderDiscipline', '#SelfImprovement', '#StockMarketIndia', '#PaperPe'],
     slides: [
@@ -604,7 +614,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'analytics-equity-curve',
-    theme: 'dark-brief',
+    theme: 'sky-bull-grid',
     slot: 'evening',
     tags: ['#TradingAnalytics', '#ProfitableTrader', '#PnLReview', '#FnOIndia', '#PaperPe'],
     slides: [
@@ -632,7 +642,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'insider-bulk-deals',
-    theme: 'tool-spotlight',
+    theme: 'vibrant-color-tiles',
     slot: 'evening',
     tags: ['#InsiderTradingData', '#BulkDeals', '#SmartMoney', '#IndianStocks', '#PaperPe'],
     slides: [
@@ -650,7 +660,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'weekly-contests-leaderboard',
-    theme: 'chart-stat',
+    theme: 'neon-growth-coin',
     slot: 'evening',
     tags: ['#TradingContest', '#PaperTrading', '#Leaderboard', '#NiftyTraders', '#PaperPe'],
     slides: [
@@ -668,7 +678,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'tradingview-indicators-hub',
-    theme: 'dark-brief',
+    theme: 'emerald-watchlist',
     slot: 'evening',
     tags: ['#TradingView', '#PineScript', '#TechnicalAnalysisIndia', '#Charts', '#PaperPe'],
     slides: [
@@ -686,7 +696,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'free-trading-academy',
-    theme: 'dark-brief',
+    theme: 'bear-table-alert',
     slot: 'evening',
     tags: ['#LearnTrading', '#StockMarketBasics', '#OptionsEducation', '#FinancialLiteracy', '#PaperPe'],
     slides: [
@@ -733,7 +743,7 @@ export const IG_POST_TEMPLATES: IgPostTemplate[] = [
   },
   {
     slug: 'cagr-vs-absolute-return',
-    theme: 'chart-stat',
+    theme: 'chalk-slate-cards',
     slot: 'evening',
     tags: ['#CAGR', '#InvestingIndia', '#WealthCreation', '#MutualFunds', '#PaperPe'],
     slides: [

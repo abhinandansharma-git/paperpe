@@ -12,69 +12,271 @@ export interface CardPalette {
   accent: string;
   green: string;
   red: string;
+  bannerBg: string;
+  bannerInk: string;
+  highlightBg: string;
+  highlightInk: string;
+  surfaceInk: string;
+  surfaceMuted: string;
   isLight: boolean;
+  scrimTop: string;
+  scrimBottom: string;
+  gridTileLayout: boolean;
+  multiColorTiles: boolean;
 }
 
+const TILE_ACCENTS = [
+  '#16A34A', // Emerald
+  '#2563EB', // Royal Blue
+  '#7C3AED', // Vivid Purple
+  '#EA580C', // Warm Orange
+  '#DC2626', // Crimson
+  '#0D9488', // Teal
+];
+
 export function getCardPalette(theme: IgPostTemplate['theme']): CardPalette {
-  const isLight = theme === 'stone-rule';
-  if (isLight) {
-    return {
-      bg: '#F4F6F1',
-      bgGradEnd: '#EBF0E5',
-      cardBg: '#FFFFFF',
-      elevatedBg: '#F9FAF7',
-      borderCol: '#D8DFD1',
-      ink: '#0D0F0D',
-      muted: '#485046',
-      accent: '#008F04',
-      green: '#009E04',
-      red: '#E03E00',
-      isLight: true,
-    };
+  switch (theme) {
+    case 'sky-bull-grid':
+      return {
+        bg: '#DBEAFE',
+        bgGradEnd: '#EFF6FF',
+        cardBg: '#FFFFFF',
+        elevatedBg: '#F0F9FF',
+        borderCol: '#93C5FD',
+        ink: '#0F172A',
+        muted: '#334155',
+        accent: '#059669',
+        green: '#16A34A',
+        red: '#DC2626',
+        bannerBg: '#B91C1C',
+        bannerInk: '#FEF08A',
+        highlightBg: '#FDE047',
+        highlightInk: '#0F172A',
+        surfaceInk: '#0F172A',
+        surfaceMuted: '#475569',
+        isLight: true,
+        scrimTop: 'linear-gradient(180deg, rgba(219,234,254,0.92) 0%, rgba(239,246,255,0.68) 60%, rgba(239,246,255,0) 100%)',
+        scrimBottom: 'linear-gradient(0deg, rgba(239,246,255,0.95) 0%, rgba(239,246,255,0.75) 60%, rgba(239,246,255,0) 100%)',
+        gridTileLayout: true,
+        multiColorTiles: false,
+      };
+    case 'bear-table-alert':
+      return {
+        bg: '#E2E8F0',
+        bgGradEnd: '#F8FAFC',
+        cardBg: '#FFFFFF',
+        elevatedBg: '#F1F5F9',
+        borderCol: '#CBD5E1',
+        ink: '#0F172A',
+        muted: '#334155',
+        accent: '#B91C1C',
+        green: '#16A34A',
+        red: '#DC2626',
+        bannerBg: '#991B1B',
+        bannerInk: '#FFFFFF',
+        highlightBg: '#FACC15',
+        highlightInk: '#0F172A',
+        surfaceInk: '#0F172A',
+        surfaceMuted: '#475569',
+        isLight: true,
+        scrimTop: 'linear-gradient(180deg, rgba(241,245,249,0.95) 0%, rgba(241,245,249,0.72) 60%, rgba(241,245,249,0) 100%)',
+        scrimBottom: 'linear-gradient(0deg, rgba(248,250,252,0.95) 0%, rgba(248,250,252,0.78) 60%, rgba(248,250,252,0) 100%)',
+        gridTileLayout: false,
+        multiColorTiles: false,
+      };
+    case 'emerald-watchlist':
+      return {
+        bg: '#022C22',
+        bgGradEnd: '#064E3B',
+        cardBg: 'rgba(6, 56, 42, 0.94)',
+        elevatedBg: 'rgba(6, 78, 59, 0.95)',
+        borderCol: '#10B981',
+        ink: '#FFFFFF',
+        muted: '#A7F3D0',
+        accent: '#CCFF00',
+        green: '#4ADE80',
+        red: '#FF6B4A',
+        bannerBg: '#065F46',
+        bannerInk: '#CCFF00',
+        highlightBg: '#FACC15',
+        highlightInk: '#052E16',
+        surfaceInk: '#FFFFFF',
+        surfaceMuted: '#D1FAE5',
+        isLight: false,
+        scrimTop: 'linear-gradient(180deg, rgba(2,44,34,0.94) 0%, rgba(2,44,34,0.68) 60%, rgba(2,44,34,0) 100%)',
+        scrimBottom: 'linear-gradient(0deg, rgba(2,44,34,0.96) 0%, rgba(2,44,34,0.78) 60%, rgba(2,44,34,0) 100%)',
+        gridTileLayout: false,
+        multiColorTiles: false,
+      };
+    case 'chalk-slate-cards':
+      return {
+        bg: '#18181B',
+        bgGradEnd: '#27272A',
+        cardBg: '#FAF9F6',
+        elevatedBg: '#F4F4F5',
+        borderCol: '#D4D4D8',
+        ink: '#FFFFFF',
+        muted: '#E4E4E7',
+        accent: '#22C55E',
+        green: '#16A34A',
+        red: '#DC2626',
+        bannerBg: '#09090B',
+        bannerInk: '#FFFFFF',
+        highlightBg: '#FDE047',
+        highlightInk: '#09090B',
+        surfaceInk: '#09090B',
+        surfaceMuted: '#3F3F46',
+        isLight: false,
+        scrimTop: 'linear-gradient(180deg, rgba(24,24,27,0.88) 0%, rgba(24,24,27,0.55) 60%, rgba(24,24,27,0) 100%)',
+        scrimBottom: 'linear-gradient(0deg, rgba(24,24,27,0.92) 0%, rgba(24,24,27,0.68) 60%, rgba(24,24,27,0) 100%)',
+        gridTileLayout: true,
+        multiColorTiles: false,
+      };
+    case 'vibrant-color-tiles':
+      return {
+        bg: '#F8FAFC',
+        bgGradEnd: '#ECFDF5',
+        cardBg: '#FFFFFF',
+        elevatedBg: '#F1F5F9',
+        borderCol: '#CBD5E1',
+        ink: '#0F172A',
+        muted: '#475569',
+        accent: '#16A34A',
+        green: '#16A34A',
+        red: '#DC2626',
+        bannerBg: '#0F172A',
+        bannerInk: '#FACC15',
+        highlightBg: '#FACC15',
+        highlightInk: '#0F172A',
+        surfaceInk: '#0F172A',
+        surfaceMuted: '#475569',
+        isLight: true,
+        scrimTop: 'linear-gradient(180deg, rgba(248,250,252,0.92) 0%, rgba(248,250,252,0.65) 60%, rgba(248,250,252,0) 100%)',
+        scrimBottom: 'linear-gradient(0deg, rgba(248,250,252,0.95) 0%, rgba(248,250,252,0.75) 60%, rgba(248,250,252,0) 100%)',
+        gridTileLayout: true,
+        multiColorTiles: true,
+      };
+    case 'neon-growth-coin':
+      return {
+        bg: '#050B06',
+        bgGradEnd: '#0B160D',
+        cardBg: 'rgba(10, 18, 12, 0.92)',
+        elevatedBg: 'rgba(16, 28, 19, 0.94)',
+        borderCol: '#22C55E',
+        ink: '#FFFFFF',
+        muted: '#D1FAE5',
+        accent: '#4ADE80',
+        green: '#4ADE80',
+        red: '#FF5722',
+        bannerBg: '#4ADE80',
+        bannerInk: '#052E16',
+        highlightBg: '#4ADE80',
+        highlightInk: '#052E16',
+        surfaceInk: '#FFFFFF',
+        surfaceMuted: '#BBF7D0',
+        isLight: false,
+        scrimTop: 'linear-gradient(180deg, rgba(5,11,6,0.95) 0%, rgba(5,11,6,0.70) 60%, rgba(5,11,6,0) 100%)',
+        scrimBottom: 'linear-gradient(0deg, rgba(5,11,6,0.96) 0%, rgba(5,11,6,0.78) 60%, rgba(5,11,6,0) 100%)',
+        gridTileLayout: false,
+        multiColorTiles: false,
+      };
+    case 'stone-rule':
+      return {
+        bg: '#F4F6F1',
+        bgGradEnd: '#EBF0E5',
+        cardBg: '#FFFFFF',
+        elevatedBg: '#F9FAF7',
+        borderCol: '#D8DFD1',
+        ink: '#0D0F0D',
+        muted: '#485046',
+        accent: '#008F04',
+        green: '#009E04',
+        red: '#E03E00',
+        bannerBg: '#0D0F0D',
+        bannerInk: '#CCFF00',
+        highlightBg: '#CCFF00',
+        highlightInk: '#0D0F0D',
+        surfaceInk: '#0D0F0D',
+        surfaceMuted: '#485046',
+        isLight: true,
+        scrimTop: 'linear-gradient(180deg, rgba(244,246,241,0.96) 0%, rgba(244,246,241,0.72) 55%, rgba(244,246,241,0) 100%)',
+        scrimBottom: 'linear-gradient(0deg, rgba(244,246,241,0.98) 0%, rgba(244,246,241,0.82) 58%, rgba(244,246,241,0) 100%)',
+        gridTileLayout: false,
+        multiColorTiles: false,
+      };
+    case 'chart-stat':
+      return {
+        bg: '#090D16',
+        bgGradEnd: '#0E1624',
+        cardBg: '#111827',
+        elevatedBg: '#162033',
+        borderCol: '#243046',
+        ink: '#F8FAFC',
+        muted: '#A8B3C5',
+        accent: '#CCFF00',
+        green: '#00E676',
+        red: '#FF5722',
+        bannerBg: '#1E293B',
+        bannerInk: '#CCFF00',
+        highlightBg: '#CCFF00',
+        highlightInk: '#090D16',
+        surfaceInk: '#F8FAFC',
+        surfaceMuted: '#A8B3C5',
+        isLight: false,
+        scrimTop: 'linear-gradient(180deg, rgba(8,10,14,0.94) 0%, rgba(8,10,14,0.68) 55%, rgba(8,10,14,0) 100%)',
+        scrimBottom: 'linear-gradient(0deg, rgba(8,10,14,0.96) 0%, rgba(8,10,14,0.78) 60%, rgba(8,10,14,0) 100%)',
+        gridTileLayout: false,
+        multiColorTiles: false,
+      };
+    case 'tool-spotlight':
+      return {
+        bg: '#07110C',
+        bgGradEnd: '#0C1B13',
+        cardBg: '#0F1E16',
+        elevatedBg: '#14281E',
+        borderCol: '#1F3A2C',
+        ink: '#F5FAF6',
+        muted: '#A6BEB0',
+        accent: '#CCFF00',
+        green: '#00E676',
+        red: '#FF5722',
+        bannerBg: '#008F04',
+        bannerInk: '#FFFFFF',
+        highlightBg: '#CCFF00',
+        highlightInk: '#07110C',
+        surfaceInk: '#F5FAF6',
+        surfaceMuted: '#A6BEB0',
+        isLight: false,
+        scrimTop: 'linear-gradient(180deg, rgba(8,10,14,0.94) 0%, rgba(8,10,14,0.68) 55%, rgba(8,10,14,0) 100%)',
+        scrimBottom: 'linear-gradient(0deg, rgba(8,10,14,0.96) 0%, rgba(8,10,14,0.78) 60%, rgba(8,10,14,0) 100%)',
+        gridTileLayout: false,
+        multiColorTiles: false,
+      };
+    default:
+      return {
+        bg: '#080A08',
+        bgGradEnd: '#101410',
+        cardBg: '#121612',
+        elevatedBg: '#181D18',
+        borderCol: '#252B25',
+        ink: '#F7F8F5',
+        muted: '#B2B9B0',
+        accent: '#CCFF00',
+        green: '#00E676',
+        red: '#FF5722',
+        bannerBg: '#181D18',
+        bannerInk: '#CCFF00',
+        highlightBg: '#CCFF00',
+        highlightInk: '#080A08',
+        surfaceInk: '#F7F8F5',
+        surfaceMuted: '#B2B9B0',
+        isLight: false,
+        scrimTop: 'linear-gradient(180deg, rgba(8,10,14,0.94) 0%, rgba(8,10,14,0.68) 55%, rgba(8,10,14,0) 100%)',
+        scrimBottom: 'linear-gradient(0deg, rgba(8,10,14,0.96) 0%, rgba(8,10,14,0.78) 60%, rgba(8,10,14,0) 100%)',
+        gridTileLayout: false,
+        multiColorTiles: false,
+      };
   }
-  if (theme === 'chart-stat') {
-    return {
-      bg: '#090D16',
-      bgGradEnd: '#0E1624',
-      cardBg: '#111827',
-      elevatedBg: '#162033',
-      borderCol: '#243046',
-      ink: '#F8FAFC',
-      muted: '#A8B3C5',
-      accent: '#CCFF00',
-      green: '#00E676',
-      red: '#FF5722',
-      isLight: false,
-    };
-  }
-  if (theme === 'tool-spotlight') {
-    return {
-      bg: '#07110C',
-      bgGradEnd: '#0C1B13',
-      cardBg: '#0F1E16',
-      elevatedBg: '#14281E',
-      borderCol: '#1F3A2C',
-      ink: '#F5FAF6',
-      muted: '#A6BEB0',
-      accent: '#CCFF00',
-      green: '#00E676',
-      red: '#FF5722',
-      isLight: false,
-    };
-  }
-  return {
-    bg: '#080A08',
-    bgGradEnd: '#101410',
-    cardBg: '#121612',
-    elevatedBg: '#181D18',
-    borderCol: '#252B25',
-    ink: '#F7F8F5',
-    muted: '#B2B9B0',
-    accent: '#CCFF00',
-    green: '#00E676',
-    red: '#FF5722',
-    isLight: false,
-  };
 }
 
 interface CardRenderProps {
@@ -105,7 +307,6 @@ function renderChartPlot(kind: IgChartKind, p: CardPalette, customSeries?: numbe
   const w = 852;
   const h = 210;
 
-  // Curve definitions crafted per financial concept
   const configs: Record<
     IgChartKind,
     {
@@ -136,10 +337,10 @@ function renderChartPlot(kind: IgChartKind, p: CardPalette, customSeries?: numbe
       area: 'M 24 188 C 280 170, 560 112, 832 24 L 832 200 L 24 200 Z',
       secondary: 'M 24 188 C 280 178, 560 148, 832 104',
       primaryColor: p.green,
-      secondaryColor: p.muted,
+      secondaryColor: p.surfaceMuted,
       dots: [
         { x: 832, y: 24, color: p.green },
-        { x: 832, y: 104, color: p.muted },
+        { x: 832, y: 104, color: p.surfaceMuted },
       ],
       legendLeft: '10% Step-Up SIP (₹1.30 Cr)',
       legendRight: 'Flat SIP (₹75.7L)',
@@ -163,7 +364,7 @@ function renderChartPlot(kind: IgChartKind, p: CardPalette, customSeries?: numbe
       primaryColor: p.accent,
       dots: [
         { x: 280, y: 166, color: p.red },
-        { x: 420, y: 105, color: p.ink },
+        { x: 420, y: 105, color: p.surfaceInk },
         { x: 560, y: 44, color: p.green },
       ],
       legendLeft: 'Defined Risk Floor',
@@ -202,7 +403,21 @@ function renderChartPlot(kind: IgChartKind, p: CardPalette, customSeries?: numbe
   const primaryPath = dynamicSeries ? dynamicSeries.primary : c.primary;
   const areaPath = dynamicSeries ? dynamicSeries.area : c.area;
   const dots = dynamicSeries
-    ? [{ x: 24, y: buildSeriesSvgPaths(customSeries!).endDot ? Number((186 - ((customSeries![0] - Math.min(...customSeries!)) / Math.max(1e-6, Math.max(...customSeries!) - Math.min(...customSeries!))) * 160).toFixed(1)) : 186, color: p.accent }, { x: dynamicSeries.endDot.x, y: dynamicSeries.endDot.y, color: p.green }]
+    ? [
+        {
+          x: 24,
+          y: Number(
+            (
+              186 -
+              ((customSeries![0] - Math.min(...customSeries!)) /
+                Math.max(1e-6, Math.max(...customSeries!) - Math.min(...customSeries!))) *
+                160
+            ).toFixed(1)
+          ),
+          color: p.accent,
+        },
+        { x: dynamicSeries.endDot.x, y: dynamicSeries.endDot.y, color: p.green },
+      ]
     : c.dots;
   const legendLeft = dynamicSeries ? 'NIFTY 50 Historic Trend' : c.legendLeft;
   const legendRight = dynamicSeries ? undefined : c.legendRight;
@@ -212,43 +427,27 @@ function renderChartPlot(kind: IgChartKind, p: CardPalette, customSeries?: numbe
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
         <defs>
           <linearGradient id={`grad-${kind}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={c.primaryColor} stopOpacity="0.30" />
+            <stop offset="0%" stopColor={c.primaryColor} stopOpacity="0.32" />
             <stop offset="100%" stopColor={c.primaryColor} stopOpacity="0.02" />
           </linearGradient>
         </defs>
-        {/* Subtle horizontal chart gridlines */}
         <line x1="20" y1="44" x2={w - 20} y2="44" stroke={p.borderCol} strokeWidth="1.5" strokeDasharray="6 6" />
         <line x1="20" y1="104" x2={w - 20} y2="104" stroke={p.borderCol} strokeWidth="1.5" strokeDasharray="6 6" />
         <line x1="20" y1="164" x2={w - 20} y2="164" stroke={p.borderCol} strokeWidth="1.5" strokeDasharray="6 6" />
-
         <path d={areaPath} fill={`url(#grad-${kind})`} />
         {!dynamicSeries && c.secondary ? (
           <path
             d={c.secondary}
             fill="none"
-            stroke={c.secondaryColor || p.muted}
+            stroke={c.secondaryColor || p.surfaceMuted}
             strokeWidth="4"
             strokeDasharray="10 8"
             strokeLinecap="round"
           />
         ) : null}
-        <path
-          d={primaryPath}
-          fill="none"
-          stroke={c.primaryColor}
-          strokeWidth="6"
-          strokeLinecap="round"
-        />
+        <path d={primaryPath} fill="none" stroke={c.primaryColor} strokeWidth="6" strokeLinecap="round" />
         {dots.map((d, idx) => (
-          <circle
-            key={idx}
-            cx={d.x}
-            cy={d.y}
-            r="9"
-            fill={d.color}
-            stroke={p.cardBg}
-            strokeWidth="4"
-          />
+          <circle key={idx} cx={d.x} cy={d.y} r="9" fill={d.color} stroke={p.cardBg} strokeWidth="4" />
         ))}
       </svg>
 
@@ -265,7 +464,7 @@ function renderChartPlot(kind: IgChartKind, p: CardPalette, customSeries?: numbe
         <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '18px' }}>
           <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '8px' }}>
             <div style={{ width: '12px', height: '12px', borderRadius: '6px', backgroundColor: c.primaryColor }} />
-            <span style={{ color: p.ink, fontSize: '16px', fontWeight: 600 }}>{legendLeft}</span>
+            <span style={{ color: p.surfaceInk, fontSize: '16px', fontWeight: 600 }}>{legendLeft}</span>
           </div>
           {legendRight ? (
             <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '8px' }}>
@@ -274,10 +473,10 @@ function renderChartPlot(kind: IgChartKind, p: CardPalette, customSeries?: numbe
                   width: '12px',
                   height: '12px',
                   borderRadius: '6px',
-                  backgroundColor: c.secondaryColor || p.muted,
+                  backgroundColor: c.secondaryColor || p.surfaceMuted,
                 }}
               />
-              <span style={{ color: p.muted, fontSize: '16px', fontWeight: 400 }}>{legendRight}</span>
+              <span style={{ color: p.surfaceMuted, fontSize: '16px', fontWeight: 400 }}>{legendRight}</span>
             </div>
           ) : null}
         </div>
@@ -299,16 +498,17 @@ export function InstagramCardElement({
   const isStory = format === 'story';
   const canvasHeight = isStory ? 1920 : 1350;
   const rightFooter = isStory
-    ? 'New Post · Follow @paperpe.in'
+    ? 'Follow @paperpe.in →'
     : totalSlides > 1 && slideIndex < totalSlides - 1
-      ? 'Swipe →'
-      : 'Follow @paperpe.in';
+      ? 'Swipe for Rule →'
+      : 'Save & Share · @paperpe.in';
 
+  const hasStockBarLogos = Boolean(slide.bars?.some((b) => Boolean(b.iconDataUri)));
   const hasDenseVisual = Boolean(
     slide.kpis?.length && (slide.chartSvg || slide.steps?.length || slide.comparison || slide.bars?.length)
   );
-  const headlineSize = hasDenseVisual ? '46px' : '52px';
-  const bodySize = hasDenseVisual ? '25px' : '28px';
+  const headlineSize = hasDenseVisual ? '42px' : '48px';
+  const bodySize = hasDenseVisual ? '23px' : '26px';
 
   return (
     <div
@@ -324,7 +524,7 @@ export function InstagramCardElement({
         overflow: 'hidden',
       }}
     >
-      {/* Optional Nano Banana visual backdrop + top/bottom readability scrims */}
+      {/* Backdrop illustration */}
       {backdropDataUri ? (
         <img
           src={backdropDataUri}
@@ -337,7 +537,7 @@ export function InstagramCardElement({
             left: '0px',
             width: '1080px',
             height: '1350px',
-            opacity: p.isLight ? 0.94 : 0.92,
+            opacity: p.isLight ? 0.94 : 0.9,
           }}
         />
       ) : null}
@@ -349,10 +549,8 @@ export function InstagramCardElement({
             top: 0,
             left: 0,
             width: '1080px',
-            height: isStory ? '620px' : '440px',
-            backgroundImage: p.isLight
-              ? 'linear-gradient(180deg, rgba(244,246,241,0.96) 0%, rgba(244,246,241,0.72) 55%, rgba(244,246,241,0) 100%)'
-              : 'linear-gradient(180deg, rgba(8,10,14,0.94) 0%, rgba(8,10,14,0.68) 55%, rgba(8,10,14,0) 100%)',
+            height: isStory ? '620px' : '460px',
+            backgroundImage: p.scrimTop,
           }}
         />
       ) : null}
@@ -365,89 +563,25 @@ export function InstagramCardElement({
             left: 0,
             width: '1080px',
             height: isStory ? '960px' : '640px',
-            backgroundImage: p.isLight
-              ? 'linear-gradient(0deg, rgba(244,246,241,0.98) 0%, rgba(244,246,241,0.82) 58%, rgba(244,246,241,0) 100%)'
-              : 'linear-gradient(0deg, rgba(8,10,14,0.96) 0%, rgba(8,10,14,0.78) 60%, rgba(8,10,14,0) 100%)',
+            backgroundImage: p.scrimBottom,
           }}
         />
       ) : null}
 
-      {/* Architectural coordinate grid overlay */}
-      <svg
-        width="1080"
-        height={canvasHeight}
-        viewBox={`0 0 1080 ${canvasHeight}`}
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          opacity: backdropDataUri ? 0.08 : p.isLight ? 0.35 : 0.22,
-        }}
-      >
-        {Array.from({ length: 10 }, (_, i) => (
-          <line
-            key={`v-${i}`}
-            x1={(i + 1) * 100}
-            y1="0"
-            x2={(i + 1) * 100}
-            y2={canvasHeight}
-            stroke={p.borderCol}
-            strokeWidth="1"
-          />
-        ))}
-        {Array.from({ length: 18 }, (_, i) => (
-          <line
-            key={`h-${i}`}
-            x1="0"
-            y1={(i + 1) * 100}
-            x2="1080"
-            y2={(i + 1) * 100}
-            stroke={p.borderCol}
-            strokeWidth="1"
-          />
-        ))}
-      </svg>
-
-      {/* Ambient corner glows */}
-      <div
-        style={{
-          position: 'absolute',
-          top: isStory ? '-40px' : '-120px',
-          right: '-120px',
-          width: '520px',
-          height: '520px',
-          borderRadius: '9999px',
-          backgroundColor: p.accent,
-          opacity: p.isLight ? 0.08 : 0.07,
-        }}
-      />
-      <div
-        style={{
-          position: 'absolute',
-          bottom: '-180px',
-          left: '-140px',
-          width: '440px',
-          height: '440px',
-          borderRadius: '9999px',
-          backgroundColor: p.green,
-          opacity: p.isLight ? 0.06 : 0.05,
-        }}
-      />
-
       {/* Safe Container */}
       <div
         style={{
-          width: '920px',
-          height: isStory ? '1560px' : '1224px',
-          marginTop: isStory ? '170px' : '64px',
-          marginLeft: '80px',
+          width: '940px',
+          height: isStory ? '1580px' : '1240px',
+          marginTop: isStory ? '160px' : '54px',
+          marginLeft: '70px',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
           position: 'relative',
         }}
       >
-        {/* Brand Bar */}
+        {/* Big High-Contrast Brand Bar */}
         <div
           style={{
             display: 'flex',
@@ -457,25 +591,29 @@ export function InstagramCardElement({
             width: '100%',
           }}
         >
-          <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '16px' }}>
-            <img
-              src={logoDataUri}
-              width={72}
-              height={72}
-              alt="PaperPe"
+          <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '18px' }}>
+            <div
               style={{
-                width: '72px',
-                height: '72px',
-                borderRadius: '16px',
-                border: `2px solid ${p.borderCol}`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '92px',
+                height: '92px',
+                borderRadius: '22px',
+                backgroundColor: '#FFFFFF',
+                border: `3px solid ${p.bannerBg}`,
+                padding: '8px',
+                boxShadow: '0 8px 24px rgba(0,0,0,0.18)',
               }}
-            />
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-              <span style={{ color: p.ink, fontSize: '30px', fontWeight: 700, lineHeight: 1.15 }}>
+            >
+              <img src={logoDataUri} width={72} height={72} alt="PaperPe" style={{ width: '72px', height: '72px' }} />
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+              <span style={{ color: p.ink, fontSize: '36px', fontWeight: 700, lineHeight: 1.05 }}>
                 PaperPe
               </span>
-              <span style={{ color: p.muted, fontSize: '17px', fontWeight: 600, lineHeight: 1.2 }}>
-                paperpe.in · @paperpe.in
+              <span style={{ color: p.muted, fontSize: '18px', fontWeight: 700, letterSpacing: '0.4px' }}>
+                @paperpe.in · Free Trading Desk
               </span>
             </div>
           </div>
@@ -485,16 +623,17 @@ export function InstagramCardElement({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              padding: '10px 22px',
+              padding: '12px 24px',
               borderRadius: '9999px',
-              backgroundColor: p.cardBg,
+              backgroundColor: p.bannerBg,
               border: `2px solid ${p.borderCol}`,
-              color: totalSlides > 1 ? p.muted : p.accent,
-              fontSize: '18px',
+              color: p.bannerInk,
+              fontFamily: 'GeistMono',
+              fontSize: '20px',
               fontWeight: 700,
             }}
           >
-            {totalSlides > 1 ? `${slideIndex + 1} / ${totalSlides}` : 'paperpe.in'}
+            {totalSlides > 1 ? `SLIDE ${slideIndex + 1} / ${totalSlides}` : 'paperpe.in'}
           </div>
         </div>
 
@@ -504,525 +643,493 @@ export function InstagramCardElement({
             display: 'flex',
             flexDirection: 'column',
             flexGrow: 1,
-            justifyContent: backdropDataUri ? 'space-between' : 'center',
+            justifyContent: 'space-between',
             paddingTop: '14px',
-            paddingBottom: '14px',
-            gap: '18px',
+            paddingBottom: '10px',
+            gap: '14px',
           }}
         >
-          {/* Upper Poster Header Zone */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            {/* Kicker pill */}
-            <div style={{ display: 'flex', flexDirection: 'row' }}>
+          {/* Ribbon Kicker + Highlighted Headline Banner */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '10px' }}>
               <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  padding: '7px 16px',
-                  borderRadius: '9999px',
-                  backgroundColor: p.cardBg,
-                  border: `1.5px solid ${p.borderCol}`,
-                  color: p.accent,
-                  fontSize: '15px',
+                  padding: '8px 18px',
+                  borderRadius: '10px',
+                  backgroundColor: p.highlightBg,
+                  color: p.highlightInk,
+                  fontSize: '16px',
                   fontWeight: 700,
-                  letterSpacing: '2px',
+                  letterSpacing: '1.8px',
                 }}
               >
                 {slide.kicker}
               </div>
             </div>
 
-            {/* Headline */}
             <div
               style={{
-                color: p.ink,
+                display: 'flex',
+                padding: '16px 24px',
+                borderRadius: '20px',
+                backgroundColor: p.bannerBg,
+                border: `2px solid ${p.borderCol}`,
+                color: p.bannerInk,
                 fontSize: headlineSize,
                 fontWeight: 700,
-                lineHeight: 1.14,
+                lineHeight: 1.12,
                 letterSpacing: '-1px',
               }}
             >
               {slide.headline}
             </div>
 
-            {/* Lead Copy */}
             <div
               style={{
                 color: p.muted,
                 fontSize: bodySize,
-                fontWeight: 400,
-                lineHeight: 1.42,
+                fontWeight: 600,
+                lineHeight: 1.36,
               }}
             >
               {slide.body}
             </div>
           </div>
 
-          {/* Lower Data Showcase Zone */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-
-          {/* KPI Strip */}
-          {slide.kpis && slide.kpis.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'row', gap: '16px', marginTop: '4px' }}>
-              {slide.kpis.map((kpi, idx) => {
-                const col =
-                  kpi.tone === 'green' ? p.green : kpi.tone === 'red' ? p.red : p.accent;
-                return (
-                  <div
-                    key={idx}
-                    style={{
-                      flex: 1,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '8px',
-                      padding: '18px 20px',
-                      borderRadius: '20px',
-                      backgroundColor: p.cardBg,
-                      border: `2px solid ${p.borderCol}`,
-                      borderTop: `4px solid ${col}`,
-                    }}
-                  >
-                    <span
+          {/* Lower Showcase Zone */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            {/* KPI Strip with Bigger Circular Company Logos */}
+            {slide.kpis && slide.kpis.length > 0 ? (
+              <div style={{ display: 'flex', flexDirection: 'row', gap: '14px' }}>
+                {slide.kpis.map((kpi, idx) => {
+                  const col = kpi.tone === 'green' ? p.green : kpi.tone === 'red' ? p.red : p.accent;
+                  return (
+                    <div
+                      key={idx}
                       style={{
-                        color: p.muted,
-                        fontSize: '13px',
-                        fontWeight: 700,
-                        letterSpacing: '1.5px',
+                        flex: 1,
+                        display: 'flex',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: '12px',
+                        padding: '16px 18px',
+                        borderRadius: '20px',
+                        backgroundColor: p.cardBg,
+                        border: `2px solid ${p.borderCol}`,
+                        borderTop: `5px solid ${col}`,
                       }}
                     >
-                      {kpi.label}
-                    </span>
-                    <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '10px' }}>
                       {kpi.iconDataUri ? (
-                        <img
-                          src={kpi.iconDataUri}
-                          width={32}
-                          height={32}
-                          alt={kpi.symbol || ''}
+                        <div
                           style={{
-                            width: '32px',
-                            height: '32px',
-                            borderRadius: '9999px',
-                            border: `1.5px solid ${p.borderCol}`,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            width: '76px',
+                            height: '76px',
+                            borderRadius: '18px',
+                            backgroundColor: '#FFFFFF',
+                            border: `2px solid ${p.borderCol}`,
+                            padding: '6px',
                             flexShrink: 0,
                           }}
-                        />
+                        >
+                          <img src={kpi.iconDataUri} width={64} height={64} alt={kpi.symbol || ''} style={{ width: '64px', height: '64px', objectFit: 'contain' }} />
+                        </div>
                       ) : null}
-                      <span
-                        style={{
-                          color: col,
-                          fontFamily: 'GeistMono',
-                          fontSize: '26px',
-                          fontWeight: 700,
-                        }}
-                      >
-                        {kpi.value}
-                      </span>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <span style={{ color: p.surfaceMuted, fontSize: '12px', fontWeight: 700, letterSpacing: '1.2px' }}>
+                          {kpi.label}
+                        </span>
+                        <span style={{ color: col, fontFamily: 'GeistMono', fontSize: '24px', fontWeight: 700 }}>
+                          {kpi.value}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : null}
-
-          {/* SVG Infographic Curve Card */}
-          {slide.chartSvg ? (
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '14px',
-                padding: '24px 30px',
-                borderRadius: '26px',
-                backgroundColor: p.cardBg,
-                border: `2px solid ${p.borderCol}`,
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                }}
-              >
-                <span
-                  style={{
-                    color: p.ink,
-                    fontSize: '17px',
-                    fontWeight: 700,
-                    letterSpacing: '1.2px',
-                  }}
-                >
-                  {slide.chartSvg.title}
-                </span>
-                <span
-                  style={{
-                    padding: '6px 14px',
-                    borderRadius: '9999px',
-                    backgroundColor: p.elevatedBg,
-                    border: `1.5px solid ${p.borderCol}`,
-                    color: p.accent,
-                    fontFamily: 'GeistMono',
-                    fontSize: '14px',
-                    fontWeight: 700,
-                  }}
-                >
-                  {slide.chartSvg.badge}
-                </span>
+                  );
+                })}
               </div>
+            ) : null}
 
-              {renderChartPlot(slide.chartSvg.kind, p, slide.chartSvg.customSeries)}
-
+            {/* SVG Infographic Curve Card */}
+            {slide.chartSvg ? (
               <div
                 style={{
-                  display: 'flex',
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-                  color: p.muted,
-                  fontFamily: 'GeistMono',
-                  fontSize: '15px',
-                  fontWeight: 600,
-                }}
-              >
-                <span>{slide.chartSvg.xStart}</span>
-                <span>{slide.chartSvg.xMid}</span>
-                <span>{slide.chartSvg.xEnd}</span>
-              </div>
-            </div>
-          ) : null}
-
-          {/* Side-by-Side Comparison Infographic */}
-          {slide.comparison ? (
-            <div style={{ display: 'flex', flexDirection: 'row', gap: '18px', marginTop: '4px' }}>
-              {/* Left Red Column */}
-              <div
-                style={{
-                  flex: 1,
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '16px',
-                  padding: '26px 26px',
+                  gap: '12px',
+                  padding: '22px 26px',
                   borderRadius: '24px',
                   backgroundColor: p.cardBg,
-                  border: `2px solid ${p.red}`,
+                  border: `2px solid ${p.borderCol}`,
                 }}
               >
-                <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '10px' }}>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      width: '28px',
-                      height: '28px',
-                      borderRadius: '14px',
-                      backgroundColor: p.red,
-                      color: '#FFFFFF',
-                      fontSize: '16px',
-                      fontWeight: 700,
-                    }}
-                  >
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round">
-                      <line x1="6" y1="6" x2="18" y2="18" />
-                      <line x1="18" y1="6" x2="6" y2="18" />
-                    </svg>
-                  </div>
+                <div style={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ color: p.surfaceInk, fontSize: '17px', fontWeight: 700, letterSpacing: '1.2px' }}>
+                    {slide.chartSvg.title}
+                  </span>
                   <span
                     style={{
-                      color: p.red,
-                      fontSize: '16px',
+                      padding: '6px 14px',
+                      borderRadius: '9999px',
+                      backgroundColor: p.highlightBg,
+                      color: p.highlightInk,
+                      fontFamily: 'GeistMono',
+                      fontSize: '14px',
                       fontWeight: 700,
-                      letterSpacing: '1.2px',
                     }}
                   >
-                    {slide.comparison.leftTitle}
+                    {slide.chartSvg.badge}
                   </span>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  {slide.comparison.leftItems.map((item, idx) => (
-                    <div
-                      key={idx}
-                      style={{
-                        display: 'flex',
-                        flexDirection: 'row',
-                        alignItems: 'flex-start',
-                        gap: '10px',
-                      }}
-                    >
-                      <span style={{ color: p.red, fontSize: '20px', fontWeight: 700 }}>•</span>
-                      <span style={{ color: p.muted, fontSize: '21px', lineHeight: 1.35 }}>{item}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Right Green/Accent Column */}
-              <div
-                style={{
-                  flex: 1,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '16px',
-                  padding: '26px 26px',
-                  borderRadius: '24px',
-                  backgroundColor: p.elevatedBg,
-                  border: `2px solid ${p.green}`,
-                }}
-              >
-                <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '10px' }}>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      width: '28px',
-                      height: '28px',
-                      borderRadius: '14px',
-                      backgroundColor: p.green,
-                      color: '#000000',
-                      fontSize: '16px',
-                      fontWeight: 700,
-                    }}
-                  >
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#000000" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                      <polyline points="5 12 10 17 19 7" />
-                    </svg>
-                  </div>
-                  <span
-                    style={{
-                      color: p.green,
-                      fontSize: '16px',
-                      fontWeight: 700,
-                      letterSpacing: '1.2px',
-                    }}
-                  >
-                    {slide.comparison.rightTitle}
-                  </span>
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  {slide.comparison.rightItems.map((item, idx) => (
-                    <div
-                      key={idx}
-                      style={{
-                        display: 'flex',
-                        flexDirection: 'row',
-                        alignItems: 'flex-start',
-                        gap: '10px',
-                      }}
-                    >
-                      <span style={{ color: p.green, fontSize: '20px', fontWeight: 700 }}>•</span>
-                      <span style={{ color: p.ink, fontSize: '21px', fontWeight: 600, lineHeight: 1.35 }}>
-                        {item}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          ) : null}
-
-          {/* Numbered Step-Flow Diagram */}
-          {slide.steps && slide.steps.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginTop: '4px' }}>
-              {slide.steps.map((step, idx) => (
+                {renderChartPlot(slide.chartSvg.kind, p, slide.chartSvg.customSeries)}
                 <div
-                  key={idx}
                   style={{
                     display: 'flex',
                     flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: '20px',
-                    padding: '20px 24px',
-                    borderRadius: '22px',
-                    backgroundColor: p.cardBg,
-                    border: `2px solid ${p.borderCol}`,
+                    justifyContent: 'space-between',
+                    color: p.surfaceMuted,
+                    fontFamily: 'GeistMono',
+                    fontSize: '15px',
+                    fontWeight: 600,
                   }}
                 >
+                  <span>{slide.chartSvg.xStart}</span>
+                  <span>{slide.chartSvg.xMid}</span>
+                  <span>{slide.chartSvg.xEnd}</span>
+                </div>
+              </div>
+            ) : null}
+
+            {/* Side-by-Side Comparison */}
+            {slide.comparison ? (
+              <div style={{ display: 'flex', flexDirection: 'row', gap: '18px' }}>
+                <div
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '14px',
+                    padding: '24px',
+                    borderRadius: '24px',
+                    backgroundColor: p.cardBg,
+                    border: `3px solid ${p.red}`,
+                  }}
+                >
+                  <span style={{ color: p.red, fontSize: '17px', fontWeight: 700, letterSpacing: '1.2px' }}>
+                    ✕ {slide.comparison.leftTitle}
+                  </span>
+                  {slide.comparison.leftItems.map((item, idx) => (
+                    <div key={idx} style={{ display: 'flex', flexDirection: 'row', gap: '8px' }}>
+                      <span style={{ color: p.red, fontSize: '20px', fontWeight: 700 }}>•</span>
+                      <span style={{ color: p.surfaceMuted, fontSize: '21px', lineHeight: 1.35 }}>{item}</span>
+                    </div>
+                  ))}
+                </div>
+                <div
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '14px',
+                    padding: '24px',
+                    borderRadius: '24px',
+                    backgroundColor: p.elevatedBg,
+                    border: `3px solid ${p.green}`,
+                  }}
+                >
+                  <span style={{ color: p.green, fontSize: '17px', fontWeight: 700, letterSpacing: '1.2px' }}>
+                    ✓ {slide.comparison.rightTitle}
+                  </span>
+                  {slide.comparison.rightItems.map((item, idx) => (
+                    <div key={idx} style={{ display: 'flex', flexDirection: 'row', gap: '8px' }}>
+                      <span style={{ color: p.green, fontSize: '20px', fontWeight: 700 }}>•</span>
+                      <span style={{ color: p.surfaceInk, fontSize: '21px', fontWeight: 600, lineHeight: 1.35 }}>{item}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {/* Numbered Step-Flow Diagram */}
+            {slide.steps && slide.steps.length > 0 ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                {slide.steps.map((step, idx) => (
                   <div
+                    key={idx}
                     style={{
                       display: 'flex',
+                      flexDirection: 'row',
                       alignItems: 'center',
-                      justifyContent: 'center',
-                      width: '54px',
-                      height: '54px',
-                      borderRadius: '16px',
-                      backgroundColor: p.accent,
-                      color: p.isLight ? '#FFFFFF' : '#080A08',
-                      fontFamily: 'GeistMono',
-                      fontSize: '22px',
-                      fontWeight: 700,
-                      flexShrink: 0,
+                      gap: '18px',
+                      padding: '20px 24px',
+                      borderRadius: '22px',
+                      backgroundColor: p.cardBg,
+                      border: `2px solid ${p.borderCol}`,
                     }}
                   >
-                    {step.num}
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flexGrow: 1 }}>
-                    <span style={{ color: p.ink, fontSize: '23px', fontWeight: 700 }}>
-                      {step.title}
-                    </span>
-                    <span style={{ color: p.muted, fontSize: '19px', fontWeight: 400 }}>
-                      {step.detail}
-                    </span>
-                  </div>
-                  <span style={{ color: p.accent, fontSize: '24px', fontWeight: 700 }}>→</span>
-                </div>
-              ))}
-            </div>
-          ) : null}
-
-          {/* Bar Chart Card */}
-          {!slide.chartSvg && slide.bars && slide.bars.length > 0 ? (
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '22px',
-                padding: '28px 32px',
-                borderRadius: '26px',
-                backgroundColor: p.cardBg,
-                border: `2px solid ${p.borderCol}`,
-              }}
-            >
-              {slide.bars.map((b, idx) => {
-                const barCol =
-                  b.tone === 'green' ? p.green : b.tone === 'red' ? p.red : p.accent;
-                const pct = Math.max(6, Math.min(100, b.pct));
-                return (
-                  <div
-                    key={`${b.label}-${idx}`}
-                    style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%' }}
-                  >
                     <div
                       style={{
                         display: 'flex',
-                        flexDirection: 'row',
-                        justifyContent: 'space-between',
                         alignItems: 'center',
-                        width: '100%',
+                        justifyContent: 'center',
+                        width: '56px',
+                        height: '56px',
+                        borderRadius: '16px',
+                        backgroundColor: p.bannerBg,
+                        color: p.bannerInk,
+                        fontFamily: 'GeistMono',
+                        fontSize: '22px',
+                        fontWeight: 700,
+                        flexShrink: 0,
                       }}
                     >
-                      <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '12px' }}>
-                        {b.iconDataUri ? (
-                          <img
-                            src={b.iconDataUri}
-                            width={32}
-                            height={32}
-                            alt={b.symbol || ''}
-                            style={{
-                              width: '32px',
-                              height: '32px',
-                              borderRadius: '9999px',
-                              border: `1.5px solid ${p.borderCol}`,
-                              flexShrink: 0,
-                            }}
-                          />
-                        ) : null}
-                        <span style={{ color: p.ink, fontSize: '21px', fontWeight: 600 }}>
-                          {b.label}
-                        </span>
+                      {step.num}
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flexGrow: 1 }}>
+                      <span style={{ color: p.surfaceInk, fontSize: '23px', fontWeight: 700 }}>{step.title}</span>
+                      <span style={{ color: p.surfaceMuted, fontSize: '19px', fontWeight: 400 }}>{step.detail}</span>
+                    </div>
+                    <span style={{ color: p.accent, fontSize: '24px', fontWeight: 700 }}>→</span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            {/* Stock Grid Cards OR Big Logo Row Table (Templates 1, 2, 3, 5, 6) */}
+            {!slide.chartSvg && slide.bars && slide.bars.length > 0 ? (
+              p.gridTileLayout && hasStockBarLogos ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', width: '100%' }}>
+                  {[slide.bars.slice(0, 2), slide.bars.slice(2, 4)].map((rowBars, rowIdx) =>
+                    rowBars.length > 0 ? (
+                      <div key={rowIdx} style={{ display: 'flex', flexDirection: 'row', gap: '16px', width: '100%' }}>
+                        {rowBars.map((b, colIdx) => {
+                          const idx = rowIdx * 2 + colIdx;
+                          const isNeg = b.tone === 'red' || b.value.trim().startsWith('-');
+                          const pillColor = p.multiColorTiles
+                            ? isNeg
+                              ? idx % 2 === 0
+                                ? '#DC2626'
+                                : '#EA580C'
+                              : ['#16A34A', '#2563EB', '#7C3AED', '#0D9488'][idx % 4]
+                            : isNeg
+                              ? p.red
+                              : p.green;
+                          return (
+                            <div
+                              key={`${b.label}-${idx}`}
+                              style={{
+                                flex: 1,
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: '10px',
+                                padding: '16px 16px 14px 16px',
+                                borderRadius: '22px',
+                                backgroundColor: '#FFFFFF',
+                                border: `2.5px solid ${p.borderCol}`,
+                                boxShadow: '0 8px 20px rgba(0,0,0,0.08)',
+                              }}
+                            >
+                              {b.iconDataUri ? (
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    width: '120px',
+                                    height: '120px',
+                                    borderRadius: '22px',
+                                    backgroundColor: '#FFFFFF',
+                                    border: '2px solid #E2E8F0',
+                                    padding: '8px',
+                                    boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
+                                  }}
+                                >
+                                  <img
+                                    src={b.iconDataUri}
+                                    width={102}
+                                    height={102}
+                                    alt={b.symbol || ''}
+                                    style={{ width: '102px', height: '102px', objectFit: 'contain' }}
+                                  />
+                                </div>
+                              ) : null}
+                              <span style={{ color: '#0F172A', fontSize: '21px', fontWeight: 700, textAlign: 'center' }}>
+                                {b.label}
+                              </span>
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  width: '100%',
+                                  padding: '9px 14px',
+                                  borderRadius: '14px',
+                                  backgroundColor: pillColor,
+                                  color: '#FFFFFF',
+                                  fontFamily: 'GeistMono',
+                                  fontSize: '25px',
+                                  fontWeight: 700,
+                                }}
+                              >
+                                {b.value}
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
-                      <span
+                    ) : null
+                  )}
+                </div>
+              ) : (
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '14px',
+                    padding: '20px 22px',
+                    borderRadius: '26px',
+                    backgroundColor: p.cardBg,
+                    border: `2.5px solid ${p.borderCol}`,
+                  }}
+                >
+                  {slide.bars.map((b, idx) => {
+                    const pillCol = b.tone === 'green' ? p.green : b.tone === 'red' ? p.red : p.accent;
+                    const pct = Math.max(8, Math.min(100, b.pct));
+                    return (
+                      <div
+                        key={`${b.label}-${idx}`}
                         style={{
-                          color: barCol,
-                          fontFamily: 'GeistMono',
-                          fontSize: '23px',
-                          fontWeight: 700,
+                          display: 'flex',
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '16px',
+                          padding: '12px 16px',
+                          borderRadius: '18px',
+                          backgroundColor: p.elevatedBg,
+                          border: `1.5px solid ${p.borderCol}`,
                         }}
                       >
-                        {b.value}
-                      </span>
-                    </div>
-                    <div
-                      style={{
-                        display: 'flex',
-                        width: '100%',
-                        height: '16px',
-                        borderRadius: '8px',
-                        backgroundColor: p.bg,
-                        overflow: 'hidden',
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: `${pct}%`,
-                          height: '16px',
-                          borderRadius: '8px',
-                          backgroundColor: barCol,
-                        }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : null}
+                        <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '16px', flex: 1 }}>
+                          {b.iconDataUri ? (
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                width: '106px',
+                                height: '106px',
+                                borderRadius: '9999px',
+                                backgroundColor: '#FFFFFF',
+                                border: `2.5px solid ${p.borderCol}`,
+                                padding: '8px',
+                                flexShrink: 0,
+                                boxShadow: '0 6px 16px rgba(0,0,0,0.14)',
+                              }}
+                            >
+                              <img src={b.iconDataUri} width={88} height={88} alt={b.symbol || ''} style={{ width: '88px', height: '88px', objectFit: 'contain' }} />
+                            </div>
+                          ) : null}
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', flex: 1 }}>
+                            <span style={{ color: p.surfaceInk, fontSize: '23px', fontWeight: 700 }}>{b.label}</span>
+                            <div
+                              style={{
+                                display: 'flex',
+                                width: '100%',
+                                height: '10px',
+                                borderRadius: '6px',
+                                backgroundColor: p.isLight ? '#E2E8F0' : 'rgba(255,255,255,0.12)',
+                                overflow: 'hidden',
+                              }}
+                            >
+                              <div style={{ width: `${pct}%`, height: '10px', borderRadius: '6px', backgroundColor: pillCol }} />
+                            </div>
+                          </div>
+                        </div>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            padding: '10px 18px',
+                            borderRadius: '14px',
+                            backgroundColor: pillCol,
+                            color: p.isLight ? '#FFFFFF' : '#052E16',
+                            fontFamily: 'GeistMono',
+                            fontSize: '23px',
+                            fontWeight: 700,
+                            flexShrink: 0,
+                          }}
+                        >
+                          {b.value}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )
+            ) : null}
 
-          {/* Hero Stat / Tool Callout Card */}
-          {!slide.chartSvg && !slide.comparison && !slide.steps && !slide.bars && slide.statValue ? (
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: '20px',
-                padding: '32px 36px',
-                borderRadius: '26px',
-                backgroundColor: p.cardBg,
-                border: `2px solid ${p.borderCol}`,
-                borderLeft: `6px solid ${p.accent}`,
-              }}
-            >
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', flex: 1 }}>
-                <span
-                  style={{
-                    color: p.muted,
-                    fontSize: '15px',
-                    fontWeight: 700,
-                    letterSpacing: '2.2px',
-                  }}
-                >
-                  {slide.statLabel || ''}
-                </span>
-                <span
-                  style={{
-                    color: p.accent,
-                    fontFamily: 'GeistMono',
-                    fontSize: '48px',
-                    fontWeight: 700,
-                    lineHeight: 1.12,
-                  }}
-                >
-                  {slide.statValue}
-                </span>
-                <span style={{ color: p.muted, fontSize: '21px', fontWeight: 400 }}>
-                  {slide.statSub || ''}
-                </span>
-              </div>
+            {/* Hero Stat / Tool Callout Card */}
+            {!slide.chartSvg && !slide.comparison && !slide.steps && !slide.bars && slide.statValue ? (
               <div
                 style={{
                   display: 'flex',
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  width: '62px',
-                  height: '62px',
-                  borderRadius: '18px',
-                  backgroundColor: p.elevatedBg,
-                  border: `2px solid ${p.borderCol}`,
-                  color: p.accent,
-                  fontSize: '28px',
-                  fontWeight: 700,
-                  flexShrink: 0,
+                  gap: '20px',
+                  padding: '32px 36px',
+                  borderRadius: '26px',
+                  backgroundColor: p.cardBg,
+                  border: `2.5px solid ${p.borderCol}`,
+                  borderLeft: `8px solid ${p.bannerBg}`,
                 }}
               >
-                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke={p.accent} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="7" y1="17" x2="17" y2="7" />
-                  <polyline points="8 7 17 7 17 16" />
-                </svg>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', flex: 1 }}>
+                  <span style={{ color: p.surfaceMuted, fontSize: '15px', fontWeight: 700, letterSpacing: '2px' }}>
+                    {slide.statLabel || ''}
+                  </span>
+                  <span
+                    style={{
+                      color: p.accent,
+                      fontFamily: 'GeistMono',
+                      fontSize: '46px',
+                      fontWeight: 700,
+                      lineHeight: 1.12,
+                    }}
+                  >
+                    {slide.statValue}
+                  </span>
+                  <span style={{ color: p.surfaceMuted, fontSize: '21px', fontWeight: 500 }}>
+                    {slide.statSub || ''}
+                  </span>
+                </div>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: '68px',
+                    height: '68px',
+                    borderRadius: '18px',
+                    backgroundColor: p.bannerBg,
+                    color: p.bannerInk,
+                    flexShrink: 0,
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke={p.bannerInk} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="7" y1="17" x2="17" y2="7" />
+                    <polyline points="8 7 17 7 17 16" />
+                  </svg>
+                </div>
               </div>
-            </div>
-          ) : null}
+            ) : null}
           </div>
         </div>
 
@@ -1033,30 +1140,21 @@ export function InstagramCardElement({
               flexDirection: 'row',
               justifyContent: 'space-between',
               alignItems: 'center',
-              padding: '24px 30px',
-              borderRadius: '22px',
+              padding: '22px 28px',
+              borderRadius: '20px',
               backgroundColor: p.cardBg,
-              border: `2px solid ${p.accent}`,
-              marginBottom: '26px',
+              border: `2.5px solid ${p.accent}`,
+              marginBottom: '20px',
             }}
           >
-            <span
-              style={{
-                color: p.accent,
-                fontFamily: 'GeistMono',
-                fontSize: '25px',
-                fontWeight: 700,
-              }}
-            >
+            <span style={{ color: p.accent, fontFamily: 'GeistMono', fontSize: '25px', fontWeight: 700 }}>
               https://paperpe.in
             </span>
-            <span style={{ color: p.ink, fontSize: '20px', fontWeight: 600 }}>
-              Try Free · Link in Bio ↑
-            </span>
+            <span style={{ color: p.surfaceInk, fontSize: '20px', fontWeight: 700 }}>Try Free · Link in Bio ↑</span>
           </div>
         ) : null}
 
-        {/* Footer */}
+        {/* Viral Highlighter Footer Strip */}
         <div
           style={{
             display: 'flex',
@@ -1064,25 +1162,45 @@ export function InstagramCardElement({
             justifyContent: 'space-between',
             alignItems: 'center',
             width: '100%',
-            borderTop: `2px solid ${p.borderCol}`,
-            paddingTop: '24px',
+            padding: '14px 20px',
+            borderRadius: '18px',
+            backgroundColor: p.cardBg,
+            border: `2px solid ${p.borderCol}`,
           }}
         >
           <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '12px' }}>
-            <img
-              src={logoDataUri}
-              width={32}
-              height={32}
-              alt="PaperPe"
-              style={{ width: '32px', height: '32px', borderRadius: '8px' }}
-            />
-            <span style={{ color: p.muted, fontSize: '21px', fontWeight: 400 }}>
-              {slide.footerNote || 'paperpe.in · Free Indian trading tools'}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '44px',
+                height: '44px',
+                borderRadius: '10px',
+                backgroundColor: '#FFFFFF',
+                border: `1.5px solid ${p.borderCol}`,
+                padding: '4px',
+              }}
+            >
+              <img src={logoDataUri} width={34} height={34} alt="PaperPe" style={{ width: '34px', height: '34px' }} />
+            </div>
+            <span style={{ color: p.surfaceInk, fontSize: '19px', fontWeight: 600 }}>
+              {slide.footerNote || 'Follow @paperpe.in for daily setups'}
             </span>
           </div>
-          <span style={{ color: p.accent, fontSize: '21px', fontWeight: 700 }}>
+          <div
+            style={{
+              display: 'flex',
+              padding: '8px 16px',
+              borderRadius: '12px',
+              backgroundColor: p.highlightBg,
+              color: p.highlightInk,
+              fontSize: '19px',
+              fontWeight: 700,
+            }}
+          >
             {rightFooter}
-          </span>
+          </div>
         </div>
       </div>
     </div>

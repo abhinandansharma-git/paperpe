@@ -308,7 +308,7 @@ export async function buildLiveMarketTemplate(slug: LiveTopicSlug): Promise<IgPo
 
     return {
       slug,
-      theme: 'chart-stat',
+      theme: 'sky-bull-grid',
       slot: 'morning',
       tags: ['#Nifty50', '#TopGainers', '#IndianStockMarket', '#StockMarketIndia', '#PaperPe'],
       slides: [
@@ -364,7 +364,7 @@ export async function buildLiveMarketTemplate(slug: LiveTopicSlug): Promise<IgPo
 
     return {
       slug,
-      theme: 'dark-brief',
+      theme: 'bear-table-alert',
       slot: 'evening',
       tags: ['#Nifty50', '#TopLosers', '#RiskManagement', '#StockMarketIndia', '#PaperPe'],
       slides: [
@@ -424,7 +424,7 @@ export async function buildLiveMarketTemplate(slug: LiveTopicSlug): Promise<IgPo
 
     return {
       slug,
-      theme: 'tool-spotlight',
+      theme: 'vibrant-color-tiles',
       slot: 'morning',
       tags: ['#MarketMovers', '#Nifty50', '#BankNifty', '#IntradayIndia', '#PaperPe'],
       slides: [
@@ -481,7 +481,7 @@ export async function buildLiveMarketTemplate(slug: LiveTopicSlug): Promise<IgPo
 
     return {
       slug,
-      theme: 'stone-rule',
+      theme: 'chalk-slate-cards',
       slot: 'morning',
       tags: ['#NiftyNews', '#IndianStockMarket', '#Nifty50', '#MarketUpdate', '#PaperPe'],
       slides: [
@@ -536,7 +536,7 @@ export async function buildLiveMarketTemplate(slug: LiveTopicSlug): Promise<IgPo
 
     return {
       slug,
-      theme: 'chart-stat',
+      theme: 'neon-growth-coin',
       slot: 'evening',
       tags: ['#Nifty50History', '#StockMarketData', '#LongTermInvesting', '#CAGR', '#PaperPe'],
       slides: [
@@ -600,7 +600,7 @@ export async function buildLiveMarketTemplate(slug: LiveTopicSlug): Promise<IgPo
 
     return {
       slug,
-      theme: 'stone-rule',
+      theme: 'emerald-watchlist',
       slot: 'evening',
       tags: ['#FIIDII', '#SmartMoneyIndia', '#Nifty50', '#InstitutionalFlow', '#PaperPe'],
       slides: [

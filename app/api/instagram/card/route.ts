@@ -120,20 +120,26 @@ export async function GET(req: NextRequest) {
     const logoDataUri = `data:image/png;base64,${fs.readFileSync(logoPath).toString('base64')}`;
 
     const topicPlateMap: Record<string, string> = {
-      'weekly-top-gainers': 'gainers.jpg',
-      'weekly-top-losers': 'losers.jpg',
-      'nifty-market-news': 'news.jpg',
-      'market-historic-data': 'historic.jpg',
-      'daily-top-market-movers': 'movers.jpg',
-      'fii-dii-weekly-flow': 'fiidii.jpg',
+      'weekly-top-gainers': 'sky-bull.jpg',
+      'weekly-top-losers': 'bear-alert.jpg',
+      'nifty-market-news': 'chalk-slate.jpg',
+      'market-historic-data': 'neon-growth.jpg',
+      'daily-top-market-movers': 'color-tiles.jpg',
+      'fii-dii-weekly-flow': 'emerald-bull.jpg',
     };
     const themePlateFallback: Record<string, string> = {
-      'stone-rule': 'news.jpg',
-      'chart-stat': 'historic.jpg',
-      'tool-spotlight': 'movers.jpg',
-      'dark-brief': 'losers.jpg',
+      'sky-bull-grid': 'sky-bull.jpg',
+      'bear-table-alert': 'bear-alert.jpg',
+      'emerald-watchlist': 'emerald-bull.jpg',
+      'chalk-slate-cards': 'chalk-slate.jpg',
+      'vibrant-color-tiles': 'color-tiles.jpg',
+      'neon-growth-coin': 'neon-growth.jpg',
+      'stone-rule': 'chalk-slate.jpg',
+      'chart-stat': 'neon-growth.jpg',
+      'tool-spotlight': 'emerald-bull.jpg',
+      'dark-brief': 'bear-alert.jpg',
     };
-    const plateFile = topicPlateMap[template.slug] || themePlateFallback[template.theme];
+    const plateFile = themePlateFallback[template.theme] || topicPlateMap[template.slug];
     let backdropDataUri: string | null = null;
     if (plateFile) {
       const platePath = path.join(process.cwd(), 'public', 'social', 'plates', plateFile);
