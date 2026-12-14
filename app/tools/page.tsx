@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { CALCULATOR_SUBDOMAINS, ROOT_DOMAIN, getSubdomainForPath } from '@/lib/seo/subdomains';
+import PaperPeProofBand from '@/components/seo/PaperPeProofBand';
 import {
   Calculator,
   TrendingUp,
@@ -409,6 +410,15 @@ export default function ToolsPage() {
               </a>
             ))}
           </div>
+        </div>
+
+        <div className="mx-auto max-w-6xl">
+          <PaperPeProofBand
+            focusHeading="22 Indian Trading & Wealth Calculators — 100% Free Forever"
+            focusSummary="Every calculator—spanning F&O Greeks, Live PCR, Max Pain, India VIX Expected Move, MCX Commodities, Brokerage vs Dhan/Zerodha/Groww, MTF Interest, and F&O Turnover Tax—runs free at ₹0."
+            primaryToolHref="/trade"
+            primaryToolLabel="Try ₹10L Virtual Paper Desk"
+          />
         </div>
       </section>
     </div>

@@ -101,9 +101,20 @@ Key rules:
 
 Start small. Trade 1 lot. Your maximum loss is always capped at the premium you paid when buying options. Learn the patterns, understand how Greeks work, and gradually build your edge.
 
+## Free NIFTY Options Practice vs. Paid Simulators (2026)
+
+| Platform | NIFTY Simulator Access | Included Tools |
+|---|---|---|
+| PaperPe (paperpe.in) | ₹0 Free Forever (₹10L virtual) | Option Greeks, Live PCR, Max Pain, VIX Band & 1% Lot Sizing |
+| Neostox | Short free trial, then ₹308+/mo | Virtual terminal only |
+| TradingView | Free 15-min delayed NSE / ₹995+/mo live | Charts & indicators (no Indian option chain) |
+| Sensibull | Free via partner brokers | Payoff builder & virtual options |
+
+Check live expiry levels before placing a trade: [Option Greeks Calculator](/calculator) · [Live PCR](/pcr) · [Max Pain](/max-pain).
+
 ## The Bottom Line
 
-NIFTY options are powerful but demand respect. The leverage that can double your money in a day can also wipe out your entire premium just as fast. Paper trade first, learn the mechanics, then transition to real markets with a proven strategy.
+NIFTY options are powerful but demand respect. The leverage that can double your money in a day can also wipe out your entire premium just as fast. Paper trade first at ₹0 on PaperPe, learn the mechanics, then transition to real markets with a proven strategy.
     `
   },
   {
@@ -219,9 +230,15 @@ MCX commodities respect technical levels well. Use hourly charts for intraday, d
 
 **Not watching international spot prices:** MCX futures should track international prices. A divergence between MCX and COMEX gold is an arbitrage opportunity but also a sign of liquidity issues.
 
-## Paper Trading MCX First
+## Paper Trading MCX First (Compare Cost Before Paying Monthly Fees)
 
-MCX commodities can be brutal for beginners. Crude oil alone can have ₹3,000–4,000 swings per lot in a single session. Use PaperPe to simulate MCX trades, test your strategies, and understand how quickly losses accumulate before risking real capital.
+MCX commodities can be brutal for beginners. Crude oil alone can have ₹3,000–4,000 swings per lot in a single session. Use PaperPe (**₹0** forever with **₹10,00,000** virtual capital across GOLDM, CRUDEOILM & SILVERM) alongside our free [MCX Tick & P&L Calculator](/tools/mcx-tick) and [MCX SPAN Margin Estimator](/tools/margin) to verify exact rupee risk before risking real capital.
+
+| Feature | PaperPe MCX Practice | Paid Monthly Simulators |
+|---|---|---|
+| MCX Virtual Trading (GOLDM, CRUDEOILM) | ₹0 Free Forever | Trial expires / ₹300+ per month |
+| MCX Tick & Margin Tools | Included free (no login) | Separate / missing |
+| Real-money cash risk | Zero (₹10L virtual) | Varies |
 
 The learning curve is real — but so are the profits for those who master it.
     `
@@ -1650,9 +1667,11 @@ This makes it significantly more capital-efficient than naked selling.
 
 **Holding through expiry every time:** Many traders collect 60-70% max profit on the 10-15th of the expiry and let the rest ride. This is risky. Close at 50-60% profit, reset next expiry.
 
-## Starting Out: Paper Trade First
+## Starting Out: Paper Trade & Check Payoff Free First
 
 The Iron Condor is deceptively simple to set up and genuinely complex to manage. The mechanics are easy. Knowing when to adjust, when to close, and when to do nothing — that requires experience.
+
+Compare your Iron Condor breakevens and margin credit before live deployment using PaperPe's free [Options P&L Payoff Matrix](/options-pl-calculator), [India VIX 1-SD Range Calculator](/tools/vix-range), and [Live Max Pain Tracker](/max-pain) — all available at ₹0 forever with ₹10L virtual practice capital.
 
 Run 5–10 Iron Condor paper trades on PaperPe before putting real money into this strategy. Deliberately set one up before a high-VIX event — RBI policy, Budget, a Fed meeting — so you experience what a bad Iron Condor feels like firsthand. The mechanics are simple. The management under pressure is not. That is the part you need to experience before real capital is at stake.
     `
@@ -1760,6 +1779,16 @@ Gold can move ₹500-2,000 per 100g on major news days. On a GOLDM contract, tha
 **Always use stop losses.** Given gold's volatility, many traders prefer options on gold for defined risk rather than futures.
 
 **Position sizing:** Never risk more than 2% of your account on a single gold trade. For a ₹1 lakh account: max loss ₹2,000 per trade.
+
+## Free MCX GOLDM Paper Trading & Tick Math Tools
+
+Before trading COMEX/US-session gold spikes (5:00 PM – 11:30 PM IST) with live capital, simulate 25+ evening trades on PaperPe at **₹0 forever** (vs. paid monthly simulators):
+
+| Resource | Cost on PaperPe | What It Helps You Verify |
+|---|---|---|
+| MCX Virtual Practice Desk | ₹0 Free Forever (₹10L virtual) | Test US CPI & NFP evening gold entries safely |
+| [MCX Tick & P&L Calculator](/tools/mcx-tick) | ₹0 Free (No login) | Exact ₹ per point & R:R across GOLD / GOLDM / SILVERM |
+| [SPAN Margin Estimator](/tools/margin) | ₹0 Free (No login) | Margin buffer before volatile US market opens |
 
 Practice gold trading strategies on PaperPe before going live. The evening session's volatility around US data is significantly different from daytime trading — experience it risk-free first.
     `

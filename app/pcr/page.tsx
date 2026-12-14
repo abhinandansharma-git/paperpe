@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { RefreshCw } from 'lucide-react';
+import PaperPeProofBand from '@/components/seo/PaperPeProofBand';
 
 interface NSEData {
   symbol: string;
@@ -237,6 +238,27 @@ export default function PCRPage() {
           </Link>
           .
         </div>
+
+        <PaperPeProofBand
+          focusHeading="Free Live NIFTY & BANKNIFTY PCR Tracker (No Broker Login Needed)"
+          focusSummary="Unlike paywalled option chain tools, PaperPe calculates live NSE Put-Call Ratio, Call vs Put OI concentration, and institutional strike buildups at ₹0 forever."
+          primaryToolHref="/max-pain"
+          primaryToolLabel="Compare With Live Max Pain"
+          faqs={[
+            {
+              q: 'What is a good Put-Call Ratio (PCR) for NIFTY and BANKNIFTY intraday trading?',
+              a: 'A PCR between 0.80 and 1.20 signals balanced index sentiment. Values above 1.40 often show crowded Put writing (watch for reversals), while readings below 0.60 indicate heavy Call overhead resistance.',
+            },
+            {
+              q: 'Why track Change in OI alongside the overall NIFTY PCR?',
+              a: 'Total Open Interest builds over an entire month, whereas Change in OI reveals where institutional writers are defending today’s session strikes.',
+            },
+            {
+              q: 'How much does the PaperPe live PCR tracker cost?',
+              a: 'It is ₹0 forever with no broker linking required. Optional TradingView Pine Script indicators (₹499–₹3,999 one-time) are separate add-ons.',
+            },
+          ]}
+        />
       </main>
     </div>
   );

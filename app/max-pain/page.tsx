@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { RefreshCw } from 'lucide-react';
+import PaperPeProofBand from '@/components/seo/PaperPeProofBand';
 
 interface StrikeRow {
   strike: number;
@@ -262,6 +263,27 @@ export default function MaxPainPage() {
           </Link>
           .
         </div>
+
+        <PaperPeProofBand
+          focusHeading="How NIFTY & BANKNIFTY Weekly Expiry Max Pain Works"
+          focusSummary="Check the exact strike where combined option seller payout is minimized before picking expiry targets—paired with ₹0 virtual simulation and live OI walls."
+          primaryToolHref="/pcr"
+          primaryToolLabel="Cross-Check Live PCR Sentiment"
+          faqs={[
+            {
+              q: 'Does NIFTY always close exactly at the Max Pain strike on expiry?',
+              a: 'No—strong macro news, FII cash flows, or sudden VIX spikes can push NIFTY past OI walls. Max Pain works best as an equilibrium magnet during low-volatility range sessions.',
+            },
+            {
+              q: 'Should I check Max Pain alongside India VIX and Greeks?',
+              a: 'Yes. Compare distance-to-Max-Pain against today’s 1-SD expected VIX move before buying far-OTM weekly strikes.',
+            },
+            {
+              q: 'Is PaperPe’s Max Pain calculator free?',
+              a: 'Yes, ₹0 forever across NIFTY, BANKNIFTY, and FINNIFTY without login or broker API setup.',
+            },
+          ]}
+        />
       </main>
     </div>
   );

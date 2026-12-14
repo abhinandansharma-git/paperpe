@@ -122,6 +122,18 @@ function hasSuspiciousInput(url: string): boolean {
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  const rawHost = (req.headers.get('x-forwarded-host') || req.headers.get('host') || '')
+    .split(',')[0]
+    .split(':')[0]
+    .trim()
+    .toLowerCase();
+
+  // Consolidate www.paperpe.in onto canonical apex paperpe.in so GSC clicks aren't split
+  if (rawHost === `www.${ROOT_DOMAIN}` && !pathname.startsWith('/api/')) {
+    const canonicalUrl = new URL(req.nextUrl.pathname + req.nextUrl.search, `https://${ROOT_DOMAIN}`);
+    return NextResponse.redirect(canonicalUrl, 308);
+  }
+
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
   const url = req.nextUrl.toString();
 

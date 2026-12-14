@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { TrendingUp, TrendingDown, Info, ChevronDown, ArrowUpRight } from 'lucide-react';
+import PaperPeProofBand from '@/components/seo/PaperPeProofBand';
 
 function normalCDF(x: number): number {
   const a1 = 0.254829592,
@@ -42,10 +43,10 @@ function blackScholes(S: number, K: number, T: number, r: number, sigma: number,
 }
 
 const PRESETS = [
-  { name: 'NIFTY', spot: 24350, strike: 24350, lot: 75 },
-  { name: 'BANKNIFTY', spot: 52180, strike: 52200, lot: 35 },
-  { name: 'FINNIFTY', spot: 23640, strike: 23650, lot: 65 },
-  { name: 'MIDCPNIFTY', spot: 12400, strike: 12400, lot: 75 },
+  { name: 'NIFTY', spot: 25800, strike: 25800, lot: 65 },
+  { name: 'BANKNIFTY', spot: 53400, strike: 53400, lot: 30 },
+  { name: 'FINNIFTY', spot: 24900, strike: 24900, lot: 65 },
+  { name: 'MIDCPNIFTY', spot: 12800, strike: 12800, lot: 75 },
 ];
 
 const GREEKS_INFO: Record<string, string> = {
@@ -106,13 +107,13 @@ function InputField({
 }
 
 export default function CalculatorPage() {
-  const [spot, setSpot] = useState(24350);
-  const [strike, setStrike] = useState(24350);
+  const [spot, setSpot] = useState(25800);
+  const [strike, setStrike] = useState(25800);
   const [dte, setDte] = useState(7);
-  const [iv, setIv] = useState(15);
+  const [iv, setIv] = useState(14.5);
   const [rfr, setRfr] = useState(6.5);
   const [type, setType] = useState<'CE' | 'PE'>('CE');
-  const [lotSize, setLotSize] = useState(75);
+  const [lotSize, setLotSize] = useState(65);
   const [premium, setPremium] = useState(150);
   const [qty, setQty] = useState(1);
   const [activePreset, setActivePreset] = useState('NIFTY');
@@ -361,6 +362,27 @@ export default function CalculatorPage() {
             Start Free Practice <ArrowUpRight className="h-4 w-4" />
           </Link>
         </div>
+
+        <PaperPeProofBand
+          focusHeading="Free Black-Scholes Option Greeks Calculator for NSE Traders"
+          focusSummary="Simulate exact Call & Put fair value, Delta, Gamma, Theta per-day burn, and Vega IV sensitivity across NIFTY (65 qty) and BANKNIFTY (30 qty) without paid subscriptions."
+          primaryToolHref="/tools/vix-range"
+          primaryToolLabel="Check India VIX 1-SD Range"
+          faqs={[
+            {
+              q: 'How is daily Theta decay calculated in Indian index options?',
+              a: 'Using the Black-Scholes model divided by 365 calendar days, showing the approximate rupee decay per day an option buyer loses if spot and IV stay unchanged.',
+            },
+            {
+              q: 'Why did my NIFTY Call drop when IV fell after an event (IV Crush)?',
+              a: 'Vega measures how much option price changes for every 1% shift in Implied Volatility. Post-RBI or Budget events, falling IV drains option premiums even on favorable spot moves.',
+            },
+            {
+              q: 'Is this Option Greeks calculator free compared to Sensibull or TradingView?',
+              a: 'Yes—₹0 forever with zero login or paid broker link needed.',
+            },
+          ]}
+        />
       </div>
     </div>
   );

@@ -4,6 +4,81 @@ import Link from 'next/link';
 import { Clock, Tag, ArrowRight, ChevronRight, TrendingUp } from 'lucide-react';
 import { getPostBySlug, allPosts } from '../posts';
 import { notFound } from 'next/navigation';
+import PaperPeProofBand, { type SeoFaqItem } from '@/components/seo/PaperPeProofBand';
+
+const LOSING_BLOG_CONFIG: Record<
+  string,
+  { heading: string; summary: string; toolHref: string; toolLabel: string; faqs: SeoFaqItem[] }
+> = {
+  'mcx-gold-trading-guide': {
+    heading: 'Practice MCX Gold & GOLDM Trading Risk-Free (₹0 Forever)',
+    summary:
+      'Test GOLD and GOLDM US-session volatility (5:00 PM–11:30 PM IST) with ₹10,00,000 virtual capital and exact MCX tick-size math—without paying monthly simulator fees.',
+    toolHref: '/tools/mcx-tick',
+    toolLabel: 'Open MCX Gold Tick & Margin Tool',
+    faqs: [
+      {
+        q: 'Which is better for beginners on MCX: GOLD (1 kg) or GOLDM (100g)?',
+        a: 'GOLDM (100 grams) is 10x smaller than the standard 1 kg GOLD contract, making margin requirements (~₹45,000–₹55,000 range depending on SEBI/MCX volatility) far safer for retail position sizing.',
+      },
+      {
+        q: 'Where can I practice MCX Gold paper trading free in India?',
+        a: 'PaperPe supports free MCX commodity simulation (GOLDM, CRUDEOILM, SILVERM) at ₹0 forever with ₹10,00,000 virtual capital and dedicated MCX Tick & SPAN margin calculators.',
+      },
+    ],
+  },
+  'mcx-trading-beginners': {
+    heading: 'Simulate MCX Gold, Crude Oil & Silver Free Before Risking Real ₹',
+    summary:
+      'Compare PaperPe’s ₹0 Forever NSE + MCX virtual desk and tick calculators against recurring-fee Indian simulators before trading Wednesday US inventory spikes.',
+    toolHref: '/tools/mcx-tick',
+    toolLabel: 'Calculate MCX Gold & Crude P&L',
+    faqs: [
+      {
+        q: 'Does PaperPe support MCX commodities in free paper trading?',
+        a: 'Yes—PaperPe covers both NSE Index F&O (NIFTY, BANKNIFTY) and MCX evening commodities (GOLDM, CRUDEOILM, SILVERM) free at ₹0 with ₹10 lakh virtual capital.',
+      },
+      {
+        q: 'What is the safest position size for MCX Crude Oil or GoldM beginners?',
+        a: 'Cap max stop-loss risk at 1%–2% of trading capital per setup and calculate exact rupee-per-point exposure in PaperPe’s MCX Tick Calculator before entry.',
+      },
+    ],
+  },
+  'nifty-options-trading': {
+    heading: 'Practice NIFTY 50 Options Trading Free (₹0 Simulator + Greeks)',
+    summary:
+      'Learn Calls, Puts, Theta decay, Live PCR, Max Pain, and 1% Lot Sizing in one place—₹0 forever vs paid trials.',
+    toolHref: '/calculator',
+    toolLabel: 'Open Free Option Greeks Calculator',
+    faqs: [
+      {
+        q: 'How much money is needed to practice NIFTY options on PaperPe?',
+        a: '₹0. PaperPe provides ₹10,00,000 in virtual capital for NIFTY, BANKNIFTY, and MCX practice without KYC, PAN, or trial expiration.',
+      },
+      {
+        q: 'Why should beginners check India VIX and Theta before buying weekly CE/PE?',
+        a: 'Time value collapses rapidly in the final 48 hours before expiry, and post-event IV drops can turn directional option buyers red unless the move beats VIX expectations.',
+      },
+    ],
+  },
+  'iron-condor-strategy-india': {
+    heading: 'Test Defined-Risk NIFTY Iron Condors Free Without Unlimited Loss',
+    summary:
+      'Simulate 4-leg Iron Condor payoffs, check India VIX regimes (<15), and inspect live Max Pain OI walls on PaperPe at ₹0 forever.',
+    toolHref: '/options-pl-calculator',
+    toolLabel: 'Open Options Payoff Matrix',
+    faqs: [
+      {
+        q: 'When should Indian options traders avoid setting up an Iron Condor?',
+        a: 'Avoid short Iron Condors when India VIX spikes above 18 or right before high-volatility events such as RBI MPC, Union Budget, or US FOMC announcements.',
+      },
+      {
+        q: 'What is the margin benefit of hedging Iron Condor wings on NSE?',
+        a: 'Buying protective OTM Call and Put wings caps tail risk and cuts SEBI SPAN + Exposure margin substantially compared to naked short Strangles.',
+      },
+    ],
+  },
+};
 
 interface PageProps {
   params: { slug: string };
@@ -11,6 +86,10 @@ interface PageProps {
 
 function formatInline(text: string): string {
   return text
+    .replace(
+      /\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s)]*)\)/g,
+      '<a href="$2" style="color:var(--rh-accent);font-weight:600;text-decoration:underline">$1</a>'
+    )
     .replace(/\*\*(.+?)\*\*/g, '<strong style="color:var(--rh-ink);font-weight:700">$1</strong>')
     .replace(/\*(.+?)\*/g, '<em style="color:var(--rh-muted)">$1</em>')
     .replace(
@@ -175,6 +254,7 @@ export default function BlogPostPage({ params }: PageProps) {
   const related = allPosts.filter((p) => p.slug !== post.slug && p.category === post.category).slice(0, 2);
   const others = allPosts.filter((p) => p.slug !== post.slug && p.category !== post.category).slice(0, 2 - related.length);
   const relatedPosts = [...related, ...others].slice(0, 2);
+  const seoBand = LOSING_BLOG_CONFIG[post.slug];
 
   return (
     <div className="min-h-screen bg-theme-bg text-theme-ink transition-colors">
@@ -223,6 +303,16 @@ export default function BlogPostPage({ params }: PageProps) {
         </div>
 
         <article>{renderContent(post.content)}</article>
+
+        {seoBand ? (
+          <PaperPeProofBand
+            focusHeading={seoBand.heading}
+            focusSummary={seoBand.summary}
+            primaryToolHref={seoBand.toolHref}
+            primaryToolLabel={seoBand.toolLabel}
+            faqs={seoBand.faqs}
+          />
+        ) : null}
 
         <div className="mt-14 rounded-[2rem] border border-theme-border bg-theme-soft p-10 text-center text-theme-ink">
           <span className="rh-kicker inline-block rounded-full bg-[#00C805]/10 px-3.5 py-1 dark:bg-[#CCFF00]/15">

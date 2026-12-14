@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import PaperPeProofBand from '@/components/seo/PaperPeProofBand';
 
 const LOT_SIZES: Record<string, number> = {
-  NIFTY: 75,
-  BANKNIFTY: 35,
+  NIFTY: 65,
+  BANKNIFTY: 30,
   FINNIFTY: 65,
   MIDCPNIFTY: 75,
 };
@@ -24,7 +25,7 @@ export default function PositionSizingCalculator() {
   const account = parseFloat(accountSize) || 0;
   const risk = parseFloat(riskPct) || 0;
   const prem = parseFloat(premium) || 0;
-  const lotSize = parseFloat(customLot) || LOT_SIZES[instrument] || 75;
+  const lotSize = parseFloat(customLot) || LOT_SIZES[instrument] || 65;
 
   const maxLossRupees = account * (risk / 100);
   const costPerLot = prem * lotSize;
@@ -184,6 +185,23 @@ export default function PositionSizingCalculator() {
             ))}
           </div>
         </div>
+
+        <PaperPeProofBand
+          focusHeading="Exact F&O Lot Sizing Without Paid Apps or Excel Sheets"
+          focusSummary="Keep single-trade risk strictly under 1%–2% of trading capital on NIFTY (65 qty) and BANKNIFTY (30 qty) before executing on any Indian broker or paper desk."
+          primaryToolHref="/tools/drawdown-risk"
+          primaryToolLabel="Open Drawdown Recovery Calculator"
+          faqs={[
+            {
+              q: 'How much capital is safest for buying 1 NIFTY option lot?',
+              a: 'Under a 2% risk rule, if 1 NIFTY lot (65 qty) risks ₹2,600 (a 40-pt stop-loss), you want at least ₹1,30,000 in capital so a 5-trade losing streak remains easily recoverable.',
+            },
+            {
+              q: 'Why does PaperPe cap single-trade exposure at 1%–2%?',
+              a: 'Drawdowns compound asymmetrically: losing 50% requires a +100% gain just to return to breakeven.',
+            },
+          ]}
+        />
       </div>
     </div>
   );
