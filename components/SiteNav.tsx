@@ -114,6 +114,7 @@ export default function SiteNav() {
     return () => unsub();
   }, []);
 
+  const isAdminUser = authUser?.email?.trim().toLowerCase() === 'data.abhinandan73@gmail.com';
   const displayName =
     authUser?.displayName?.trim() ||
     authUser?.email?.split('@')[0] ||
@@ -284,6 +285,15 @@ export default function SiteNav() {
 
           {authUser ? (
             <div className="hidden items-center gap-2 sm:flex">
+              {isAdminUser && (
+                <Link
+                  href="/admin"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#0d0f0d] px-3.5 text-xs font-semibold text-[#CCFF00] transition-colors hover:opacity-90 dark:bg-[#CCFF00] dark:text-black"
+                >
+                  <Shield className="h-3.5 w-3.5" />
+                  <span>Admin</span>
+                </Link>
+              )}
               <Link
                 href="/dashboard"
                 title={authUser.email || displayName}
@@ -395,6 +405,15 @@ export default function SiteNav() {
               </Link>
               {authUser ? (
                 <>
+                  {isAdminUser && (
+                    <Link
+                      href="/admin"
+                      onClick={() => setMobileOpen(false)}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#0d0f0d] px-4 py-2 text-sm font-semibold text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black"
+                    >
+                      <Shield className="h-4 w-4" /> Admin
+                    </Link>
+                  )}
                   <Link
                     href="/dashboard"
                     onClick={() => setMobileOpen(false)}

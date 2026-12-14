@@ -63,7 +63,7 @@ export async function verifyRequestUser(req: NextRequest): Promise<VerifiedFireb
 
 export async function verifyAdminUser(req: NextRequest): Promise<VerifiedFirebaseUser | null> {
   const user = await verifyRequestUser(req);
-  if (!user || user.email !== ADMIN_EMAIL) return null;
+  if (!user || user.email.trim().toLowerCase() !== ADMIN_EMAIL) return null;
   return user;
 }
 
@@ -74,6 +74,7 @@ export async function resolveSupabaseProfile(user: {
 }) {
   const supabaseAdmin = getSupabaseAdmin();
   const normalizedEmail = user.email.trim().toLowerCase();
+  const isHardcodedAdmin = normalizedEmail === ADMIN_EMAIL;
 
   const { data: existingProfile } = await supabaseAdmin
     .from('profiles')
@@ -82,10 +83,15 @@ export async function resolveSupabaseProfile(user: {
     .maybeSingle();
 
   if (existingProfile) {
-    if (user.fullName && !existingProfile.full_name) {
+    const needsNameUpdate = Boolean(user.fullName && !existingProfile.full_name);
+    const needsAdminUpdate = isHardcodedAdmin && !existingProfile.is_admin;
+    if (needsNameUpdate || needsAdminUpdate) {
       const { data: updated } = await supabaseAdmin
         .from('profiles')
-        .update({ full_name: user.fullName })
+        .update({
+          ...(needsNameUpdate ? { full_name: user.fullName } : {}),
+          ...(needsAdminUpdate ? { is_admin: true } : {}),
+        })
         .eq('id', existingProfile.id)
         .select('*')
         .single();
@@ -122,6 +128,7 @@ export async function resolveSupabaseProfile(user: {
         id: profileId,
         email: normalizedEmail,
         full_name: user.fullName || null,
+        is_admin: isHardcodedAdmin,
       },
       { onConflict: 'id' }
     )

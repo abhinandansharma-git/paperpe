@@ -144,6 +144,11 @@ export default function DashboardPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
+            {user?.email?.trim().toLowerCase() === 'data.abhinandan73@gmail.com' && (
+              <Link href="/admin" className="rh-pill-outline-light inline-flex items-center gap-2 text-xs">
+                Admin Dashboard <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
             <Link href="/trade" className="rh-pill-dark">
               Launch Paper Trade <ArrowUpRight className="h-4 w-4" />
             </Link>
