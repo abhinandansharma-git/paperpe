@@ -127,7 +127,7 @@ export function getCardPalette(theme: IgPostTemplate['theme']): CardPalette {
         surfaceInk: '#09090B',
         surfaceMuted: '#3F3F46',
         isLight: false,
-        scrimTop: 'linear-gradient(180deg, rgba(24,24,27,0.88) 0%, rgba(24,24,27,0.55) 60%, rgba(24,24,27,0) 100%)',
+        scrimTop: 'linear-gradient(180deg, rgba(24,24,27,0.94) 0%, rgba(24,24,27,0.88) 72%, rgba(24,24,27,0) 100%)',
         scrimBottom: 'linear-gradient(0deg, rgba(24,24,27,0.92) 0%, rgba(24,24,27,0.68) 60%, rgba(24,24,27,0) 100%)',
         gridTileLayout: true,
         multiColorTiles: false,
@@ -289,166 +289,181 @@ interface CardRenderProps {
 }
 
 function buildSeriesSvgPaths(points: number[]) {
-  const min = Math.min(...points);
-  const max = Math.max(...points);
+  // Sample 6 evenly spaced milestone vertices so dense market data renders as a clean segmented zig-zag chart
+  const sampled: number[] = [];
+  const targetCount = 6;
+  for (let i = 0; i < targetCount; i++) {
+    const idx = Math.min(points.length - 1, Math.round((i / (targetCount - 1)) * (points.length - 1)));
+    sampled.push(points[idx]);
+  }
+  const startVal = sampled[0] || 1;
+  const fdBenchmark = sampled.map((_, i) => startVal * Math.pow(1.065, (i / (targetCount - 1)) * 5));
+  const combined = [...sampled, ...fdBenchmark];
+  const min = Math.min(...combined);
+  const max = Math.max(...combined);
   const span = Math.max(1e-6, max - min);
-  const coords = points.map((v, idx) => {
-    const x = 24 + (idx / Math.max(1, points.length - 1)) * (832 - 24);
-    const y = 186 - ((v - min) / span) * (186 - 26);
-    return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
-  });
-  const primary = coords.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x} ${pt.y}`).join(' ');
-  const last = coords[coords.length - 1];
-  const area = `${primary} L ${last.x} 200 L 24 200 Z`;
-  return { primary, area, endDot: last };
+
+  const toCoords = (vals: number[]) =>
+    vals.map((v, idx) => {
+      const x = 86 + (idx / Math.max(1, vals.length - 1)) * (814 - 86);
+      const y = 194 - ((v - min) / span) * (194 - 36);
+      return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
+    });
+
+  const primaryDots = toCoords(sampled);
+  const secondaryDots = toCoords(fdBenchmark);
+  const primary = primaryDots.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x} ${pt.y}`).join(' ');
+  const secondary = secondaryDots.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x} ${pt.y}`).join(' ');
+  return { primary, secondary, primaryDots, secondaryDots };
 }
 
-function renderChartPlot(kind: IgChartKind, p: CardPalette, customSeries?: number[]) {
+function renderChartPlot(kind: IgChartKind, p: CardPalette, customSeries?: number[], chartTitle?: string) {
   const w = 852;
-  const h = 210;
+  const h = 236;
+  const cyan = '#1CB0F6';
+  const coral = '#FF3B6B';
+  const axisCol = p.isLight ? '#CBD5E1' : 'rgba(255,255,255,0.28)';
+  const labelCol = p.surfaceMuted;
 
   const configs: Record<
     IgChartKind,
     {
-      primary: string;
-      area: string;
-      secondary?: string;
+      primaryPts: Array<[number, number]>;
+      secondaryPts?: Array<[number, number]>;
       primaryColor: string;
-      secondaryColor?: string;
-      dots: Array<{ x: number; y: number; color: string }>;
+      secondaryColor: string;
       legendLeft: string;
       legendRight?: string;
+      yLabel: string;
     }
   > = {
     'theta-decay': {
-      primary: 'M 24 42 C 260 52, 540 86, 680 128 C 760 152, 810 176, 832 192',
-      area: 'M 24 42 C 260 52, 540 86, 680 128 C 760 152, 810 176, 832 192 L 832 200 L 24 200 Z',
-      primaryColor: p.red,
-      dots: [
-        { x: 24, y: 42, color: p.green },
-        { x: 540, y: 92, color: p.accent },
-        { x: 832, y: 192, color: p.red },
-      ],
-      legendLeft: 'OTM Option Time Value',
-      legendRight: 'Exponential bleed last 48h',
+      primaryPts: [[86, 46], [230, 62], [375, 86], [520, 118], [665, 158], [814, 196]],
+      secondaryPts: [[86, 154], [230, 134], [375, 116], [520, 92], [665, 74], [814, 52]],
+      primaryColor: coral,
+      secondaryColor: cyan,
+      legendLeft: 'Weekly Option Time Decay',
+      legendRight: 'Hedged Spread Retention',
+      yLabel: 'Value',
     },
     'sip-growth': {
-      primary: 'M 24 188 C 280 170, 560 112, 832 24',
-      area: 'M 24 188 C 280 170, 560 112, 832 24 L 832 200 L 24 200 Z',
-      secondary: 'M 24 188 C 280 178, 560 148, 832 104',
-      primaryColor: p.green,
-      secondaryColor: p.surfaceMuted,
-      dots: [
-        { x: 832, y: 24, color: p.green },
-        { x: 832, y: 104, color: p.surfaceMuted },
-      ],
+      primaryPts: [[86, 194], [230, 160], [375, 138], [520, 94], [665, 76], [814, 34]],
+      secondaryPts: [[86, 194], [230, 176], [375, 162], [520, 140], [665, 128], [814, 108]],
+      primaryColor: cyan,
+      secondaryColor: coral,
       legendLeft: '10% Step-Up SIP (₹1.30 Cr)',
       legendRight: 'Flat SIP (₹75.7L)',
+      yLabel: 'Corpus',
     },
     'equity-curve': {
-      primary: 'M 24 176 C 180 156, 300 126, 430 108 C 560 90, 690 52, 832 28',
-      area: 'M 24 176 C 180 156, 300 126, 430 108 C 560 90, 690 52, 832 28 L 832 200 L 24 200 Z',
-      secondary: 'M 24 176 C 180 142, 320 110, 440 126 C 580 144, 710 162, 832 178',
-      primaryColor: p.green,
-      secondaryColor: p.red,
-      dots: [
-        { x: 832, y: 28, color: p.green },
-        { x: 832, y: 178, color: p.red },
-      ],
-      legendLeft: 'Disciplined 9:30–11:30 AM Edge',
-      legendRight: 'Midday Overtrading',
+      primaryPts: [[86, 188], [230, 140], [375, 152], [520, 96], [665, 74], [814, 36]],
+      secondaryPts: [[86, 188], [230, 156], [375, 178], [520, 146], [665, 174], [814, 160]],
+      primaryColor: cyan,
+      secondaryColor: coral,
+      legendLeft: 'Disciplined Rule Edge',
+      legendRight: 'Overtrading Drift',
+      yLabel: 'Capital',
     },
     'payoff-spread': {
-      primary: 'M 24 166 L 280 166 L 560 44 L 832 44',
-      area: 'M 24 166 L 280 166 L 560 44 L 832 44 L 832 200 L 24 200 Z',
-      primaryColor: p.accent,
-      dots: [
-        { x: 280, y: 166, color: p.red },
-        { x: 420, y: 105, color: p.surfaceInk },
-        { x: 560, y: 44, color: p.green },
-      ],
-      legendLeft: 'Defined Risk Floor',
-      legendRight: 'Capped Max Profit Zone',
+      primaryPts: [[86, 174], [230, 174], [375, 132], [520, 88], [665, 48], [814, 48]],
+      secondaryPts: [[86, 196], [230, 168], [375, 140], [520, 112], [665, 84], [814, 56]],
+      primaryColor: cyan,
+      secondaryColor: coral,
+      legendLeft: 'Bull Call Spread',
+      legendRight: 'Unhedged Tail Risk',
+      yLabel: 'Payoff',
     },
     'vix-bell': {
-      primary: 'M 24 188 C 180 186, 290 42, 426 32 C 562 42, 672 186, 832 188',
-      area: 'M 24 188 C 180 186, 290 42, 426 32 C 562 42, 672 186, 832 188 L 832 200 L 24 200 Z',
-      primaryColor: p.accent,
-      dots: [
-        { x: 250, y: 108, color: p.red },
-        { x: 426, y: 32, color: p.green },
-        { x: 602, y: 108, color: p.red },
-      ],
-      legendLeft: '68% 1-SD Range Window',
-      legendRight: 'Tail Outliers',
+      primaryPts: [[86, 190], [230, 132], [375, 48], [520, 48], [665, 132], [814, 190]],
+      secondaryPts: [[86, 182], [230, 166], [375, 150], [520, 150], [665, 166], [814, 182]],
+      primaryColor: cyan,
+      secondaryColor: coral,
+      legendLeft: '1-SD VIX Expected Band',
+      legendRight: 'Far-OTM Trap Zone',
+      yLabel: 'Odds',
     },
     'cagr-curve': {
-      primary: 'M 24 188 C 240 168, 540 100, 832 26',
-      area: 'M 24 188 C 240 168, 540 100, 832 26 L 832 200 L 24 200 Z',
-      secondary: 'M 24 188 L 832 118',
-      primaryColor: p.green,
-      secondaryColor: p.red,
-      dots: [
-        { x: 832, y: 26, color: p.green },
-        { x: 832, y: 118, color: p.red },
-      ],
-      legendLeft: '26% CAGR (3Y Double)',
-      legendRight: '9% CAGR (8Y Double)',
+      primaryPts: [[86, 194], [230, 154], [375, 168], [520, 106], [665, 122], [814, 38]],
+      secondaryPts: [[86, 194], [230, 176], [375, 162], [520, 148], [665, 134], [814, 118]],
+      primaryColor: cyan,
+      secondaryColor: coral,
+      legendLeft: 'NIFTY 50 Equity Growth',
+      legendRight: 'Bank FD Benchmark (6.5%)',
+      yLabel: 'Growth',
     },
   };
 
   const c = configs[kind];
   const dynamicSeries =
     customSeries && customSeries.length >= 6 ? buildSeriesSvgPaths(customSeries) : null;
-  const primaryPath = dynamicSeries ? dynamicSeries.primary : c.primary;
-  const areaPath = dynamicSeries ? dynamicSeries.area : c.area;
-  const dots = dynamicSeries
-    ? [
-        {
-          x: 24,
-          y: Number(
-            (
-              186 -
-              ((customSeries![0] - Math.min(...customSeries!)) /
-                Math.max(1e-6, Math.max(...customSeries!) - Math.min(...customSeries!))) *
-                160
-            ).toFixed(1)
-          ),
-          color: p.accent,
-        },
-        { x: dynamicSeries.endDot.x, y: dynamicSeries.endDot.y, color: p.green },
-      ]
-    : c.dots;
-  const legendLeft = dynamicSeries ? 'NIFTY 50 Historic Trend' : c.legendLeft;
-  const legendRight = dynamicSeries ? undefined : c.legendRight;
+
+  const primaryPath = dynamicSeries
+    ? dynamicSeries.primary
+    : c.primaryPts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ');
+  const secondaryPath = dynamicSeries
+    ? dynamicSeries.secondary
+    : c.secondaryPts
+      ? c.secondaryPts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ')
+      : undefined;
+
+  const primaryDots = dynamicSeries
+    ? dynamicSeries.primaryDots.map((pt) => ({ ...pt, color: cyan }))
+    : c.primaryPts.map(([x, y]) => ({ x, y, color: c.primaryColor }));
+  const secondaryDots = dynamicSeries
+    ? dynamicSeries.secondaryDots.map((pt) => ({ ...pt, color: coral }))
+    : c.secondaryPts
+      ? c.secondaryPts.map(([x, y]) => ({ x, y, color: c.secondaryColor }))
+      : [];
+
+  const legendLeft = dynamicSeries ? 'NIFTY 50 Actual (5Y)' : c.legendLeft;
+  const legendRight = dynamicSeries ? 'Bank FD Benchmark (6.5%)' : c.legendRight;
+  const pColor = dynamicSeries ? cyan : c.primaryColor;
+  const sColor = dynamicSeries ? coral : c.secondaryColor;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
-        <defs>
-          <linearGradient id={`grad-${kind}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={c.primaryColor} stopOpacity="0.32" />
-            <stop offset="100%" stopColor={c.primaryColor} stopOpacity="0.02" />
-          </linearGradient>
-        </defs>
-        <line x1="20" y1="44" x2={w - 20} y2="44" stroke={p.borderCol} strokeWidth="1.5" strokeDasharray="6 6" />
-        <line x1="20" y1="104" x2={w - 20} y2="104" stroke={p.borderCol} strokeWidth="1.5" strokeDasharray="6 6" />
-        <line x1="20" y1="164" x2={w - 20} y2="164" stroke={p.borderCol} strokeWidth="1.5" strokeDasharray="6 6" />
-        <path d={areaPath} fill={`url(#grad-${kind})`} />
-        {!dynamicSeries && c.secondary ? (
+        {/* Clean subtle guides */}
+        <line x1="74" y1="64" x2="824" y2="64" stroke={axisCol} strokeWidth="1.5" strokeDasharray="6 8" opacity="0.45" />
+        <line x1="74" y1="134" x2="824" y2="134" stroke={axisCol} strokeWidth="1.5" strokeDasharray="6 8" opacity="0.45" />
+
+        {/* Secondary chunky segmented polyline + big vertex circles */}
+        {secondaryPath ? (
           <path
-            d={c.secondary}
+            d={secondaryPath}
             fill="none"
-            stroke={c.secondaryColor || p.surfaceMuted}
-            strokeWidth="4"
-            strokeDasharray="10 8"
+            stroke={sColor}
+            strokeWidth="10"
             strokeLinecap="round"
+            strokeLinejoin="round"
           />
         ) : null}
-        <path d={primaryPath} fill="none" stroke={c.primaryColor} strokeWidth="6" strokeLinecap="round" />
-        {dots.map((d, idx) => (
-          <circle key={idx} cx={d.x} cy={d.y} r="9" fill={d.color} stroke={p.cardBg} strokeWidth="4" />
+        {secondaryDots.map((d, idx) => (
+          <circle key={`s-${idx}`} cx={d.x} cy={d.y} r="13" fill={d.color} />
         ))}
+
+        {/* Primary chunky segmented polyline + big vertex circles */}
+        <path
+          d={primaryPath}
+          fill="none"
+          stroke={pColor}
+          strokeWidth="10"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {primaryDots.map((d, idx) => (
+          <circle key={`p-${idx}`} cx={d.x} cy={d.y} r="13" fill={d.color} />
+        ))}
+
+        {/* Rounded L-shaped X & Y Axes matching clean chart template */}
+        <path
+          d="M 68 22 L 68 214 L 828 214"
+          fill="none"
+          stroke={axisCol}
+          strokeWidth="11"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </svg>
 
       <div
@@ -458,28 +473,33 @@ function renderChartPlot(kind: IgChartKind, p: CardPalette, customSeries?: numbe
           justifyContent: 'space-between',
           alignItems: 'center',
           borderTop: `1px solid ${p.borderCol}`,
-          paddingTop: '12px',
+          paddingTop: '10px',
         }}
       >
-        <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '18px' }}>
+        <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '20px' }}>
           <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '8px' }}>
-            <div style={{ width: '12px', height: '12px', borderRadius: '6px', backgroundColor: c.primaryColor }} />
-            <span style={{ color: p.surfaceInk, fontSize: '16px', fontWeight: 600 }}>{legendLeft}</span>
+            <div style={{ width: '14px', height: '14px', borderRadius: '7px', backgroundColor: pColor }} />
+            <span style={{ color: p.surfaceInk, fontSize: '16px', fontWeight: 700 }}>{legendLeft}</span>
           </div>
           {legendRight ? (
             <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '8px' }}>
               <div
                 style={{
-                  width: '12px',
-                  height: '12px',
-                  borderRadius: '6px',
-                  backgroundColor: c.secondaryColor || p.surfaceMuted,
+                  width: '14px',
+                  height: '14px',
+                  borderRadius: '7px',
+                  backgroundColor: sColor || labelCol,
                 }}
               />
-              <span style={{ color: p.surfaceMuted, fontSize: '16px', fontWeight: 400 }}>{legendRight}</span>
+              <span style={{ color: labelCol, fontSize: '16px', fontWeight: 600 }}>{legendRight}</span>
             </div>
           ) : null}
         </div>
+        {chartTitle ? (
+          <span style={{ color: labelCol, fontSize: '13px', fontWeight: 700 }}>
+            Y: {c.yLabel} · X: Time
+          </span>
+        ) : null}
       </div>
     </div>
   );
@@ -784,7 +804,7 @@ export function InstagramCardElement({
                     {slide.chartSvg.badge}
                   </span>
                 </div>
-                {renderChartPlot(slide.chartSvg.kind, p, slide.chartSvg.customSeries)}
+                {renderChartPlot(slide.chartSvg.kind, p, slide.chartSvg.customSeries, slide.chartSvg.title)}
                 <div
                   style={{
                     display: 'flex',
@@ -998,7 +1018,8 @@ export function InstagramCardElement({
                   }}
                 >
                   {slide.bars.map((b, idx) => {
-                    const pillCol = b.tone === 'green' ? p.green : b.tone === 'red' ? p.red : p.accent;
+                    const isNegVal = /-[₹\d]/.test(b.value);
+                    const pillCol = isNegVal ? p.red : b.tone === 'green' ? p.green : b.tone === 'red' ? p.red : p.accent;
                     const pct = Math.max(8, Math.min(100, b.pct));
                     return (
                       <div
