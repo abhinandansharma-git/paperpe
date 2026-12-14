@@ -627,6 +627,174 @@ export function brandedMessageEmail({
   };
 }
 
+// ─── Website Update / Platform Release Announcement ─────────────────────────
+export function websiteUpdateEmail({ name }: { name?: string } = {}) {
+  const safeName = escapeHtml((name || 'Trader').trim() || 'Trader');
+  return {
+    subject: 'The New PaperPe is Live — 22 Free Tools, Live NSE Sentiment & ₹10L Desk',
+    html: `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The New PaperPe is Live</title>
+</head>
+<body style="margin:0;padding:0;background-color:#000000;color:#f7f8f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#000000;padding:36px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background-color:#0b0d0b;border:1px solid #262b25;border-radius:20px;overflow:hidden;">
+
+          <!-- Top Obsidian Brand Bar -->
+          <tr>
+            <td style="background-color:#000000;padding:24px 32px;border-bottom:1px solid #1e231d;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td align="left" valign="middle">
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                      <tr>
+                        <td valign="middle" style="padding-right:12px;">
+                          <img src="https://paperpe.in/brand/logo-mark.png" width="48" height="48" alt="PaperPe" style="display:block;border-radius:12px;" />
+                        </td>
+                        <td valign="middle">
+                          <span style="display:block;font-size:18px;font-weight:700;color:#f7f8f5;letter-spacing:-0.3px;">PaperPe</span>
+                          <span style="display:block;font-size:12px;color:#8e968c;">India&apos;s Paper Trading Platform</span>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td align="right" valign="middle">
+                    <span style="display:inline-block;padding:6px 12px;border-radius:9999px;background-color:#141714;border:1px solid #262b25;color:#CCFF00;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;">
+                      Platform Update
+                    </span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Editorial Hero -->
+          <tr>
+            <td style="padding:36px 32px 24px 32px;">
+              <p style="margin:0 0 10px 0;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#CCFF00;">
+                What&apos;s New On PaperPe.in
+              </p>
+              <h1 style="margin:0 0 16px 0;font-family:Georgia,'Times New Roman',serif;font-size:32px;font-weight:400;line-height:1.15;letter-spacing:-0.5px;color:#ffffff;">
+                Sharper tools &amp; faster practice, ${safeName}.
+              </h1>
+              <p style="margin:0;font-size:15px;line-height:1.65;color:#b2b9b0;">
+                We&apos;ve completely upgraded <strong style="color:#f7f8f5;">paperpe.in</strong> to help Indian F&amp;O and MCX traders test ideas, verify option costs, and track institutional sentiment before risking a single rupee of real capital.
+              </p>
+            </td>
+          </tr>
+
+          <!-- 3-Column KPI Strip -->
+          <tr>
+            <td style="padding:0 32px 24px 32px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td width="32%" style="background-color:#121512;border:1px solid #262b25;border-top:3px solid #CCFF00;border-radius:14px;padding:14px 12px;" valign="top">
+                    <span style="display:block;font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#8e968c;">Virtual Capital</span>
+                    <span style="display:block;margin-top:6px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px;font-weight:700;color:#CCFF00;">₹10,00,000</span>
+                  </td>
+                  <td width="2%">&nbsp;</td>
+                  <td width="32%" style="background-color:#121512;border:1px solid #262b25;border-top:3px solid #00C805;border-radius:14px;padding:14px 12px;" valign="top">
+                    <span style="display:block;font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#8e968c;">Calculators</span>
+                    <span style="display:block;margin-top:6px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px;font-weight:700;color:#00C805;">22 Free</span>
+                  </td>
+                  <td width="2%">&nbsp;</td>
+                  <td width="32%" style="background-color:#121512;border:1px solid #262b25;border-top:3px solid #CCFF00;border-radius:14px;padding:14px 12px;" valign="top">
+                    <span style="display:block;font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#8e968c;">Real Risk</span>
+                    <span style="display:block;margin-top:6px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px;font-weight:700;color:#f7f8f5;">₹0 · Instant</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- New Features & How Each Helps -->
+          <tr>
+            <td style="padding:0 32px 28px 32px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#121512;border:1px solid #262b25;border-radius:16px;padding:8px 18px;">
+                <tr>
+                  <td style="padding:14px 0;border-bottom:1px solid #1e231d;">
+                    <span style="display:inline-block;padding:3px 8px;border-radius:6px;background-color:#CCFF00;color:#000000;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:700;margin-right:10px;">01</span>
+                    <a href="https://paperpe.in/trade" style="color:#f7f8f5;font-size:14px;font-weight:600;text-decoration:none;">₹10L NSE F&amp;O + Evening MCX Practice Desk</a>
+                    <span style="display:block;margin-top:4px;padding-left:38px;font-size:13px;color:#8e968c;"><strong style="color:#d6dcd4;">How it helps:</strong> Test NIFTY, BankNifty, GoldM &amp; CrudeOilM setups after work and rehearse hard stop-losses without blowing real savings in Month 1.</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:14px 0;border-bottom:1px solid #1e231d;">
+                    <span style="display:inline-block;padding:3px 8px;border-radius:6px;background-color:#00C805;color:#000000;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:700;margin-right:10px;">02</span>
+                    <a href="https://paperpe.in/tools" style="color:#f7f8f5;font-size:14px;font-weight:600;text-decoration:none;">22 Free Calculators (Brokerage, VIX, Greeks, Sizing &amp; MTF)</a>
+                    <span style="display:block;margin-top:4px;padding-left:38px;font-size:13px;color:#8e968c;"><strong style="color:#d6dcd4;">How it helps:</strong> Check exact STT/GST scalp breakeven, 1-SD VIX range, IV crush risk, CPR pivots, and safe lot count in 5 seconds before clicking Buy.</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:14px 0;border-bottom:1px solid #1e231d;">
+                    <span style="display:inline-block;padding:3px 8px;border-radius:6px;background-color:#CCFF00;color:#000000;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:700;margin-right:10px;">03</span>
+                    <a href="https://paperpe.in/insider" style="color:#f7f8f5;font-size:14px;font-weight:600;text-decoration:none;">Live Max Pain, PCR Gauge &amp; FII/DII Cash Flows</a>
+                    <span style="display:block;margin-top:4px;padding-left:38px;font-size:13px;color:#8e968c;"><strong style="color:#d6dcd4;">How it helps:</strong> Spot Thursday OI pinning magnets, overbought PCR traps, and institutional buying vs panic headlines in real time.</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:14px 0;">
+                    <span style="display:inline-block;padding:3px 8px;border-radius:6px;background-color:#00C805;color:#000000;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:700;margin-right:10px;">04</span>
+                    <a href="https://paperpe.in/login" style="color:#f7f8f5;font-size:14px;font-weight:600;text-decoration:none;">Upgraded Login, Instant Access &amp; Password Recovery</a>
+                    <span style="display:block;margin-top:4px;padding-left:38px;font-size:13px;color:#8e968c;"><strong style="color:#d6dcd4;">How it helps:</strong> Sign in instantly with Google or Email/Password — zero confirmation bottlenecks and fast reset emails straight from @paperpe.in.</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Primary Pill CTA -->
+          <tr>
+            <td align="center" style="padding:0 32px 36px 32px;">
+              <a href="https://paperpe.in/dashboard" style="display:inline-block;background-color:#CCFF00;color:#000000;font-size:15px;font-weight:700;text-decoration:none;padding:15px 34px;border-radius:9999px;letter-spacing:-0.2px;">
+                Explore the New PaperPe →
+              </a>
+              <div style="margin-top:14px;">
+                <a href="https://paperpe.in/tools" style="color:#00C805;font-size:13px;font-weight:600;text-decoration:none;">
+                  Try all 22 free calculators →
+                </a>
+              </div>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background-color:#080a08;border-top:1px solid #1e231d;padding:24px 32px;text-align:center;">
+              <p style="margin:0 0 8px 0;font-size:13px;color:#b2b9b0;">
+                Questions or feedback? Reply directly or write to
+                <a href="mailto:hello@paperpe.in" style="color:#CCFF00;text-decoration:none;">hello@paperpe.in</a>
+              </p>
+              <p style="margin:0 0 10px 0;font-size:12px;color:#8e968c;">
+                <a href="https://t.me/paperpe_in" style="color:#8e968c;text-decoration:none;">Telegram</a>
+                &nbsp;·&nbsp;
+                <a href="https://www.instagram.com/paperpe.in/" style="color:#8e968c;text-decoration:none;">Instagram</a>
+                &nbsp;·&nbsp;
+                <a href="https://www.youtube.com/@PaperPe_in" style="color:#8e968c;text-decoration:none;">YouTube</a>
+                &nbsp;·&nbsp;
+                <a href="https://www.facebook.com/1542569392265528" style="color:#8e968c;text-decoration:none;">Facebook</a>
+                &nbsp;·&nbsp;
+                <a href="https://x.com/paperpe_in" style="color:#8e968c;text-decoration:none;">X</a>
+              </p>
+              <p style="margin:0;font-size:11px;color:#626a60;">
+                PaperPe · Built for Indian Traders · <a href="https://paperpe.in" style="color:#CCFF00;text-decoration:none;">paperpe.in</a>
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`,
+  };
+}
+
 // ─── Promo Email ────────────────────────────────────────────────────────────
 export function promoEmail({
   name,

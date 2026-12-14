@@ -1,5 +1,7 @@
 'use client';
 
+import OrganicVisibilityPanel from '@/components/OrganicVisibilityPanel';
+
 import { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -417,7 +419,7 @@ export default function AdminPage() {
       <div className="max-w-7xl mx-auto px-4 md:px-6 py-8">
         {/* Tabs */}
         <div className="flex gap-1 bg-theme-bg border border-theme-border rounded-xl p-1 mb-8 w-fit overflow-x-auto">
-          {['overview', 'orders', 'users', 'products', 'email', 'instagram'].map(tab => (
+          {['overview', 'visibility', 'orders', 'users', 'products', 'email', 'instagram'].map(tab => (
             <button key={tab} onClick={() => {
               setActiveTab(tab);
               if (tab === 'instagram' && igTemplates.length === 0) loadIgPreview();
@@ -711,6 +713,11 @@ export default function AdminPage() {
               )}
             </div>
           </div>
+        )}
+
+        {/* Organic Visibility */}
+        {activeTab === 'visibility' && (
+          <OrganicVisibilityPanel authHeaders={authHeaders} />
         )}
 
         {/* Products */}

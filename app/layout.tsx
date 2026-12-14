@@ -5,6 +5,7 @@ import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import JsonLd from '@/components/JsonLd';
+import OrganicTracker from '@/components/OrganicTracker';
 import './globals.css';
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://paperpe.in';
@@ -107,6 +108,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <JsonLd data={organizationSchema} />
         <JsonLd data={websiteSchema} />
         <ThemeProvider>
+          <OrganicTracker />
           <SiteNav />
           <div className="flex-1">{children}</div>
           <SiteFooter />
