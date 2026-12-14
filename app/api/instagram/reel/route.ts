@@ -47,8 +47,8 @@ async function graphPost(path: string, params: Record<string, string>) {
   return json;
 }
 
-async function waitForVideoContainer(containerId: string, accessToken: string) {
-  for (let i = 0; i < 18; i++) {
+async function waitForVideoContainer(containerId: string, accessToken: string, maxChecks = 21) {
+  for (let i = 0; i < maxChecks; i++) {
     const res = await fetch(
       `${GRAPH_BASE}/${encodeURIComponent(containerId)}?fields=status_code,status&access_token=${encodeURIComponent(accessToken)}`
     );
@@ -59,7 +59,7 @@ async function waitForVideoContainer(containerId: string, accessToken: string) {
     }
     await new Promise((r) => setTimeout(r, 2000));
   }
-  throw new Error('Timed out waiting for Instagram Reel processing (36s)');
+  throw new Error(`Timed out waiting for Instagram Reel processing (${maxChecks * 2}s)`);
 }
 
 async function publishIgVideo(
@@ -214,60 +214,88 @@ async function publishScheduledReel(reel: ScheduledReel) {
   }
 
   const videoUrl = getReelPublicUrl(reel.storageKey);
+  const sb = getSupabaseAdmin();
+  const doneTypes = new Set<string>();
 
-  // Run Instagram Reel, Instagram Story, Facebook Video, and YouTube Shorts concurrently
+  if (sb) {
+    const { data: existingRows } = await sb
+      .from('social_posts')
+      .select('tweet_type')
+      .like('tweet_type', `%:${reel.slug}`)
+      .eq('success', true);
+    for (const row of existingRows || []) {
+      if (row?.tweet_type) doneTypes.add(String(row.tweet_type));
+    }
+  }
+
+  const skipIg = doneTypes.has(`ig-reel:${reel.slug}`);
+  const skipStory = doneTypes.has(`ig-reel-story:${reel.slug}`);
+  const skipFb = doneTypes.has(`fb-reel:${reel.slug}`);
+  const skipYt = doneTypes.has(`yt-short:${reel.slug}`);
+  const skipTg = doneTypes.has(`tg-reel:${reel.slug}`);
+
+  // Run only unposted channels concurrently so retries never duplicate already-live posts
   const [igSettled, storySettled, fbResult, ytResult] = await Promise.all([
-    publishIgVideo(igUserId, accessToken, 'REELS', videoUrl, reel.caption).then(
-      (r) => ({ success: true as const, ...r }),
-      (e: any) => ({ success: false as const, error: e?.message || 'Instagram Reel publish failed' })
-    ),
-    publishIgVideo(igUserId, accessToken, 'STORIES', videoUrl).then(
-      (r) => ({ success: true as const, ...r }),
-      (e: any) => ({ success: false as const, error: e?.message || 'Story publish failed' })
-    ),
-    publishFbVideo(igUserId, accessToken, videoUrl, reel),
-    uploadYouTubeShortFromUrl({
-      videoUrl,
-      title: reel.youtubeTitle || reel.title,
-      description: reel.caption,
-      tags: reel.tags,
-    }),
+    skipIg
+      ? Promise.resolve({ success: true as const, skipped: true })
+      : publishIgVideo(igUserId, accessToken, 'REELS', videoUrl, reel.caption).then(
+          (r) => ({ success: true as const, ...r }),
+          (e: any) => ({ success: false as const, error: e?.message || 'Instagram Reel publish failed' })
+        ),
+    skipStory
+      ? Promise.resolve({ success: true as const, skipped: true })
+      : publishIgVideo(igUserId, accessToken, 'STORIES', videoUrl).then(
+          (r) => ({ success: true as const, ...r }),
+          (e: any) => ({ success: false as const, error: e?.message || 'Story publish failed' })
+        ),
+    skipFb ? Promise.resolve({ success: true as const, skipped: true }) : publishFbVideo(igUserId, accessToken, videoUrl, reel),
+    skipYt
+      ? Promise.resolve({ success: true as const, skipped: true })
+      : uploadYouTubeShortFromUrl({
+          videoUrl,
+          title: reel.youtubeTitle || reel.title,
+          description: reel.caption,
+          tags: reel.tags,
+        }),
   ]);
 
-  const sb = getSupabaseAdmin();
   const nowIso = new Date().toISOString();
 
   // Persist IG/FB/YT results immediately so slow Telegram uploads cannot prevent deduplication logging
   if (sb) {
     await Promise.all([
-      sb.from('social_posts').insert(
-        igSettled.success
-          ? { tweet_text: reel.caption, tweet_type: `ig-reel:${reel.slug}`, tweet_id: igSettled.mediaId, success: true, posted_at: nowIso }
-          : { tweet_text: igSettled.error.slice(0, 1000), tweet_type: `ig-reel-error:${reel.slug}`, tweet_id: null, success: false, posted_at: nowIso }
-      ),
-      storySettled.success
+      skipIg
+        ? Promise.resolve()
+        : sb.from('social_posts').insert(
+            igSettled.success && 'mediaId' in igSettled
+              ? { tweet_text: reel.caption, tweet_type: `ig-reel:${reel.slug}`, tweet_id: igSettled.mediaId, success: true, posted_at: nowIso }
+              : { tweet_text: ('error' in igSettled ? igSettled.error : 'IG Reel failed').slice(0, 1000), tweet_type: `ig-reel-error:${reel.slug}`, tweet_id: null, success: false, posted_at: nowIso }
+          ),
+      !skipStory && storySettled.success && 'mediaId' in storySettled
         ? sb.from('social_posts').insert({ tweet_text: reel.caption, tweet_type: `ig-reel-story:${reel.slug}`, tweet_id: storySettled.mediaId, success: true, posted_at: nowIso })
         : Promise.resolve(),
-      fbResult.success && fbResult.videoId
+      !skipFb && fbResult.success && 'videoId' in fbResult && fbResult.videoId
         ? sb.from('social_posts').insert({ tweet_text: reel.caption, tweet_type: `fb-reel:${reel.slug}`, tweet_id: fbResult.videoId, success: true, posted_at: nowIso })
         : Promise.resolve(),
-      ytResult.success && ytResult.videoId
+      !skipYt && ytResult.success && 'videoId' in ytResult && ytResult.videoId
         ? sb.from('social_posts').insert({ tweet_text: reel.caption, tweet_type: `yt-short:${reel.slug}`, tweet_id: ytResult.videoId, success: true, posted_at: nowIso })
-        : isYouTubeConfigured() && ytResult.error
+        : !skipYt && isYouTubeConfigured() && 'error' in ytResult && ytResult.error
           ? sb.from('social_posts').insert({ tweet_text: ytResult.error.slice(0, 1000), tweet_type: `yt-short-error:${reel.slug}`, tweet_id: null, success: false, posted_at: nowIso })
           : Promise.resolve(),
     ]);
   }
 
-  const tgResult = await publishTgVideo(
-    videoUrl,
-    reel,
-    igSettled.success ? igSettled.permalink : undefined,
-    fbResult.permalink,
-    ytResult.permalink
-  );
+  const tgResult = skipTg
+    ? { success: true, skipped: true }
+    : await publishTgVideo(
+        videoUrl,
+        reel,
+        igSettled.success && 'permalink' in igSettled ? igSettled.permalink : undefined,
+        'permalink' in fbResult ? fbResult.permalink : undefined,
+        'permalink' in ytResult ? ytResult.permalink : undefined
+      );
 
-  if (sb && tgResult.success && tgResult.messageId) {
+  if (sb && !skipTg && tgResult.success && 'messageId' in tgResult && tgResult.messageId) {
     await sb.from('social_posts').insert({
       tweet_text: reel.caption,
       tweet_type: `tg-reel:${reel.slug}`,
