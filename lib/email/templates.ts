@@ -748,6 +748,19 @@ export function websiteUpdateEmail({ name }: { name?: string } = {}) {
             </td>
           </tr>
 
+          <!-- Honest 1-Line Review Ask -->
+          <tr>
+            <td style="padding:0 32px 24px 32px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#141714;border:1px solid #262b25;border-left:3px solid #CCFF00;border-radius:12px;">
+                <tr>
+                  <td style="padding:14px 18px;font-size:13px;line-height:1.6;color:#d6dcd4;">
+                    <strong style="color:#CCFF00;">1-line feedback request:</strong> Hit <strong>Reply</strong> and tell us which tool helped you most (or what you want improved next). Your real words help fellow Indian traders find PaperPe.
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
           <!-- Primary Pill CTA -->
           <tr>
             <td align="center" style="padding:0 32px 36px 32px;">

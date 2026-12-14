@@ -48,7 +48,7 @@ async function graphPost(path: string, params: Record<string, string>) {
 }
 
 async function waitForVideoContainer(containerId: string, accessToken: string) {
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 18; i++) {
     const res = await fetch(
       `${GRAPH_BASE}/${encodeURIComponent(containerId)}?fields=status_code,status&access_token=${encodeURIComponent(accessToken)}`
     );
@@ -59,7 +59,7 @@ async function waitForVideoContainer(containerId: string, accessToken: string) {
     }
     await new Promise((r) => setTimeout(r, 2000));
   }
-  throw new Error('Timed out waiting for Instagram Reel processing');
+  throw new Error('Timed out waiting for Instagram Reel processing (36s)');
 }
 
 async function publishIgVideo(

@@ -1,9 +1,27 @@
 'use client';
 
-import { useState } from 'react';
-import { Plus, Calendar, TrendingUp, TrendingDown, Tag, MessageSquare, Download } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Plus, Calendar, TrendingUp, TrendingDown, Tag, MessageSquare, Download, Cloud } from 'lucide-react';
+import { subscribeAuthState, syncFirebaseSession } from '@/lib/firebase/client';
 
-const journalEntries = [
+interface JournalEntry {
+  id: string | number;
+  date: string;
+  symbol: string;
+  type: 'BUY' | 'SELL';
+  entry: number;
+  exit: number;
+  qty: number;
+  pnl: number;
+  pnlPct: number;
+  tags: string[];
+  notes: string;
+  emotion: string;
+  rating: number;
+}
+
+const sampleJournalEntries: JournalEntry[] = [
   { id: 1, date: '02 Mar 2026', symbol: 'NIFTY 22400 CE', type: 'BUY', entry: 145, exit: 198, qty: 50, pnl: 2650, pnlPct: 36.5, tags: ['Breakout', 'ORB'], notes: 'Clean breakout above 22350. Entered on retest. Target hit in 45 mins.', emotion: 'confident', rating: 5 },
   { id: 2, date: '02 Mar 2026', symbol: 'BANKNIFTY 47800 PE', type: 'SELL', entry: 220, exit: 185, qty: 25, pnl: 875, pnlPct: 15.9, tags: ['Mean Reversion'], notes: 'Sold premium expecting theta decay. Worked well.', emotion: 'calm', rating: 4 },
   { id: 3, date: '01 Mar 2026', symbol: 'RELIANCE', type: 'BUY', entry: 2845, exit: 2812, qty: 10, pnl: -330, pnlPct: -1.2, tags: ['Swing', 'Support'], notes: 'Support broke. Should have waited for confirmation. Lesson learned.', emotion: 'frustrated', rating: 2 },
@@ -20,8 +38,82 @@ const emotionEmoji: Record<string, string> = {
 };
 
 export default function JournalPage() {
-  const [entries] = useState(journalEntries);
+  const [entries, setEntries] = useState<JournalEntry[]>(sampleJournalEntries);
+  const [syncedFromAccount, setSyncedFromAccount] = useState(false);
   const [filter, setFilter] = useState<'all' | 'winners' | 'losers'>('all');
+
+  useEffect(() => {
+    const unsub = subscribeAuthState(async (user) => {
+      if (!user) {
+        setEntries(sampleJournalEntries);
+        setSyncedFromAccount(false);
+        return;
+      }
+      try {
+        const token = await syncFirebaseSession(user);
+        const res = await fetch('/api/trade', { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) return;
+        const data = await res.json();
+        const closed = (data.trades || []).filter((t: any) => t.status === 'CLOSED');
+        if (closed.length > 0) {
+          const mapped: JournalEntry[] = closed.map((t: any) => {
+            const entryPrice = Number(t.entry_price || 0);
+            const exitPrice = Number(t.exit_price || entryPrice);
+            const qty = Number(t.quantity || 1);
+            const pnl = Number(t.pnl || 0);
+            const notional = Math.max(1, entryPrice * qty);
+            return {
+              id: t.id,
+              date: new Date(t.closed_at || t.created_at).toLocaleDateString('en-IN', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+              }),
+              symbol: String(t.symbol),
+              type: t.direction === 'SHORT' ? 'SELL' : 'BUY',
+              entry: entryPrice,
+              exit: exitPrice,
+              qty,
+              pnl,
+              pnlPct: Number(((pnl / notional) * 100).toFixed(2)),
+              tags: [String(t.instrument_type || 'FUTURES')],
+              notes: String(t.notes || 'Executed on PaperPe ₹10L Virtual Desk'),
+              emotion: pnl >= 0 ? 'confident' : 'calm',
+              rating: pnl >= 0 ? 4 : 3,
+            };
+          });
+          setEntries(mapped);
+          setSyncedFromAccount(true);
+        }
+      } catch {
+        // fallback cleanly to sample preview
+      }
+    });
+    return () => unsub();
+  }, []);
+
+  const exportCsv = () => {
+    const header = ['Date', 'Symbol', 'Side', 'Entry', 'Exit', 'Qty', 'NetPnL', 'ReturnPct', 'Notes'];
+    const rows = entries.map((e) => [
+      e.date,
+      e.symbol,
+      e.type,
+      e.entry,
+      e.exit,
+      e.qty,
+      e.pnl,
+      e.pnlPct,
+      `"${String(e.notes).replace(/"/g, '""')}"`,
+    ]);
+    const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'paperpe-trade-journal.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const visibleEntries = entries.filter((e) => {
     if (filter === 'winners') return e.pnl > 0;
@@ -30,7 +122,7 @@ export default function JournalPage() {
   });
 
   const totalPnl = entries.reduce((sum, e) => sum + e.pnl, 0);
-  const winRate = ((entries.filter((e) => e.pnl > 0).length / entries.length) * 100).toFixed(0);
+  const winRate = entries.length > 0 ? ((entries.filter((e) => e.pnl > 0).length / entries.length) * 100).toFixed(0) : '0';
 
   return (
     <div className="min-h-screen bg-theme-soft text-theme-ink">
@@ -40,16 +132,23 @@ export default function JournalPage() {
             <p className="rh-kicker">Execution Ledger</p>
             <h1 className="rh-serif mt-2 text-4xl font-normal">Trade Journal</h1>
             <p className="mt-2 text-sm text-theme-muted">
-              Review setups, discipline tags, and emotional states across every paper trade.
+              {syncedFromAccount
+                ? 'Synced live from your PaperPe ₹10L virtual trading desk.'
+                : 'Preview ledger below — execute and close trades on /trade to populate your personal synced history.'}
             </p>
           </div>
-          <div className="flex gap-3">
-            <button className="rh-pill-outline-light text-xs">
+          <div className="flex flex-wrap gap-3">
+            {syncedFromAccount && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00C805]/40 bg-[#00C805]/10 px-3.5 py-2 text-xs font-medium text-[#008f04] dark:text-[#CCFF00]">
+                <Cloud className="h-3.5 w-3.5" /> Account Synced
+              </span>
+            )}
+            <button type="button" onClick={exportCsv} className="rh-pill-outline-light text-xs">
               <Download className="h-3.5 w-3.5" /> Export CSV
             </button>
-            <button className="rh-pill-dark text-xs">
-              <Plus className="h-4 w-4" /> Log Entry
-            </button>
+            <Link href="/trade" className="rh-pill-dark text-xs">
+              <Plus className="h-4 w-4" /> New Trade on Desk
+            </Link>
           </div>
         </div>
       </section>
