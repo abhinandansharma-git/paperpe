@@ -1,4 +1,10 @@
-import type { IgPostSlot, IgPostTemplate } from './content';
+import {
+  IG_POST_TEMPLATES,
+  selectTemplateForDate,
+  type IgCardTheme,
+  type IgPostSlot,
+  type IgPostTemplate,
+} from './content';
 
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
@@ -10,20 +16,56 @@ export const LIVE_TOPIC_SLUGS = [
   'weekly-top-losers',
   'daily-top-market-movers',
   'market-historic-data',
+  'nifty-bank-leaders',
+  'nifty-it-giants',
+  'auto-ev-movers',
+  'energy-defense-pillars',
+  'pharma-defensive-shield',
+  'fmcg-consumer-moats',
+  'metals-infra-movers',
+  'nbfc-finance-leaders',
 ] as const;
 
 export type LiveTopicSlug = (typeof LIVE_TOPIC_SLUGS)[number];
 
-const MORNING_TOPICS: LiveTopicSlug[] = [
+export const FEATURED_GRAPH_SLUGS = [
+  'direction-right-still-lost',
+  'step-up-sip-effect',
+  'analytics-equity-curve',
+  'option-payoff-before-order',
+  'vix-daily-range-math',
+  'cagr-vs-absolute-return',
+] as const;
+
+const MORNING_TOPICS: string[] = [
   'nifty-market-news',
   'weekly-top-gainers',
+  'direction-right-still-lost',
+  'nifty-bank-leaders',
   'daily-top-market-movers',
+  'option-payoff-before-order',
+  'auto-ev-movers',
+  'vix-daily-range-math',
+  'pharma-defensive-shield',
+  'metals-infra-movers',
 ];
 
-const EVENING_TOPICS: LiveTopicSlug[] = [
+const EVENING_TOPICS: string[] = [
   'fii-dii-weekly-flow',
-  'weekly-top-losers',
   'market-historic-data',
+  'weekly-top-losers',
+  'step-up-sip-effect',
+  'nifty-it-giants',
+  'analytics-equity-curve',
+  'energy-defense-pillars',
+  'cagr-vs-absolute-return',
+  'fmcg-consumer-moats',
+  'nbfc-finance-leaders',
+];
+
+const ALL_ROTATION_SLUGS: string[] = [
+  ...EVENING_TOPICS,
+  ...MORNING_TOPICS,
 ];
 
 // Liquid Nifty 50 basket scanned cleanly in parallel via Yahoo Finance
@@ -646,7 +688,207 @@ export async function buildLiveMarketTemplate(slug: LiveTopicSlug): Promise<IgPo
     };
   }
 
+  interface SectorBasketSpec {
+    title: string;
+    kicker: string;
+    subtitle: string;
+    theme: IgCardTheme;
+    slot: IgPostSlot;
+    symbols: string[];
+    tags: string[];
+    ruleHeading: string;
+    ruleSteps: { num: string; title: string; detail: string }[];
+  }
+
+  const SECTOR_BASKETS: Record<string, SectorBasketSpec> = {
+    'nifty-bank-leaders': {
+      title: 'Banking Giants',
+      kicker: 'BANK NIFTY LEADERS · 5-DAY PULSE',
+      subtitle: 'Heavyweight private & PSU banks moving BANKNIFTY expiry positioning.',
+      theme: 'vibrant-color-tiles',
+      slot: 'morning',
+      symbols: ['HDFCBANK', 'ICICIBANK', 'SBIN', 'AXISBANK'],
+      tags: ['#BankNifty', '#BankingStocks', '#Nifty50', '#OptionsIndia', '#PaperPe'],
+      ruleHeading: 'How pros trade Bank Nifty heavyweight breakouts.',
+      ruleSteps: [
+        { num: '01', title: 'Watch HDFC + ICICI Alignment', detail: 'Bank Nifty trends cleanest when top 2 weights move together' },
+        { num: '02', title: 'Check BANKNIFTY Max Pain', detail: 'Locate option writer walls live at maxpain.paperpe.in' },
+        { num: '03', title: 'Cap Leverage Within 1-SD Band', detail: 'Verify intraday volatility points at vix.paperpe.in' },
+      ],
+    },
+    'nifty-it-giants': {
+      title: 'NIFTY IT Heavyweights',
+      kicker: 'NIFTY IT WATCHLIST · 5-DAY PERFORMANCE',
+      subtitle: 'Tier-1 software exporters tracked against US Fed yields & USD/INR.',
+      theme: 'sky-bull-grid',
+      slot: 'evening',
+      symbols: ['TCS', 'INFY', 'HCLTECH', 'WIPRO'],
+      tags: ['#NiftyIT', '#ITStocks', '#TCS', '#Infosys', '#PaperPe'],
+      ruleHeading: '3 checks before swing-trading IT large caps.',
+      ruleSteps: [
+        { num: '01', title: 'Watch Relative Strength vs NIFTY', detail: 'Compare 5-day IT momentum at paperpe.in/screener' },
+        { num: '02', title: 'Hedge Overnight Earnings Gaps', detail: 'Model defined-risk bull spreads at payoff.paperpe.in' },
+        { num: '03', title: 'Size Overnight Swings Tightly', detail: 'Account for MTF & STT costs at brokerage.paperpe.in' },
+      ],
+    },
+    'auto-ev-movers': {
+      title: 'Auto & EV Leaders',
+      kicker: 'AUTO & MOBILITY SECTOR · 5-DAY PULSE',
+      subtitle: 'Monthly dispatch momentum and dealer inventory cycles across Indian OEMs.',
+      theme: 'emerald-watchlist',
+      slot: 'morning',
+      symbols: ['M&M', 'MARUTI', 'HEROMOTOCO', 'EICHERMOT'],
+      tags: ['#AutoStocks', '#NiftyAuto', '#IndianEquities', '#SwingTrading', '#PaperPe'],
+      ruleHeading: 'How to trade Auto monthly sales catalysts.',
+      ruleSteps: [
+        { num: '01', title: 'Compare Volume Surprise vs Consensus', detail: 'Track relative sector breakouts at paperpe.in/screener' },
+        { num: '02', title: 'Check Classic & CPR Pivots', detail: 'Avoid buying stretched gaps above R2 at pivots.paperpe.in' },
+        { num: '03', title: 'Track Blended Cost Strictly', detail: 'Model dip additions safely at averaging.paperpe.in' },
+      ],
+    },
+    'energy-defense-pillars': {
+      title: 'Energy, Infra & Defense',
+      kicker: 'CAPEX & DEFENSE WATCHLIST · 5-DAY VIEW',
+      subtitle: 'Order-book heavyweights driving India capex, power & defense rerating.',
+      theme: 'neon-growth-coin',
+      slot: 'evening',
+      symbols: ['RELIANCE', 'BEL', 'NTPC', 'ONGC'],
+      tags: ['#DefenseStocks', '#PSUStocks', '#NiftyEnergy', '#StockMarketIndia', '#PaperPe'],
+      ruleHeading: 'Avoid chasing PSU & Defense rallies blindly.',
+      ruleSteps: [
+        { num: '01', title: 'Audit Drawdown Recovery Math', detail: 'High-beta PSU pullbacks need disciplined stops at drawdown.paperpe.in' },
+        { num: '02', title: 'Check MTF Interest Hurdle', detail: 'Verify funding cost vs target alpha at mtf.paperpe.in' },
+        { num: '03', title: 'Practice Scaling Gradually', detail: 'Test swing allocation risk-free at paperpe.in/trade' },
+      ],
+    },
+    'pharma-defensive-shield': {
+      title: 'Pharma & Insurance Defensives',
+      kicker: 'DEFENSIVE ROTATION · 5-DAY WATCHLIST',
+      subtitle: 'Low-beta healthcare & protection leaders institutions rotate into during churn.',
+      theme: 'bear-table-alert',
+      slot: 'morning',
+      symbols: ['SUNPHARMA', 'DRREDDY', 'CIPLA', 'HDFCLIFE'],
+      tags: ['#NiftyPharma', '#DefensiveStocks', '#PortfolioBalance', '#Nifty50', '#PaperPe'],
+      ruleHeading: 'Spot institutional rotation into defensives early.',
+      ruleSteps: [
+        { num: '01', title: 'Track FII vs DII Sector Flows', detail: 'Spot silent defensive accumulation at paperpe.in/insider' },
+        { num: '02', title: 'Measure Volatility-Adjusted Sizing', detail: 'Allocate steady qty per ATR stop at fo-sizing.paperpe.in' },
+        { num: '03', title: 'Compare Annualized CAGR', detail: 'Audit multi-year compounding vs FD at cagr.paperpe.in' },
+      ],
+    },
+    'fmcg-consumer-moats': {
+      title: 'Consumer & FMCG Moats',
+      kicker: 'CONSUMER TITANS · 5-DAY SNAPSHOT',
+      subtitle: 'Cash-generative rural and discretionary consumer franchises across NIFTY 50.',
+      theme: 'chalk-slate-cards',
+      slot: 'evening',
+      symbols: ['ITC', 'HINDUNILVR', 'TITAN', 'TRENT'],
+      tags: ['#FMCGStocks', '#ConsumerIndia', '#WealthCreation', '#Nifty50', '#PaperPe'],
+      ruleHeading: 'When do slow FMCG compounders beat high-beta plays?',
+      ruleSteps: [
+        { num: '01', title: 'Focus on Expectancy Over Excitement', detail: 'Check steady compounding math at expectancy.paperpe.in' },
+        { num: '02', title: 'Automate Step-Up Accumulation', detail: 'Model annual salary step-up buys at sip.paperpe.in' },
+        { num: '03', title: 'Review Quarterly Volume Recovery', detail: 'Follow sector catalysts at paperpe.in/news' },
+      ],
+    },
+    'metals-infra-movers': {
+      title: 'Metals & Infra Heavyweights',
+      kicker: 'CYCLICAL COMMODITIES · 5-DAY PULSE',
+      subtitle: 'Global commodity & domestic construction bellwethers reacting to macro swings.',
+      theme: 'bear-table-alert',
+      slot: 'morning',
+      symbols: ['TATASTEEL', 'JSWSTEEL', 'HINDALCO', 'LT'],
+      tags: ['#NiftyMetal', '#InfraStocks', '#CommodityCycle', '#IntradayIndia', '#PaperPe'],
+      ruleHeading: 'Trade high-beta metal cycles without blowing margin.',
+      ruleSteps: [
+        { num: '01', title: 'Never Average Down Naked Cyclicals', detail: 'Calculate drawdown recovery % at drawdown.paperpe.in' },
+        { num: '02', title: 'Respect Key Breakout Zones', detail: 'Plot Camarilla & CPR support first at pivots.paperpe.in' },
+        { num: '03', title: 'Monitor Margin Utilisation', detail: 'Check futures exposure impact live at margin.paperpe.in' },
+      ],
+    },
+    'nbfc-finance-leaders': {
+      title: 'NBFC & Financial Services',
+      kicker: 'FINANCIAL SERVICES · 5-DAY PERFORMANCE',
+      subtitle: 'Consumer credit, insurance & private banking leaders sensitive to RBI policy.',
+      theme: 'sky-bull-grid',
+      slot: 'evening',
+      symbols: ['BAJFINANCE', 'BAJAJFINSV', 'KOTAKBANK', 'SBILIFE'],
+      tags: ['#NiftyFinService', '#NBFCStocks', '#FinanceIndia', '#Nifty50', '#PaperPe'],
+      ruleHeading: 'Track FINNIFTY expiry & rate-sensitive swings cleanly.',
+      ruleSteps: [
+        { num: '01', title: 'Check VIX Spike Ahead of RBI Policy', detail: 'Verify implied session bands at vix.paperpe.in' },
+        { num: '02', title: 'Compare PCR Open Interest Shifts', detail: 'Spot put-call skew shifts live at pcr.paperpe.in' },
+        { num: '03', title: 'Test Multi-Leg Hedges First', detail: 'Simulate spread payoffs risk-free at payoff.paperpe.in' },
+      ],
+    },
+  };
+
+  const sectorSpec = SECTOR_BASKETS[slug];
+  if (sectorSpec) {
+    const stocks = await fetchNiftyStockMovers();
+    const basketMoves = sectorSpec.symbols
+      .map((sym) => stocks.find((s) => s.symbol === sym))
+      .filter((s): s is StockMove => Boolean(s));
+    if (basketMoves.length < 4) return null;
+
+    const sorted = [...basketMoves].sort((a, b) => b.weekPct - a.weekPct);
+    const leader = sorted[0];
+    const maxAbs = Math.max(1.5, ...sorted.map((s) => Math.abs(s.weekPct)));
+
+    return {
+      slug,
+      theme: sectorSpec.theme,
+      slot: sectorSpec.slot,
+      tags: sectorSpec.tags,
+      slides: [
+        {
+          kicker: sectorSpec.kicker,
+          headline: `${leader.symbol} leads ${sectorSpec.title} (${fmtSignedPct(leader.weekPct)}).`,
+          body: sectorSpec.subtitle,
+          kpis: [
+            { label: 'SECTOR LEADER', value: leader.symbol, tone: leader.weekPct >= 0 ? 'green' : 'red', symbol: leader.symbol },
+            { label: '5-DAY MOVE', value: fmtSignedPct(leader.weekPct), tone: leader.weekPct >= 0 ? 'green' : 'red' },
+            { label: 'LAST PRICE', value: fmtInr(leader.price), tone: 'accent' },
+          ],
+          bars: sorted.map((s) => ({
+            label: `${s.symbol} (${fmtInr(s.price)})`,
+            value: fmtSignedPct(s.weekPct),
+            pct: Math.round((Math.abs(s.weekPct) / maxAbs) * 100),
+            tone: s.weekPct >= 0 ? 'green' : 'red',
+            symbol: s.symbol,
+          })),
+          footerNote: 'Swipe → Sector rule + ₹10L free practice desk',
+        },
+        {
+          kicker: `SECTOR PLAYBOOK · ${sectorSpec.title.toUpperCase()}`,
+          headline: sectorSpec.ruleHeading,
+          body: 'Use objective levels, drawdown math & defined-risk spreads before entering sector trends.',
+          steps: sectorSpec.ruleSteps,
+          footerNote: 'Swipe → Free PaperPe desk & screener',
+        },
+        {
+          kicker: 'FREE PRACTICE DESK · ZERO REAL LOSS',
+          headline: `Test ${leader.symbol} & NIFTY setups with ₹10L virtual capital.`,
+          body: 'Scan live NIFTY sector momentum, calculate position size & rehearse setups without risking real rupees.',
+          statLabel: 'SCAN & TRADE FREE AT',
+          statValue: 'paperpe.in/screener',
+          statSub: 'Live NSE Quotes · 23 Free Calculators · Zero Login',
+          footerNote: 'Save this watchlist & share with a trader · @paperpe.in',
+        },
+      ],
+      caption: `${sectorSpec.title} 5-Day Performance (${dateBadge}) — Swipe for the playbook:\n\n1. ${sorted[0].symbol}: ${fmtSignedPct(sorted[0].weekPct)} (${fmtInr(sorted[0].price)})\n2. ${sorted[1].symbol}: ${fmtSignedPct(sorted[1].weekPct)} (${fmtInr(sorted[1].price)})\n3. ${sorted[2].symbol}: ${fmtSignedPct(sorted[2].weekPct)} (${fmtInr(sorted[2].price)})\n4. ${sorted[3].symbol}: ${fmtSignedPct(sorted[3].weekPct)} (${fmtInr(sorted[3].price)})\n\nPractice trading NSE sectors risk-free with ₹10L virtual capital on paperpe.in/trade!\n\n—\n${sectorSpec.tags.join(' ')}`,
+    };
+  }
+
   return null;
+}
+
+async function resolveSlugTemplate(slug: string): Promise<IgPostTemplate | null> {
+  if ((LIVE_TOPIC_SLUGS as readonly string[]).includes(slug)) {
+    const built = await buildLiveMarketTemplate(slug as LiveTopicSlug);
+    if (built) return built;
+  }
+  return IG_POST_TEMPLATES.find((t) => t.slug === slug) || null;
 }
 
 export async function resolvePostTemplateForDate(
@@ -658,12 +900,12 @@ export async function resolvePostTemplateForDate(
   template: IgPostTemplate;
   availableLiveSlugs: readonly LiveTopicSlug[];
 }> {
-  if (preferredSlug && (LIVE_TOPIC_SLUGS as readonly string[]).includes(preferredSlug)) {
-    const built = await buildLiveMarketTemplate(preferredSlug as LiveTopicSlug);
-    if (built) return { template: built, availableLiveSlugs: LIVE_TOPIC_SLUGS };
+  if (preferredSlug) {
+    const resolved = await resolveSlugTemplate(preferredSlug);
+    if (resolved) return { template: resolved, availableLiveSlugs: LIVE_TOPIC_SLUGS };
   }
 
-  // Deterministic rotation prioritizing the 6 requested live market topics
+  // Deterministic rotation prioritizing unseen 20-post pool (6 core live + 8 sector watchlists + 6 dual-line graph playbooks)
   const istString = date.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
   const istDate = new Date(`${istString}T12:00:00Z`);
   const startOfYear = new Date(Date.UTC(istDate.getUTCFullYear(), 0, 1));
@@ -674,20 +916,19 @@ export async function resolvePostTemplateForDate(
       ? MORNING_TOPICS
       : slot === 'evening'
         ? EVENING_TOPICS
-        : LIVE_TOPIC_SLUGS;
+        : ALL_ROTATION_SLUGS;
 
   const excluded = new Set(excludeSlugs);
   const freshPrimary = primaryList.filter((s) => !excluded.has(s));
-  const secondaryAll = LIVE_TOPIC_SLUGS.filter((s) => !excluded.has(s));
+  const secondaryAll = ALL_ROTATION_SLUGS.filter((s) => !excluded.has(s));
 
-  const orderedCandidates: LiveTopicSlug[] = [
+  const orderedCandidates: string[] = [
     ...(freshPrimary.length > 0 ? freshPrimary : primaryList),
     ...secondaryAll,
-    ...LIVE_TOPIC_SLUGS,
+    ...ALL_ROTATION_SLUGS,
   ];
 
-  // Rotate starting offset by dayOfYear cleanly, deduplicating candidate order
-  const uniquePool: LiveTopicSlug[] = [];
+  const uniquePool: string[] = [];
   for (const s of orderedCandidates) {
     if (!uniquePool.includes(s)) uniquePool.push(s);
   }
@@ -699,14 +940,12 @@ export async function resolvePostTemplateForDate(
   ];
 
   for (const candidateSlug of rotated) {
-    const built = await buildLiveMarketTemplate(candidateSlug);
-    if (built) {
-      return { template: built, availableLiveSlugs: LIVE_TOPIC_SLUGS };
+    const resolved = await resolveSlugTemplate(candidateSlug);
+    if (resolved) {
+      return { template: resolved, availableLiveSlugs: LIVE_TOPIC_SLUGS };
     }
   }
 
-  // Safe fallback if all external market feeds fail simultaneously
-  const { selectTemplateForDate } = await import('./content');
   return {
     template: selectTemplateForDate(date, preferredSlug, slot, excludeSlugs),
     availableLiveSlugs: LIVE_TOPIC_SLUGS,
