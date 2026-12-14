@@ -4,6 +4,8 @@ import { SCHEDULED_REELS, getReelPublicUrl } from '@/lib/instagram/reels';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 type RssFeedType = 'posts' | 'reels' | 'all';
 
@@ -19,7 +21,11 @@ function getSupabaseClient() {
   const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/[\uFEFF\r\n]/g, '').trim();
   const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').replace(/[\uFEFF\r\n]/g, '').trim();
   if (!url || !key) return null;
-  return createClient(url, key);
+  return createClient(url, key, {
+    global: {
+      fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }),
+    },
+  });
 }
 
 function escapeXmlAttr(value: string): string {
@@ -156,7 +162,7 @@ export async function GET(req: NextRequest) {
     items.push({
       guid: `paperpe-post-${row.id}`,
       title,
-      link: `${baseUrl}/`,
+      link: `${baseUrl}/?post=${encodeURIComponent(slug)}&d=${istDate}&id=${row.id.slice(0, 8)}`,
       pubDate: new Date(row.posted_at).toUTCString(),
       postedMs: new Date(row.posted_at).getTime(),
       description: rawCaption.replace(/\n—\n[\s\S]*$/, '').trim() || title,
@@ -244,7 +250,9 @@ ${itemsXml}
     status: 200,
     headers: {
       'Content-Type': 'application/rss+xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=120',
+      'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+      'CDN-Cache-Control': 'no-store',
+      'Vercel-CDN-Cache-Control': 'no-store',
     },
   });
 }
