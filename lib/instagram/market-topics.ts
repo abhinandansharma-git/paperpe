@@ -328,10 +328,30 @@ export async function buildLiveMarketTemplate(slug: LiveTopicSlug): Promise<IgPo
             tone: idx === 0 ? 'green' : 'neutral',
             symbol: s.symbol,
           })),
-          footerNote: 'Scan live breakouts · paperpe.in/screener',
+          footerNote: 'Swipe → 3-step breakout rule + free tool',
+        },
+        {
+          kicker: 'TRADER PLAYBOOK · AVOID FOMO BREAKOUTS',
+          headline: `How pros trade +${leader.weekPct.toFixed(1)}% weekly leaders.`,
+          body: 'Chasing Friday highs blindly gets trapped on Monday pullbacks. Use this 3-step pre-entry filter.',
+          steps: [
+            { num: '01', title: 'Map Weekly CPR & Pivots', detail: 'Mark R1/R2 & prior high support before 9:15 AM at pivots.paperpe.in' },
+            { num: '02', title: 'Wait for First Pullback', detail: 'Enter near VWAP or Day-1 support instead of vertical green candles' },
+            { num: '03', title: 'Cap Single-Trade Risk at 1%', detail: 'Calculate safe qty before entry at fo-sizing.paperpe.in' },
+          ],
+          footerNote: 'Swipe → Free PaperPe simulator & tool',
+        },
+        {
+          kicker: 'FREE PRACTICE DESK · ZERO REAL LOSS',
+          headline: `Test ${leader.symbol} setups with ₹10L virtual capital.`,
+          body: 'Rehearse breakout entries, trailing stop-losses, and NSE F&O hedging risk-free before deploying real savings.',
+          statLabel: 'TEST SETUPS FREE AT',
+          statValue: 'paperpe.in/screener',
+          statSub: 'Scan live NIFTY breakouts + practice risk-free',
+          footerNote: 'Save this & share with a friend chasing green candles · @paperpe.in',
         },
       ],
-      caption: `Top NIFTY 50 Weekly Gainers (${dateBadge}):\n\n1. ${top[0].symbol}: ${fmtSignedPct(top[0].weekPct)} (${fmtInr(top[0].price)})\n2. ${top[1].symbol}: ${fmtSignedPct(top[1].weekPct)} (${fmtInr(top[1].price)})\n3. ${top[2].symbol}: ${fmtSignedPct(top[2].weekPct)} (${fmtInr(top[2].price)})\n4. ${top[3].symbol}: ${fmtSignedPct(top[3].weekPct)} (${fmtInr(top[3].price)})\n\nPractice trading strong momentum setups risk-free with ₹10L virtual capital on paperpe.in/trade (link in bio) & follow @paperpe.in.\n\n—\n#Nifty50 #TopGainers #IndianStockMarket #StockMarketIndia #PaperPe`,
+      caption: `Top NIFTY 50 Weekly Gainers (${dateBadge}) — Swipe all 3 slides for the breakout rule:\n\n1. ${top[0].symbol}: ${fmtSignedPct(top[0].weekPct)} (${fmtInr(top[0].price)})\n2. ${top[1].symbol}: ${fmtSignedPct(top[1].weekPct)} (${fmtInr(top[1].price)})\n3. ${top[2].symbol}: ${fmtSignedPct(top[2].weekPct)} (${fmtInr(top[2].price)})\n4. ${top[3].symbol}: ${fmtSignedPct(top[3].weekPct)} (${fmtInr(top[3].price)})\n\nPractice trading momentum setups risk-free with ₹10L virtual capital on paperpe.in/trade — save this & send to a trader who buys tops!\n\n—\n#Nifty50 #TopGainers #IndianStockMarket #StockMarketIndia #PaperPe`,
     };
   }
 
@@ -364,10 +384,30 @@ export async function buildLiveMarketTemplate(slug: LiveTopicSlug): Promise<IgPo
             tone: 'red',
             symbol: s.symbol,
           })),
-          footerNote: 'Verify recovery math · drawdown.paperpe.in',
+          footerNote: 'Swipe → The averaging trap + free tool',
+        },
+        {
+          kicker: 'RISK RULE · WHY AVERAGING DOWN FAILS',
+          headline: `Never double down blindly on ${worst.symbol} dips.`,
+          body: 'A -50% drop needs +100% just to reach zero. Follow 3 risk checks before buying red stocks.',
+          steps: [
+            { num: '01', title: 'Check True Recovery %', detail: 'See exact gain needed to break even at drawdown.paperpe.in' },
+            { num: '02', title: 'Calculate Blended Cost', detail: 'Verify new average & downside impact at averaging.paperpe.in' },
+            { num: '03', title: 'Wait for Base Reversal', detail: 'Only add after Higher Low forms above 20-EMA — never on knife drops' },
+          ],
+          footerNote: 'Swipe → Free averaging calculator',
+        },
+        {
+          kicker: 'FREE CALCULATOR · BEFORE YOU AVERAGE',
+          headline: 'See true breakeven BEFORE adding one extra share.',
+          body: 'Stop guessing average prices inside Excel or your broker terminal. Run exact dip math in 3 seconds.',
+          statLabel: 'OPEN FREE TOOL',
+          statValue: 'averaging.paperpe.in',
+          statSub: 'Zero login · Built for Indian equity & F&O traders',
+          footerNote: 'Save this & share with a friend who skips stop-losses · @paperpe.in',
         },
       ],
-      caption: `Top NIFTY 50 Weekly Losers (${dateBadge}):\n\n1. ${losers[0].symbol}: ${fmtSignedPct(losers[0].weekPct)} (${fmtInr(losers[0].price)})\n2. ${losers[1].symbol}: ${fmtSignedPct(losers[1].weekPct)} (${fmtInr(losers[1].price)})\n3. ${losers[2].symbol}: ${fmtSignedPct(losers[2].weekPct)} (${fmtInr(losers[2].price)})\n4. ${losers[3].symbol}: ${fmtSignedPct(losers[3].weekPct)} (${fmtInr(losers[3].price)})\n\nCheck true average price & downside risk before catching dips at averaging.paperpe.in. Save this & follow @paperpe.in.\n\n—\n#Nifty50 #TopLosers #RiskManagement #StockMarketIndia #PaperPe`,
+      caption: `Top NIFTY 50 Weekly Losers (${dateBadge}) — Swipe for why blind averaging burns capital:\n\n1. ${losers[0].symbol}: ${fmtSignedPct(losers[0].weekPct)} (${fmtInr(losers[0].price)})\n2. ${losers[1].symbol}: ${fmtSignedPct(losers[1].weekPct)} (${fmtInr(losers[1].price)})\n3. ${losers[2].symbol}: ${fmtSignedPct(losers[2].weekPct)} (${fmtInr(losers[2].price)})\n4. ${losers[3].symbol}: ${fmtSignedPct(losers[3].weekPct)} (${fmtInr(losers[3].price)})\n\nCheck true average price & recovery % at averaging.paperpe.in. Save this & send to a friend who buys falling knives!\n\n—\n#Nifty50 #TopLosers #RiskManagement #StockMarketIndia #PaperPe`,
     };
   }
 
@@ -404,10 +444,30 @@ export async function buildLiveMarketTemplate(slug: LiveTopicSlug): Promise<IgPo
             tone: s.dayPct >= 0 ? 'green' : 'red',
             symbol: s.symbol,
           })),
-          footerNote: 'Track Max Pain & PCR · pcr.paperpe.in',
+          footerNote: 'Swipe → Intraday volatility playbook',
+        },
+        {
+          kicker: 'INTRADAY CHECKLIST · VOLATILE OPENS',
+          headline: '3 checks before trading high-volatility NIFTY movers.',
+          body: 'High-beta opens trap over-leveraged buyers in 15 minutes. Check band, fees & lot sizing first.',
+          steps: [
+            { num: '01', title: 'Check 1-SD VIX Range', detail: 'Map realistic intraday point range at vix.paperpe.in' },
+            { num: '02', title: 'Check PCR & Max Pain', detail: 'Spot institutional OI walls before entry at pcr.paperpe.in' },
+            { num: '03', title: 'Know Exact Breakeven Fees', detail: 'Verify brokerage + STT + GST at brokerage.paperpe.in' },
+          ],
+          footerNote: 'Swipe → Practice volatile opens risk-free',
+        },
+        {
+          kicker: 'PAPER TRADE · ₹10,00,000 VIRTUAL CAPITAL',
+          headline: `Trade ${lead.symbol} & NIFTY swings with ₹0 real loss.`,
+          body: 'Test your intraday reaction speed risk-free on PaperPe — zero PAN, zero demat linking, instant simulator.',
+          statLabel: 'START RISK-FREE AT',
+          statValue: 'paperpe.in/trade',
+          statSub: 'Live NSE F&O & MCX virtual desk + 23 free calculators',
+          footerNote: 'Save this pre-market & share with a trading buddy · @paperpe.in',
         },
       ],
-      caption: `Biggest NIFTY 50 Session Movers (${dateBadge}):\n\n• ${movers[0].symbol}: ${fmtSignedPct(movers[0].dayPct)} (${fmtInr(movers[0].price)})\n• ${movers[1].symbol}: ${fmtSignedPct(movers[1].dayPct)} (${fmtInr(movers[1].price)})\n• ${movers[2].symbol}: ${fmtSignedPct(movers[2].dayPct)} (${fmtInr(movers[2].price)})\n• ${movers[3].symbol}: ${fmtSignedPct(movers[3].dayPct)} (${fmtInr(movers[3].price)})\n\nPractice reacting to volatile opens risk-free on paperpe.in/trade & follow @paperpe.in.\n\n—\n#MarketMovers #Nifty50 #BankNifty #IntradayIndia #PaperPe`,
+      caption: `Biggest NIFTY 50 Session Movers (${dateBadge}) — Swipe all 3 slides for our volatile-open rule:\n\n• ${movers[0].symbol}: ${fmtSignedPct(movers[0].dayPct)} (${fmtInr(movers[0].price)})\n• ${movers[1].symbol}: ${fmtSignedPct(movers[1].dayPct)} (${fmtInr(movers[1].price)})\n• ${movers[2].symbol}: ${fmtSignedPct(movers[2].dayPct)} (${fmtInr(movers[2].price)})\n• ${movers[3].symbol}: ${fmtSignedPct(movers[3].dayPct)} (${fmtInr(movers[3].price)})\n\nWhich stock are you watching tomorrow? Comment below & practice risk-free at paperpe.in/trade!\n\n—\n#MarketMovers #Nifty50 #BankNifty #IntradayIndia #PaperPe`,
     };
   }
 
@@ -443,10 +503,30 @@ export async function buildLiveMarketTemplate(slug: LiveTopicSlug): Promise<IgPo
             title: item.headline.length > 58 ? `${item.headline.slice(0, 56).trimEnd()}…` : item.headline,
             detail: `Source: ${item.source} · Full wire at paperpe.in/news`,
           })),
-          footerNote: 'Stay ahead · paperpe.in/news',
+          footerNote: 'Swipe → How to trade news days safely',
+        },
+        {
+          kicker: 'NEWS-DAY RULE · AVOID WHIPSAWS',
+          headline: 'Trade price reaction, not breaking headlines.',
+          body: 'Event days spike Option IV fast — buying blindly at 9:15 AM often bleeds even if news goes your way.',
+          steps: [
+            { num: '01', title: 'Wait for First 15-Min Range', detail: 'Let overnight gap & algo liquidity settle after 9:30 AM IST' },
+            { num: '02', title: 'Check IV & Vega Exposure', detail: 'Check option sensitivity to IV crush at greeks.paperpe.in' },
+            { num: '03', title: 'Use Defined-Risk Spreads', detail: 'Cap tail risk cleanly before entry at payoff.paperpe.in' },
+          ],
+          footerNote: 'Swipe → Full market wire & toolkit',
+        },
+        {
+          kicker: 'DAILY DESK · PAPERPE TOOLKIT',
+          headline: 'Get market wire + 23 free calculators in one place.',
+          body: 'Read clean NSE news summaries and rehearse trades risk-free with ₹10L virtual capital.',
+          statLabel: 'READ & PRACTICE AT',
+          statValue: 'paperpe.in/news',
+          statSub: 'Daily catalysts · No spam · Built for Indian markets',
+          footerNote: 'Save for morning prep & send to a trader friend · @paperpe.in',
         },
       ],
-      caption: `Nifty 50 Market Brief (${dateBadge}):\n\n1. ${headlines[0]?.headline} (${headlines[0]?.source})\n${headlines[1] ? `2. ${headlines[1].headline} (${headlines[1].source})\n` : ''}${headlines[2] ? `3. ${headlines[2].headline} (${headlines[2].source})\n` : ''}\nCheck expected India VIX range & Max Pain before placing orders at paperpe.in (link in bio). Follow @paperpe.in for daily updates.\n\n—\n#NiftyNews #IndianStockMarket #Nifty50 #MarketUpdate #PaperPe`,
+      caption: `Nifty 50 Market Brief (${dateBadge}) — Swipe for the news-day trading rule:\n\n1. ${headlines[0]?.headline} (${headlines[0]?.source})\n${headlines[1] ? `2. ${headlines[1].headline} (${headlines[1].source})\n` : ''}${headlines[2] ? `3. ${headlines[2].headline} (${headlines[2].source})\n` : ''}\nCheck India VIX range & Max Pain at paperpe.in before placing orders. Save this for 9:15 AM open!\n\n—\n#NiftyNews #IndianStockMarket #Nifty50 #MarketUpdate #PaperPe`,
     };
   }
 
@@ -478,10 +558,30 @@ export async function buildLiveMarketTemplate(slug: LiveTopicSlug): Promise<IgPo
             xEnd: dateBadge,
             customSeries: hist.seriesPoints,
           },
-          footerNote: 'Test your own CAGR & XIRR · cagr.paperpe.in',
+          footerNote: 'Swipe → Long-term vs short-term trap',
+        },
+        {
+          kicker: 'WEALTH REALITY · COMPOUNDING MATH',
+          headline: 'Why absolute % gain misleads most retail investors.',
+          body: 'Judge every stock or fund by annualized CAGR/XIRR — and compare it honestly against post-tax FD returns.',
+          steps: [
+            { num: '01', title: 'Check True Annual CAGR', detail: 'Convert multi-year returns into annual pace at cagr.paperpe.in' },
+            { num: '02', title: 'Add 10% Annual SIP Step-Up', detail: 'See how raising SIP with salary transforms year-15 wealth at sip.paperpe.in' },
+            { num: '03', title: 'Separate Trading vs Investing', detail: 'Keep active F&O capital strictly capped & practiced at paperpe.in' },
+          ],
+          footerNote: 'Swipe → Free CAGR & XIRR calculator',
+        },
+        {
+          kicker: 'FREE WEALTH TOOL · ZERO LOGIN',
+          headline: 'Calculate your exact CAGR, XIRR & 15-yr SIP wealth.',
+          body: 'Test real compounding curves in 5 seconds before locking capital into any mutual fund or portfolio.',
+          statLabel: 'RUN YOUR MATH AT',
+          statValue: 'cagr.paperpe.in',
+          statSub: 'Instant CAGR, XIRR & Step-Up SIP projection',
+          footerNote: 'Save this & share with an investor friend · @paperpe.in',
         },
       ],
-      caption: `NIFTY 50 Historic Market Snapshot (${dateBadge}):\n\n• Spot Level: ${Math.round(hist.current).toLocaleString('en-IN')}\n• 1-Year Return: ${fmtSignedPct(hist.ret1Y)}\n• 5-Year Return: ${fmtSignedPct(hist.ret5Y)} (${hist.cagr5Y.toFixed(1)}% CAGR)\n• 52-Week Range: ${Math.round(hist.low52).toLocaleString('en-IN')} – ${Math.round(hist.high52).toLocaleString('en-IN')}\n\nShort-term noise tests traders; multi-year compounding rewards patience. Run your own return math at cagr.paperpe.in & follow @paperpe.in.\n\n—\n#Nifty50History #StockMarketData #LongTermInvesting #CAGR #PaperPe`,
+      caption: `NIFTY 50 Historic Market Snapshot (${dateBadge}) — Swipe all 3 slides:\n\n• Spot Level: ${Math.round(hist.current).toLocaleString('en-IN')}\n• 1-Year Return: ${fmtSignedPct(hist.ret1Y)}\n• 5-Year Return: ${fmtSignedPct(hist.ret5Y)} (${hist.cagr5Y.toFixed(1)}% CAGR)\n• 52-Week Range: ${Math.round(hist.low52).toLocaleString('en-IN')} – ${Math.round(hist.high52).toLocaleString('en-IN')}\n\nShort-term noise tests traders; multi-year compounding rewards patience. Save this & run your return math at cagr.paperpe.in!\n\n—\n#Nifty50History #StockMarketData #LongTermInvesting #CAGR #PaperPe`,
     };
   }
 
@@ -519,10 +619,30 @@ export async function buildLiveMarketTemplate(slug: LiveTopicSlug): Promise<IgPo
             pct: Math.round((Math.max(Math.abs(r.fiiNet), Math.abs(r.diiNet)) / maxFlow) * 100),
             tone: r.fiiNet + r.diiNet >= 0 ? 'green' : 'red',
           })),
-          footerNote: 'Track institutional & bulk deals · paperpe.in/insider',
+          footerNote: 'Swipe → How smart money reads this',
+        },
+        {
+          kicker: 'INSTITUTIONAL PLAYBOOK · FII VS DII',
+          headline: 'Never panic-short solely on headline FII selling.',
+          body: 'Look at the combined institutional balance + option chain writers before picking weekly direction.',
+          steps: [
+            { num: '01', title: 'Compare Net Cushion (FII+DII)', detail: 'DII SIP liquidity often absorbs steep FII cash selling' },
+            { num: '02', title: 'Confirm With Put-Call Ratio', detail: 'Verify bullish/bearish option positioning at pcr.paperpe.in' },
+            { num: '03', title: 'Track Insider & Block Deals', detail: 'Spot institutional accumulation zones at paperpe.in/insider' },
+          ],
+          footerNote: 'Swipe → Live institutional tracker',
+        },
+        {
+          kicker: 'FREE INSIDER & OI DASHBOARD',
+          headline: 'Track FII/DII flows & bulk deals before market open.',
+          body: 'Stop reacting to emotional headlines — pair institutional flow data with risk-free ₹10L virtual practice.',
+          statLabel: 'OPEN FREE TRACKER',
+          statValue: 'paperpe.in/insider',
+          statSub: 'Daily FII/DII stats · Institutional block flows · Zero login',
+          footerNote: 'Save this & share with a friend watching FII headlines · @paperpe.in',
         },
       ],
-      caption: `1-Week FII & DII Cash Inflow / Outflow Summary (${rows[0].dateLabel} – ${rows[rows.length - 1].dateLabel}):\n\n• FII 5-Session Net: ${fmtCr(totalFii)}\n• DII 5-Session Net: ${fmtCr(totalDii)}\n• Combined Institutional Flow: ${fmtCr(combinedNet)}\n\nLatest (${rows[rows.length - 1].dateLabel}): FII ${fmtCr(rows[rows.length - 1].fiiNet)} | DII ${fmtCr(rows[rows.length - 1].diiNet)}\n\nFollow smart money flows & option sentiment at paperpe.in/insider and pcr.paperpe.in. Save this & follow @paperpe.in.\n\n—\n#FIIDII #SmartMoneyIndia #Nifty50 #InstitutionalFlow #PaperPe`,
+      caption: `1-Week FII & DII Cash Flow (${rows[0].dateLabel} – ${rows[rows.length - 1].dateLabel}) — Swipe for how pros read institutional selling:\n\n• FII 5-Session Net: ${fmtCr(totalFii)}\n• DII 5-Session Net: ${fmtCr(totalDii)}\n• Combined Institutional Flow: ${fmtCr(combinedNet)}\n• Latest (${rows[rows.length - 1].dateLabel}): FII ${fmtCr(rows[rows.length - 1].fiiNet)} | DII ${fmtCr(rows[rows.length - 1].diiNet)}\n\nComment "DII" or "FII" — who leads next week? Save this & track flows at paperpe.in/insider!\n\n—\n#FIIDII #SmartMoneyIndia #Nifty50 #InstitutionalFlow #PaperPe`,
     };
   }
 

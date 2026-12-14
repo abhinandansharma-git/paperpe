@@ -228,10 +228,36 @@ async function publishScheduledReel(reel: ScheduledReel) {
     publishFbVideo(igUserId, accessToken, videoUrl, reel),
     uploadYouTubeShortFromUrl({
       videoUrl,
-      title: reel.title,
+      title: reel.youtubeTitle || reel.title,
       description: reel.caption,
+      tags: reel.tags,
     }),
   ]);
+
+  const sb = getSupabaseAdmin();
+  const nowIso = new Date().toISOString();
+
+  // Persist IG/FB/YT results immediately so slow Telegram uploads cannot prevent deduplication logging
+  if (sb) {
+    await Promise.all([
+      sb.from('social_posts').insert(
+        igSettled.success
+          ? { tweet_text: reel.caption, tweet_type: `ig-reel:${reel.slug}`, tweet_id: igSettled.mediaId, success: true, posted_at: nowIso }
+          : { tweet_text: igSettled.error.slice(0, 1000), tweet_type: `ig-reel-error:${reel.slug}`, tweet_id: null, success: false, posted_at: nowIso }
+      ),
+      storySettled.success
+        ? sb.from('social_posts').insert({ tweet_text: reel.caption, tweet_type: `ig-reel-story:${reel.slug}`, tweet_id: storySettled.mediaId, success: true, posted_at: nowIso })
+        : Promise.resolve(),
+      fbResult.success && fbResult.videoId
+        ? sb.from('social_posts').insert({ tweet_text: reel.caption, tweet_type: `fb-reel:${reel.slug}`, tweet_id: fbResult.videoId, success: true, posted_at: nowIso })
+        : Promise.resolve(),
+      ytResult.success && ytResult.videoId
+        ? sb.from('social_posts').insert({ tweet_text: reel.caption, tweet_type: `yt-short:${reel.slug}`, tweet_id: ytResult.videoId, success: true, posted_at: nowIso })
+        : isYouTubeConfigured() && ytResult.error
+          ? sb.from('social_posts').insert({ tweet_text: ytResult.error.slice(0, 1000), tweet_type: `yt-short-error:${reel.slug}`, tweet_id: null, success: false, posted_at: nowIso })
+          : Promise.resolve(),
+    ]);
+  }
 
   const tgResult = await publishTgVideo(
     videoUrl,
@@ -241,70 +267,14 @@ async function publishScheduledReel(reel: ScheduledReel) {
     ytResult.permalink
   );
 
-  const sb = getSupabaseAdmin();
-  if (sb) {
-    const nowIso = new Date().toISOString();
-    if (igSettled.success) {
-      await sb.from('social_posts').insert({
-        tweet_text: reel.caption,
-        tweet_type: `ig-reel:${reel.slug}`,
-        tweet_id: igSettled.mediaId,
-        success: true,
-        posted_at: nowIso,
-      });
-    } else {
-      await sb.from('social_posts').insert({
-        tweet_text: igSettled.error.slice(0, 1000),
-        tweet_type: `ig-reel-error:${reel.slug}`,
-        tweet_id: null,
-        success: false,
-        posted_at: nowIso,
-      });
-    }
-    if (storySettled.success) {
-      await sb.from('social_posts').insert({
-        tweet_text: reel.caption,
-        tweet_type: `ig-reel-story:${reel.slug}`,
-        tweet_id: storySettled.mediaId,
-        success: true,
-        posted_at: nowIso,
-      });
-    }
-    if (fbResult.success && fbResult.videoId) {
-      await sb.from('social_posts').insert({
-        tweet_text: reel.caption,
-        tweet_type: `fb-reel:${reel.slug}`,
-        tweet_id: fbResult.videoId,
-        success: true,
-        posted_at: nowIso,
-      });
-    }
-    if (ytResult.success && ytResult.videoId) {
-      await sb.from('social_posts').insert({
-        tweet_text: reel.caption,
-        tweet_type: `yt-short:${reel.slug}`,
-        tweet_id: ytResult.videoId,
-        success: true,
-        posted_at: nowIso,
-      });
-    } else if (isYouTubeConfigured() && ytResult.error) {
-      await sb.from('social_posts').insert({
-        tweet_text: ytResult.error.slice(0, 1000),
-        tweet_type: `yt-short-error:${reel.slug}`,
-        tweet_id: null,
-        success: false,
-        posted_at: nowIso,
-      });
-    }
-    if (tgResult.success && tgResult.messageId) {
-      await sb.from('social_posts').insert({
-        tweet_text: reel.caption,
-        tweet_type: `tg-reel:${reel.slug}`,
-        tweet_id: tgResult.messageId,
-        success: true,
-        posted_at: nowIso,
-      });
-    }
+  if (sb && tgResult.success && tgResult.messageId) {
+    await sb.from('social_posts').insert({
+      tweet_text: reel.caption,
+      tweet_type: `tg-reel:${reel.slug}`,
+      tweet_id: tgResult.messageId,
+      success: true,
+      posted_at: new Date().toISOString(),
+    });
   }
 
   return {

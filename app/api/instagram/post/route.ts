@@ -36,16 +36,30 @@ function getSupabaseLogClient() {
 
 async function graphPost(path: string, params: Record<string, string>) {
   const body = new URLSearchParams(params);
-  const res = await fetch(`${GRAPH_BASE}${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: body.toString(),
-  });
-  const json = await res.json();
-  if (!res.ok || json.error) {
-    throw new Error(json?.error?.message || `Instagram API error (${res.status})`);
+  let lastError = 'Instagram API error';
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const res = await fetch(`${GRAPH_BASE}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: body.toString(),
+    });
+    const json = await res.json();
+    if (res.ok && !json.error) {
+      return json;
+    }
+
+    lastError = json?.error?.message || `Instagram API error (${res.status})`;
+    const isTransient =
+      res.status >= 500 ||
+      /unknown error|please retry|temporarily|try again/i.test(lastError);
+    if (!isTransient || attempt === 2) {
+      throw new Error(lastError);
+    }
+    await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
   }
-  return json;
+
+  throw new Error(lastError);
 }
 
 async function waitForContainerFinished(containerId: string, accessToken: string) {
@@ -106,16 +120,17 @@ async function publishToInstagram(imageUrls: string[], caption: string) {
     publishContainerId = created.id;
     await waitForContainerFinished(publishContainerId, accessToken);
   } else {
-    const childIds: string[] = [];
-    for (const url of imageUrls) {
-      const child = await graphPost(`/${igUserId}/media`, {
-        image_url: url,
-        is_carousel_item: 'true',
-        access_token: accessToken,
-      });
-      await waitForContainerFinished(child.id, accessToken);
-      childIds.push(child.id);
-    }
+    const childIds = await Promise.all(
+      imageUrls.map(async (url) => {
+        const child = await graphPost(`/${igUserId}/media`, {
+          image_url: url,
+          is_carousel_item: 'true',
+          access_token: accessToken,
+        });
+        await waitForContainerFinished(child.id, accessToken);
+        return child.id as string;
+      })
+    );
 
     const parent = await graphPost(`/${igUserId}/media`, {
       media_type: 'CAROUSEL',
@@ -177,14 +192,18 @@ async function publishToFacebookPage(imageUrls: string[], caption: string): Prom
     access_token: matchedPage.access_token,
   };
 
-  for (let i = 0; i < imageUrls.length; i++) {
-    const uploaded = await graphPost(`/${matchedPage.id}/photos`, {
-      url: imageUrls[i],
-      published: 'false',
-      access_token: matchedPage.access_token,
-    });
+  const uploadedPhotos = await Promise.all(
+    imageUrls.map((url) =>
+      graphPost(`/${matchedPage.id}/photos`, {
+        url,
+        published: 'false',
+        access_token: matchedPage.access_token!,
+      })
+    )
+  );
+  uploadedPhotos.forEach((uploaded, i) => {
     attachedMediaParams[`attached_media[${i}]`] = JSON.stringify({ media_fbid: uploaded.id });
-  }
+  });
 
   const feedRes = await graphPost(`/${matchedPage.id}/feed`, attachedMediaParams);
   return {

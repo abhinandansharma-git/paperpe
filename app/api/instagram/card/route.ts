@@ -95,8 +95,8 @@ export async function GET(req: NextRequest) {
 
     const isStory = format === 'story';
 
-    // When GEMINI_API_KEY / NANO_BANANA_API_KEY is configured, try full Nano Banana illustrated poster first
-    const useNanoBanana = searchParams.get('ai') !== '0';
+    // Try Nano Banana illustrated poster only on Slide 1 so multi-slide Carousels render Slides 2-3 instantly
+    const useNanoBanana = searchParams.get('ai') !== '0' && resolvedSlideIdx === 0;
     if (useNanoBanana) {
       const nanoBananaJpeg = await generateNanoBananaPosterJpeg({
         template,

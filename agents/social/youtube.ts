@@ -42,6 +42,32 @@ export interface YouTubeUploadResult {
   error?: string;
 }
 
+const DEFAULT_YT_TAGS = [
+  'PaperPe',
+  'Nifty50',
+  'OptionsTradingIndia',
+  'StockMarketIndia',
+  'NSE',
+  'TradingPsychology',
+  'RiskManagement',
+  'Shorts',
+];
+
+function buildYouTubeTags(customTags?: string[]): string[] {
+  const seen = new Set<string>();
+  const merged: string[] = [];
+  for (const tag of [...(customTags || []), ...DEFAULT_YT_TAGS]) {
+    const cleanTag = tag.replace(/^#/, '').trim();
+    if (!cleanTag) continue;
+    const key = cleanTag.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    merged.push(cleanTag.slice(0, 40));
+    if (merged.length >= 14) break;
+  }
+  return merged;
+}
+
 export async function uploadYouTubeShortFromUrl(opts: {
   videoUrl: string;
   title: string;
@@ -72,17 +98,20 @@ export async function uploadYouTubeShortFromUrl(opts: {
       : `${baseTitle.slice(0, 91).trimEnd()} #Shorts`;
 
     const cleanDesc = opts.description.trim();
-    const shortDescription = /#shorts\b/i.test(cleanDesc)
-      ? cleanDesc.slice(0, 4950)
-      : `${cleanDesc.slice(0, 4930)}\n\n#Shorts`;
+    const ctaSuffix = '\n\nPractice free NSE F&O & MCX with ₹10L virtual capital on paperpe.in — Subscribe for daily 60s Indian market lessons.';
+    const withCta = /subscribe/i.test(cleanDesc) ? cleanDesc : `${cleanDesc}${ctaSuffix}`;
+    const shortDescription = /#shorts\b/i.test(withCta)
+      ? withCta.slice(0, 4950)
+      : `${withCta.slice(0, 4930)}\n\n#Shorts`;
 
     const metadata = {
       snippet: {
         title: shortTitle,
         description: shortDescription,
-        tags: opts.tags || ['PaperPe', 'Nifty50', 'OptionsTradingIndia', 'StockMarketIndia', 'Shorts'],
+        tags: buildYouTubeTags(opts.tags),
         categoryId: '27', // Education
         defaultLanguage: 'en-IN',
+        defaultAudioLanguage: 'en-IN',
       },
       status: {
         privacyStatus: 'public',
