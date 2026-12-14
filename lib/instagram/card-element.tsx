@@ -692,18 +692,54 @@ export function InstagramCardElement({
             <div
               style={{
                 display: 'flex',
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: '18px',
                 padding: '16px 24px',
                 borderRadius: '20px',
                 backgroundColor: p.bannerBg,
                 border: `2px solid ${p.borderCol}`,
                 color: p.bannerInk,
-                fontSize: headlineSize,
-                fontWeight: 700,
-                lineHeight: 1.12,
-                letterSpacing: '-1px',
               }}
             >
-              {slide.headline}
+              {slide.headlineIconDataUri ? (
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: '92px',
+                    height: '92px',
+                    borderRadius: '20px',
+                    backgroundColor: '#FFFFFF',
+                    border: `3px solid ${p.highlightBg}`,
+                    padding: '6px',
+                    flexShrink: 0,
+                    boxShadow: '0 6px 18px rgba(0,0,0,0.22)',
+                  }}
+                >
+                  <img
+                    src={slide.headlineIconDataUri}
+                    width={78}
+                    height={78}
+                    alt=""
+                    style={{ width: '78px', height: '78px', objectFit: 'contain' }}
+                  />
+                </div>
+              ) : null}
+              <div
+                style={{
+                  display: 'flex',
+                  flex: 1,
+                  minWidth: 0,
+                  fontSize: slide.headlineIconDataUri && slide.headline.length > 42 ? '38px' : headlineSize,
+                  fontWeight: 700,
+                  lineHeight: 1.12,
+                  letterSpacing: '-1px',
+                }}
+              >
+                {slide.headline}
+              </div>
             </div>
 
             <div

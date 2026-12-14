@@ -21,6 +21,8 @@ export type IgChartKind =
 export interface IgSlide {
   kicker: string;
   headline: string;
+  headlineSymbol?: string;
+  headlineIconDataUri?: string;
   body: string;
   kpis?: {
     label: string;

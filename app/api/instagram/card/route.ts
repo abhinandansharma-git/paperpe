@@ -69,6 +69,25 @@ function loadStockLogoDataUri(symbol?: string): string | undefined {
   return uri;
 }
 
+const KNOWN_LOGO_SYMBOLS = [
+  'RELIANCE', 'TCS', 'HDFCBANK', 'ICICIBANK', 'BHARTIARTL', 'INFY', 'SBIN', 'LT',
+  'ITC', 'AXISBANK', 'KOTAKBANK', 'HINDUNILVR', 'BAJFINANCE', 'MARUTI', 'SUNPHARMA',
+  'TITAN', 'NTPC', 'ULTRACEMCO', 'TATAMOTORS', 'ASIANPAINT', 'HCLTECH', 'WIPRO',
+  'TECHM', 'POWERGRID', 'ONGC', 'M&M', 'ADANIPORTS', 'ADANIENT', 'COALINDIA', 'JSWSTEEL',
+  'TATASTEEL', 'BAJAJFINSV', 'NESTLEIND', 'GRASIM', 'TRENT', 'BEL', 'BPCL', 'CIPLA',
+  'DRREDDY', 'EICHERMOT', 'HINDALCO', 'HEROMOTOCO', 'INDUSINDBK', 'SBILIFE', 'HDFCLIFE',
+];
+
+function detectHeadlineSymbol(headline: string): string | undefined {
+  const upper = headline.toUpperCase();
+  for (const sym of KNOWN_LOGO_SYMBOLS) {
+    const escaped = sym.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(^|[^A-Z0-9])${escaped}(?=$|[^A-Z0-9])`);
+    if (re.test(upper)) return sym;
+  }
+  return undefined;
+}
+
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
@@ -80,8 +99,14 @@ export async function GET(req: NextRequest) {
     const { template } = await resolvePostTemplateForDate(new Date(), slug);
     const resolvedSlideIdx = Math.min(slideIndex, template.slides.length - 1);
     const rawSlide = template.slides[resolvedSlideIdx] || template.slides[0];
+    const headlineSymbol =
+      rawSlide.headlineSymbol ||
+      detectHeadlineSymbol(rawSlide.headline) ||
+      rawSlide.kpis?.find((k) => Boolean(k.symbol))?.symbol;
     const slide = {
       ...rawSlide,
+      headlineIconDataUri:
+        rawSlide.headlineIconDataUri || loadStockLogoDataUri(headlineSymbol),
       kpis: rawSlide.kpis?.map((k) => ({
         ...k,
         iconDataUri: k.iconDataUri || loadStockLogoDataUri(k.symbol),
