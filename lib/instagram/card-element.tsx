@@ -694,8 +694,8 @@ export function InstagramCardElement({
                 display: 'flex',
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: '18px',
-                padding: '16px 24px',
+                gap: '16px',
+                padding: slide.headlineIconDataUri ? '12px 22px' : '16px 24px',
                 borderRadius: '20px',
                 backgroundColor: p.bannerBg,
                 border: `2px solid ${p.borderCol}`,
@@ -708,9 +708,9 @@ export function InstagramCardElement({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    width: '92px',
-                    height: '92px',
-                    borderRadius: '20px',
+                    width: '84px',
+                    height: '84px',
+                    borderRadius: '18px',
                     backgroundColor: '#FFFFFF',
                     border: `3px solid ${p.highlightBg}`,
                     padding: '6px',
@@ -720,10 +720,10 @@ export function InstagramCardElement({
                 >
                   <img
                     src={slide.headlineIconDataUri}
-                    width={78}
-                    height={78}
+                    width={70}
+                    height={70}
                     alt=""
-                    style={{ width: '78px', height: '78px', objectFit: 'contain' }}
+                    style={{ width: '70px', height: '70px', objectFit: 'contain' }}
                   />
                 </div>
               ) : null}
@@ -1046,8 +1046,8 @@ export function InstagramCardElement({
                   style={{
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '14px',
-                    padding: '20px 22px',
+                    gap: '10px',
+                    padding: '14px 20px',
                     borderRadius: '26px',
                     backgroundColor: p.cardBg,
                     border: `2.5px solid ${p.borderCol}`,
@@ -1065,8 +1065,8 @@ export function InstagramCardElement({
                           flexDirection: 'row',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          gap: '16px',
-                          padding: '12px 16px',
+                          gap: '14px',
+                          padding: '9px 14px',
                           borderRadius: '18px',
                           backgroundColor: p.elevatedBg,
                           border: `1.5px solid ${p.borderCol}`,
@@ -1079,17 +1079,17 @@ export function InstagramCardElement({
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                width: '106px',
-                                height: '106px',
+                                width: '98px',
+                                height: '98px',
                                 borderRadius: '9999px',
                                 backgroundColor: '#FFFFFF',
                                 border: `2.5px solid ${p.borderCol}`,
-                                padding: '8px',
+                                padding: '7px',
                                 flexShrink: 0,
                                 boxShadow: '0 6px 16px rgba(0,0,0,0.14)',
                               }}
                             >
-                              <img src={b.iconDataUri} width={88} height={88} alt={b.symbol || ''} style={{ width: '88px', height: '88px', objectFit: 'contain' }} />
+                              <img src={b.iconDataUri} width={82} height={82} alt={b.symbol || ''} style={{ width: '82px', height: '82px', objectFit: 'contain' }} />
                             </div>
                           ) : null}
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', flex: 1 }}>
