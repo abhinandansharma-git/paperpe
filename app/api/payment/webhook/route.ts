@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { finalizePaidOrder } from '@/lib/commerce/orders';
+import { fetchAndVerifyRazorpayPayment } from '@/lib/commerce/razorpay';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -61,20 +62,35 @@ export async function POST(req: NextRequest) {
   }
 
   const notes = { ...(orderEntity?.notes || {}), ...(payment?.notes || {}) };
+  const verified = await fetchAndVerifyRazorpayPayment({
+    razorpayOrderId,
+    razorpayPaymentId,
+    claimedProductId: typeof notes.productId === 'string' ? notes.productId : undefined,
+  });
+
+  if (!verified.ok) {
+    return NextResponse.json(
+      { received: true, rejected: true, reason: verified.error },
+      { status: verified.status >= 500 ? 500 : 400 }
+    );
+  }
+
   const result = await finalizePaidOrder({
     razorpayOrderId,
     razorpayPaymentId,
-    productId: typeof notes.productId === 'string' ? notes.productId : undefined,
-    productName: typeof notes.productName === 'string' ? notes.productName : undefined,
+    productId: verified.product.canonicalId,
+    productName: verified.product.name,
     email:
+      verified.email ||
       (typeof notes.customerEmail === 'string' && notes.customerEmail) ||
       (typeof payment?.email === 'string' && payment.email) ||
       undefined,
     phone:
+      verified.phone ||
       (typeof notes.customerPhone === 'string' && notes.customerPhone) ||
       (typeof payment?.contact === 'string' && payment.contact) ||
       undefined,
-    fallbackAmountRupees: Number(payment?.amount || orderEntity?.amount || 0) / 100,
+    fallbackAmountRupees: verified.amountRupees,
   });
 
   return NextResponse.json({ received: true, ...result });

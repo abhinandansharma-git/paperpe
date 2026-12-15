@@ -7,6 +7,7 @@ import {
 import {
   buildPaymentVerifyPayload,
   buildVerifiedOrderInsert,
+  validateAuthoritativeRazorpayRecord,
 } from '../lib/commerce/checkout.js';
 import { isStoragePath } from '../lib/commerce/storage.js';
 import {
@@ -186,6 +187,57 @@ run('csv export includes delivery details for manual and auto orders', () => {
   assert.match(csv, /^order_id,created_at,product_slug,product_name,amount,payment_status,delivery_type,delivery_status,customer_email,customer_phone$/m);
   assert.match(csv, /^ord_manual,2026-05-04T10:30:00.000Z,fear-greed,Fear & Greed Meter,499,paid,manual,pending,manual@paperpe.in,\+91 9000000002$/m);
   assert.match(csv, /^ord_auto,2026-05-04T11:00:00.000Z,aria-supreme,ARIA SUPREME Indicator,2999,paid,auto-download,available,auto@paperpe.in,\+91 9000000001$/m);
+});
+
+run('authoritative razorpay validator rejects client product upgrade substitution', () => {
+  const result = validateAuthoritativeRazorpayRecord({
+    expectedOrderId: 'order_cheap',
+    claimedProductId: 'complete-bundle',
+    order: {
+      id: 'order_cheap',
+      amount: 49900,
+      notes: {
+        productId: 'early-bird',
+        customerEmail: 'buyer@paperpe.in',
+      },
+    },
+    payment: {
+      id: 'pay_cheap',
+      order_id: 'order_cheap',
+      status: 'captured',
+      amount: 49900,
+      email: 'buyer@paperpe.in',
+    },
+  });
+
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 403);
+});
+
+run('authoritative razorpay validator accepts matching captured order and price', () => {
+  const result = validateAuthoritativeRazorpayRecord({
+    expectedOrderId: 'order_bundle',
+    claimedProductId: 'bundle',
+    order: {
+      id: 'order_bundle',
+      amount: 399900,
+      notes: {
+        productId: 'complete-bundle',
+        customerEmail: 'buyer@paperpe.in',
+      },
+    },
+    payment: {
+      id: 'pay_bundle',
+      order_id: 'order_bundle',
+      status: 'captured',
+      amount: 399900,
+    },
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.product.canonicalId, 'complete-bundle');
+  assert.equal(result.amountRupees, 3999);
+  assert.equal(result.email, 'buyer@paperpe.in');
 });
 
 console.log('All commerce tests passed.');

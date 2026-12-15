@@ -48,7 +48,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
     }
 
-    // Derive user ownership exclusively from verified Firebase auth token (with email profile fallback in finalizePaidOrder)
+    const { fetchAndVerifyRazorpayPayment } = await import('@/lib/commerce/razorpay');
+    const verifiedPayment = await fetchAndVerifyRazorpayPayment({
+      razorpayOrderId: razorpay_order_id,
+      razorpayPaymentId: razorpay_payment_id,
+      claimedProductId: typeof productId === 'string' ? productId : undefined,
+    });
+
+    if (!verifiedPayment.ok) {
+      return NextResponse.json(
+        { error: verifiedPayment.error },
+        { status: verifiedPayment.status }
+      );
+    }
+
+    // Derive user ownership exclusively from verified Firebase auth token
     let resolvedUserId: string | undefined;
     const fbUser = await verifyRequestUser(req);
     if (fbUser) {
@@ -60,14 +74,20 @@ export async function POST(req: NextRequest) {
       resolvedUserId = profile?.id;
     }
 
+    const authoritativeEmail =
+      verifiedPayment.email ||
+      (fbUser?.emailVerified ? fbUser.email : undefined) ||
+      undefined;
+
     const result = await finalizePaidOrder({
       razorpayOrderId: razorpay_order_id,
       razorpayPaymentId: razorpay_payment_id,
-      productId: typeof productId === 'string' ? productId : undefined,
-      productName: typeof productName === 'string' ? productName : undefined,
-      email: typeof email === 'string' ? email : fbUser?.email,
-      phone: typeof phone === 'string' ? phone : undefined,
+      productId: verifiedPayment.product.canonicalId,
+      productName: verifiedPayment.product.name,
+      email: authoritativeEmail,
+      phone: verifiedPayment.phone || (typeof phone === 'string' ? phone : undefined),
       userId: resolvedUserId,
+      fallbackAmountRupees: verifiedPayment.amountRupees,
     });
 
     if (result.alreadyRecorded) {

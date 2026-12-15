@@ -1,4 +1,4 @@
-﻿-- PaperPe Database Schema
+-- PaperPe Database Schema
 -- Run this in Supabase SQL Editor
 
 -- 1. Profiles (extends auth.users)
@@ -104,8 +104,10 @@ ALTER TABLE coupons ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Users can view own profile" ON profiles FOR SELECT USING (auth.uid() = id);
 CREATE POLICY "Users can update own profile" ON profiles FOR UPDATE USING (auth.uid() = id);
 
--- Products: Anyone can read active products
-CREATE POLICY "Anyone can view active products" ON products FOR SELECT USING (is_active = true);
+-- Products: server-side service role serves product catalog and signed indicator downloads;
+-- keep storage file_url hidden from direct anon/authenticated PostgREST queries.
+DROP POLICY IF EXISTS "Anyone can view active products" ON products;
+REVOKE SELECT (file_url) ON products FROM anon, authenticated;
 
 -- Orders: Users can view own orders
 CREATE POLICY "Users can view own orders" ON orders FOR SELECT USING (auth.uid() = user_id);

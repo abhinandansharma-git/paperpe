@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   FB_SESSION_COOKIE,
   extractAuthToken,
-  resolveSupabaseProfile,
+  resolveSupabaseProfileWithMeta,
   verifyFirebaseToken,
 } from '@/lib/firebase/server';
 import { sendTransactionalEmail } from '@/lib/email/resend';
@@ -29,13 +29,13 @@ export async function POST(req: NextRequest) {
   }
 
   const fullName = body.fullName || fbUser.name || null;
-  const profile = await resolveSupabaseProfile({
+  const { profile, createdNow } = await resolveSupabaseProfileWithMeta({
     uid: fbUser.uid,
     email: fbUser.email,
     fullName,
   });
 
-  if (body.isNew && process.env.RESEND_API_KEY) {
+  if (createdNow && process.env.RESEND_API_KEY) {
     try {
       const displayName = (fullName || fbUser.email.split('@')[0] || 'Trader').split(' ')[0];
       const tpl = welcomeEmail({ name: displayName });

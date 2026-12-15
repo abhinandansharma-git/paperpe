@@ -1,14 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 import { sendTransactionalEmail } from '@/lib/email/resend';
 import { welcomeEmail, purchaseEmail, newsletterEmail, promoEmail } from '@/lib/email/templates';
 import { verifyAdminUser } from '@/lib/firebase/server';
 
+function timingSafeEqualString(a: string, b: string): boolean {
+  const aBuf = Buffer.from(a, 'utf8');
+  const bBuf = Buffer.from(b, 'utf8');
+  if (aBuf.length !== bBuf.length) return false;
+  return crypto.timingSafeEqual(aBuf, bBuf);
+}
+
 export async function POST(req: NextRequest) {
   try {
     const authHeader = req.headers.get('authorization');
-    const internalSecret = req.headers.get('x-internal-secret');
+    const internalSecret = req.headers.get('x-internal-secret')?.trim();
+    const expectedSecret = process.env.SUPABASE_SERVICE_ROLE_KEY?.replace(/[\uFEFF\r\n]/g, '').trim();
 
-    if (internalSecret === process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    if (internalSecret && expectedSecret && timingSafeEqualString(internalSecret, expectedSecret)) {
       // Trusted internal call — proceed
     } else if (authHeader) {
       const user = await verifyAdminUser(req);
@@ -58,6 +67,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, id: result?.data?.id });
   } catch (error: any) {
     console.error('Email send error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to send email' }, { status: 500 });
   }
 }

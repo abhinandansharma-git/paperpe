@@ -30,8 +30,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'File too large (max 5MB)' }, { status: 400 });
   }
 
+  if (!/^[0-9a-f-]{36}$/i.test(String(productId || ''))) {
+    return NextResponse.json({ error: 'Invalid productId format' }, { status: 400 });
+  }
+  const safeFileName = file.name.replace(/^.*[/\\]/, '').replace(/[^a-zA-Z0-9._-]/g, '_');
+  if (!safeFileName || safeFileName.startsWith('.')) {
+    return NextResponse.json({ error: 'Invalid upload file name' }, { status: 400 });
+  }
   const buffer = Buffer.from(await file.arrayBuffer());
-  const storagePath = `indicators/${productId}/${file.name}`;
+  const storagePath = `indicators/${productId}/${safeFileName}`;
 
   // Upload to Supabase Storage
   const { error: uploadError } = await supabaseAdmin.storage

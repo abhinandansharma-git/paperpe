@@ -340,7 +340,7 @@ async function publishToXChannel(opts: {
   tags: string[];
 }): Promise<ChannelSyncResult> {
   if (!isTwitterConfigured()) {
-    return { success: false, error: 'Missing TWITTER_CONSUMER_KEY / TWITTER_ACCESS_TOKEN env vars' };
+    return { success: false };
   }
   const tweetText = buildXTweetCopy(opts.headline, opts.caption, opts.tags);
   const res = await postTweetWithImages(tweetText, opts.imageUrls);

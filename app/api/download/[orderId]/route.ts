@@ -44,6 +44,7 @@ export async function GET(
     }
 
     const emailMatches =
+      fbUser.emailVerified &&
       typeof order.customer_email === 'string' &&
       order.customer_email.trim().toLowerCase() === fbUser.email;
 
@@ -57,25 +58,34 @@ export async function GET(
       }, { status: 409 });
     }
 
-    // ── Log download with IP for audit trail ──
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-    await supabaseAdmin.from('downloads').insert({
-      order_id: orderId,
-      user_id: userId,
-      ip_address: ip,
-      user_agent: req.headers.get('user-agent') || 'unknown',
-    }).then(() => {});
-
-    // ── Check download count (max 5 per order) ──
-    const { count } = await supabaseAdmin
+    // ── Check download count BEFORE issuing download URL ──
+    const { count, error: countErr } = await supabaseAdmin
       .from('downloads')
       .select('*', { count: 'exact', head: true })
       .eq('order_id', orderId);
 
-    if (count && count > 10) {
+    if (countErr) {
+      return NextResponse.json({ error: 'Unable to verify download quota' }, { status: 500 });
+    }
+
+    if ((count ?? 0) >= 10) {
       return NextResponse.json({
         error: 'Download limit exceeded (10 max). Contact hello@paperpe.in',
       }, { status: 429 });
+    }
+
+    // ── Log download with IP for audit trail (fail closed if logging fails) ──
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+    const { error: logErr } = await supabaseAdmin.from('downloads').insert({
+      order_id: orderId,
+      user_id: userId,
+      ip_address: ip,
+      user_agent: (req.headers.get('user-agent') || 'unknown').slice(0, 300),
+    });
+
+    if (logErr) {
+      console.error('Download log failed:', logErr.message);
+      return NextResponse.json({ error: 'Unable to record download' }, { status: 500 });
     }
 
     // If product has a file_url, sign storage paths or redirect to absolute URLs

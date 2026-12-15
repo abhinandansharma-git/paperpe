@@ -23,11 +23,30 @@ export async function GET(req: NextRequest) {
   });
 
   const supabaseAdmin = getSupabaseAdmin();
-  const { data: orders } = await supabaseAdmin
-    .from('orders')
-    .select('*, product:products(*)')
-    .or(`user_id.eq.${profile.id},customer_email.ilike.${fbUser.email}`)
-    .order('created_at', { ascending: false });
+  const [byUserRes, byEmailRes] = await Promise.all([
+    supabaseAdmin
+      .from('orders')
+      .select('*, product:products(*)')
+      .eq('user_id', profile.id)
+      .order('created_at', { ascending: false }),
+    fbUser.emailVerified
+      ? supabaseAdmin
+          .from('orders')
+          .select('*, product:products(*)')
+          .ilike('customer_email', fbUser.email)
+          .order('created_at', { ascending: false })
+      : Promise.resolve({ data: [] as any[] }),
+  ]);
+
+  const mergedOrderMap = new Map<string, any>();
+  for (const row of [...(byUserRes.data || []), ...(byEmailRes.data || [])]) {
+    if (row?.id && !mergedOrderMap.has(row.id)) {
+      mergedOrderMap.set(row.id, row);
+    }
+  }
+  const orders = Array.from(mergedOrderMap.values()).sort(
+    (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+  );
 
   const res = NextResponse.json({
     user: {

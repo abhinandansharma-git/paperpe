@@ -40,22 +40,27 @@ export async function finalizePaidOrder(params: FinalizePaidOrderParams) {
   }
 
   const catalogProduct = params.productId ? getProductCatalogEntry(params.productId) : null;
-  const canonicalProductId = catalogProduct?.canonicalId || params.productId || '';
+  if (!catalogProduct) {
+    throw new Error('Unknown or invalid catalog product for order');
+  }
+  const canonicalProductId = catalogProduct.canonicalId;
 
-  const { data: product } = canonicalProductId
-    ? await supabaseAdmin
-        .from('products')
-        .select('id, name, price')
-        .eq('slug', canonicalProductId)
-        .maybeSingle()
-    : { data: null };
+  const { data: product } = await supabaseAdmin
+    .from('products')
+    .select('id, name, price')
+    .eq('slug', canonicalProductId)
+    .maybeSingle();
 
   const resolvedAmount =
-    typeof catalogProduct?.price === 'number' && catalogProduct.price > 0
+    typeof catalogProduct.price === 'number' && catalogProduct.price > 0
       ? catalogProduct.price
       : typeof product?.price === 'number' && product.price > 0
         ? product.price
-        : Math.max(0, Math.round(params.fallbackAmountRupees || 0));
+        : 0;
+
+  if (resolvedAmount <= 0) {
+    throw new Error('Invalid resolved product amount for order');
+  }
 
   const normalizedEmail = params.email?.trim().toLowerCase() || undefined;
   const normalizedPhone = params.phone?.trim() || undefined;

@@ -63,15 +63,15 @@ export async function verifyRequestUser(req: NextRequest): Promise<VerifiedFireb
 
 export async function verifyAdminUser(req: NextRequest): Promise<VerifiedFirebaseUser | null> {
   const user = await verifyRequestUser(req);
-  if (!user || user.email.trim().toLowerCase() !== ADMIN_EMAIL) return null;
+  if (!user || !user.emailVerified || user.email.trim().toLowerCase() !== ADMIN_EMAIL) return null;
   return user;
 }
 
-export async function resolveSupabaseProfile(user: {
+export async function resolveSupabaseProfileWithMeta(user: {
   uid: string;
   email: string;
   fullName?: string | null;
-}) {
+}): Promise<{ profile: any; createdNow: boolean }> {
   const supabaseAdmin = getSupabaseAdmin();
   const normalizedEmail = user.email.trim().toLowerCase();
   const isHardcodedAdmin = normalizedEmail === ADMIN_EMAIL;
@@ -95,9 +95,9 @@ export async function resolveSupabaseProfile(user: {
         .eq('id', existingProfile.id)
         .select('*')
         .single();
-      return updated || existingProfile;
+      return { profile: updated || existingProfile, createdNow: false };
     }
-    return existingProfile;
+    return { profile: existingProfile, createdNow: false };
   }
 
   // Create shadow Supabase auth user so UUID foreign keys (profiles/orders/downloads) stay valid
@@ -135,7 +135,19 @@ export async function resolveSupabaseProfile(user: {
     .select('*')
     .single();
 
-  return upserted || { id: profileId, email: normalizedEmail, full_name: user.fullName || null };
+  return {
+    profile: upserted || { id: profileId, email: normalizedEmail, full_name: user.fullName || null },
+    createdNow: true,
+  };
+}
+
+export async function resolveSupabaseProfile(user: {
+  uid: string;
+  email: string;
+  fullName?: string | null;
+}) {
+  const { profile } = await resolveSupabaseProfileWithMeta(user);
+  return profile;
 }
 
 function resolveServiceAccountCreds(): { clientEmail: string; privateKey: string; projectId: string } | null {

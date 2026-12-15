@@ -7,10 +7,13 @@ import {
 } from '@/lib/firebase/server';
 import {
   DEFAULT_VIRTUAL_CAPITAL,
+  TRADE_INSTRUMENTS,
   calculateRoundTripCharges,
+  estimateMarginRequired,
   inferExchangeFromSymbol,
   type InstrumentType,
 } from '@/lib/trading/instruments';
+import { REPLAY_SESSIONS } from '@/lib/trading/replay-sessions';
 import {
   coachSingleTrade,
   decodeTradeNotes,
@@ -76,20 +79,132 @@ async function authenticateTradeUser(req: NextRequest) {
   return { supabaseAdmin, fbUser, profile, account };
 }
 
-async function reconcileAccountAndFetchTrades(supabaseAdmin: any, userId: string) {
-  const { data: trades, error } = await supabaseAdmin
+async function validateTradeExecutionPrice(params: {
+  symbol: string;
+  instrumentType: InstrumentType;
+  price: number;
+  mode?: string;
+  replaySessionId?: string;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { symbol, instrumentType, price, mode, replaySessionId } = params;
+  if (!Number.isFinite(price) || price <= 0 || price > 500_000) {
+    return { ok: false, error: 'Price out of valid trading bounds' };
+  }
+
+  if (mode === 'REPLAY') {
+    const session =
+      (replaySessionId && REPLAY_SESSIONS.find((s) => s.id === replaySessionId)) ||
+      REPLAY_SESSIONS.find((s) => s.symbol.toUpperCase() === symbol.toUpperCase());
+    if (!session || session.candles.length === 0) {
+      return { ok: false, error: 'Unknown replay session for symbol' };
+    }
+    const lows = session.candles.map((c) => c.low);
+    const highs = session.candles.map((c) => c.high);
+    const minBand = Math.min(...lows) * 0.85;
+    const maxBand = Math.max(...highs) * 1.15;
+    if (price < minBand || price > maxBand) {
+      return { ok: false, error: 'Execution price outside replay session range' };
+    }
+    return { ok: true };
+  }
+
+  if (instrumentType === 'OPTIONS') {
+    const upper = symbol.toUpperCase();
+    const underlying =
+      TRADE_INSTRUMENTS.find((i) => upper.startsWith(i.symbol.split(' ')[0])) || TRADE_INSTRUMENTS[0];
+    const maxOptionPrice = Math.max(5_000, underlying.fallbackPrice * 0.6);
+    if (price < 0.05 || price > maxOptionPrice) {
+      return { ok: false, error: 'Option premium outside allowed range' };
+    }
+    return { ok: true };
+  }
+
+  const inst = TRADE_INSTRUMENTS.find((i) => i.symbol.toUpperCase() === symbol.toUpperCase());
+  if (inst) {
+    let refPrice = inst.fallbackPrice;
+    if (!inst.fxAdjusted) {
+      try {
+        const res = await fetch(
+          `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(inst.yahooSymbol)}?interval=1d&range=1d`,
+          { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(2000), cache: 'no-store' }
+        );
+        if (res.ok) {
+          const json = await res.json();
+          const live = Number(json?.chart?.result?.[0]?.meta?.regularMarketPrice || 0);
+          if (Number.isFinite(live) && live > 0) refPrice = live;
+        }
+      } catch {
+        // Fall back to instrument catalog reference if Yahoo is unavailable
+      }
+    }
+    const minRef = Math.min(refPrice, inst.fallbackPrice) * 0.7;
+    const maxRef = Math.max(refPrice, inst.fallbackPrice) * 1.35;
+    if (price < minRef || price > maxRef) {
+      return { ok: false, error: `Execution price outside allowed market band for ${inst.symbol}` };
+    }
+    return { ok: true };
+  }
+
+  if (instrumentType === 'EQUITY' && /^[A-Z0-9._&-]{1,24}$/.test(symbol.toUpperCase()) && price >= 1 && price <= 100_000) {
+    return { ok: true };
+  }
+
+  return { ok: false, error: `Unsupported instrument symbol: ${symbol}` };
+}
+
+async function computeServerAvailableMargin(supabaseAdmin: any, userId: string): Promise<number> {
+  const { data: rows, error } = await supabaseAdmin
     .from('paper_trades')
-    .select('*')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
-    .limit(120);
+    .select('status, pnl, symbol, instrument_type, direction, quantity, lot_size, entry_price')
+    .eq('user_id', userId);
 
   if (error) {
-    throw new Error(error.message);
+    throw new Error('Could not compute margin');
+  }
+
+  const all = rows || [];
+  const closedPnl = all
+    .filter((t: any) => t.status === 'CLOSED')
+    .reduce((sum: number, t: any) => sum + Number(t.pnl || 0), 0);
+  const virtualBalance = DEFAULT_VIRTUAL_CAPITAL + closedPnl;
+
+  const usedMargin = all
+    .filter((t: any) => t.status === 'OPEN')
+    .reduce((sum: number, t: any) => {
+      const margin = estimateMarginRequired({
+        instrumentType: (t.instrument_type || 'FUTURES') as InstrumentType,
+        symbol: String(t.symbol || ''),
+        price: Number(t.entry_price || 0),
+        totalUnits: Number(t.quantity || 0),
+        direction: (t.direction === 'SHORT' ? 'SHORT' : 'LONG'),
+        lotSize: Number(t.lot_size || 1),
+      });
+      return sum + margin;
+    }, 0);
+
+  return Math.max(0, Number((virtualBalance - usedMargin).toFixed(2)));
+}
+
+async function reconcileAccountAndFetchTrades(supabaseAdmin: any, userId: string) {
+  const [{ data: summaryRows, error: sumError }, { data: trades, error }] = await Promise.all([
+    supabaseAdmin
+      .from('paper_trades')
+      .select('status, pnl')
+      .eq('user_id', userId),
+    supabaseAdmin
+      .from('paper_trades')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(120),
+  ]);
+
+  if (sumError || error) {
+    throw new Error((sumError || error).message);
   }
 
   const allTrades = trades || [];
-  const closedTrades = allTrades.filter((t: any) => t.status === 'CLOSED');
+  const closedTrades = (summaryRows || []).filter((t: any) => t.status === 'CLOSED');
   const totalPnl = Number(
     closedTrades.reduce((sum: number, t: any) => sum + Number(t.pnl || 0), 0).toFixed(2)
   );
@@ -175,11 +290,40 @@ export async function POST(req: NextRequest) {
       if (direction !== 'LONG' && direction !== 'SHORT') {
         return NextResponse.json({ error: 'Direction must be LONG or SHORT' }, { status: 400 });
       }
-      if (!Number.isFinite(quantity) || quantity <= 0) {
-        return NextResponse.json({ error: 'Quantity must be greater than 0' }, { status: 400 });
+      if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 50_000) {
+        return NextResponse.json({ error: 'Quantity must be between 1 and 50,000' }, { status: 400 });
       }
       if (!Number.isFinite(entryPrice) || entryPrice <= 0) {
         return NextResponse.json({ error: 'Entry price must be positive' }, { status: 400 });
+      }
+
+      const mode = body.mode === 'REPLAY' ? 'REPLAY' : 'LIVE';
+      const replaySessionId = typeof body.replaySessionId === 'string' ? body.replaySessionId : undefined;
+      const priceCheck = await validateTradeExecutionPrice({
+        symbol,
+        instrumentType,
+        price: entryPrice,
+        mode,
+        replaySessionId,
+      });
+      if (!priceCheck.ok) {
+        return NextResponse.json({ error: priceCheck.error }, { status: 400 });
+      }
+
+      const availableMargin = await computeServerAvailableMargin(supabaseAdmin, profile.id);
+      const requiredMargin = estimateMarginRequired({
+        instrumentType,
+        symbol,
+        price: entryPrice,
+        totalUnits: quantity,
+        direction,
+        lotSize,
+      });
+      if (requiredMargin > availableMargin) {
+        return NextResponse.json(
+          { error: `Insufficient free virtual margin (₹${availableMargin.toLocaleString('en-IN')} available vs ₹${requiredMargin.toLocaleString('en-IN')} required)` },
+          { status: 400 }
+        );
       }
 
       const encodedNotes = encodeTradeNotes({
@@ -187,8 +331,8 @@ export async function POST(req: NextRequest) {
         setup: typeof body.setup === 'string' ? body.setup : undefined,
         emotion: typeof body.emotion === 'string' ? (body.emotion as TraderEmotion) : undefined,
         candlePattern: typeof body.candlePattern === 'string' ? body.candlePattern : undefined,
-        mode: body.mode === 'REPLAY' ? 'REPLAY' : 'LIVE',
-        replaySessionId: typeof body.replaySessionId === 'string' ? body.replaySessionId : undefined,
+        mode,
+        replaySessionId,
         challengeId: typeof body.challengeId === 'string' ? body.challengeId : undefined,
         simulatedTimeIst: typeof body.simulatedTimeIst === 'string' ? body.simulatedTimeIst : undefined,
         chargesText: typeof body.chargesText === 'string' ? body.chargesText.slice(0, 120) : undefined,
@@ -213,7 +357,8 @@ export async function POST(req: NextRequest) {
         .single();
 
       if (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        console.error('Paper trade insert failed:', error.message);
+        return NextResponse.json({ error: 'Could not open paper trade' }, { status: 500 });
       }
 
       const synced = await reconcileAccountAndFetchTrades(supabaseAdmin, profile.id);
@@ -245,6 +390,18 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Trade is already closed' }, { status: 400 });
       }
 
+      const existingMeta = decodeTradeNotes(openTrade.notes);
+      const exitCheck = await validateTradeExecutionPrice({
+        symbol: String(openTrade.symbol || ''),
+        instrumentType: (openTrade.instrument_type || 'FUTURES') as InstrumentType,
+        price: exitPrice,
+        mode: existingMeta.mode,
+        replaySessionId: existingMeta.replaySessionId,
+      });
+      if (!exitCheck.ok) {
+        return NextResponse.json({ error: exitCheck.error }, { status: 400 });
+      }
+
       const qty = Number(openTrade.quantity);
       const entry = Number(openTrade.entry_price);
       const priceDiff = openTrade.direction === 'LONG' ? exitPrice - entry : entry - exitPrice;
@@ -258,7 +415,6 @@ export async function POST(req: NextRequest) {
       });
 
       const netPnl = Number((grossPnl - charges.total).toFixed(2));
-      const existingMeta = decodeTradeNotes(openTrade.notes);
       const updatedNotes = encodeTradeNotes({
         ...existingMeta,
         emotion: postEmotion || existingMeta.emotion,
@@ -276,11 +432,16 @@ export async function POST(req: NextRequest) {
         })
         .eq('id', tradeId)
         .eq('user_id', profile.id)
+        .eq('status', 'OPEN')
         .select('*')
-        .single();
+        .maybeSingle();
 
       if (updateErr) {
-        return NextResponse.json({ error: updateErr.message }, { status: 500 });
+        console.error('Paper trade close failed:', updateErr.message);
+        return NextResponse.json({ error: 'Could not close paper trade' }, { status: 500 });
+      }
+      if (!closedTrade) {
+        return NextResponse.json({ error: 'Trade is already closed' }, { status: 409 });
       }
 
       const synced = await reconcileAccountAndFetchTrades(supabaseAdmin, profile.id);

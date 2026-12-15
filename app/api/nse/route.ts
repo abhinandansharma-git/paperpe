@@ -62,9 +62,14 @@ async function fetchNSE(symbol: string) {
   return apiRes.json();
 }
 
+const ALLOWED_NSE_SYMBOLS = new Set(['NIFTY', 'BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY']);
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const symbol = (searchParams.get('symbol') || 'NIFTY').toUpperCase();
+  const symbol = (searchParams.get('symbol') || 'NIFTY').trim().toUpperCase();
+  if (!ALLOWED_NSE_SYMBOLS.has(symbol)) {
+    return NextResponse.json({ error: 'Unsupported NSE index symbol' }, { status: 400 });
+  }
 
   const hit = CACHE[symbol];
   if (hit && Date.now() - hit.ts < TTL) {
