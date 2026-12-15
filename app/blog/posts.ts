@@ -459,7 +459,7 @@ Most successful full-time traders in India will tell you: paper trading wasn't a
 
 ## Start Today
 
-With PaperPe, you get ₹10 lakh virtual capital to trade NIFTY options, BANKNIFTY, and MCX futures in real-time market conditions. No sign-up fees. No real money at risk.
+With PaperPe, you get ₹10 lakh virtual capital to trade NIFTY options, BANKNIFTY, and MCX futures using live-style reference market feeds, statutory brokerage/STT deduction, and historical replay. No sign-up fees. No real money at risk.
 
 The traders who succeed aren't the ones who jumped in with real money fastest. They're the ones who took the time to learn, practice, and refine — before the stakes were real.
     `
@@ -2773,7 +2773,7 @@ NIFTY 22,500 पर है।
 
 NIFTY इस range में रहने का ज्यादा chance है। यह chart से पहले दिखता है।
 
-Live OI देखना हो तो [Max Pain Calculator](/max-pain) खोलो — real-time NSE data।
+Option Chain और OI देखना हो तो [Max Pain Calculator](/max-pain) और [Practice Desk](/trade) पर Spot-Anchored Chain खोलो — transparent educational reference modeling।
 
 ---
 
@@ -2876,7 +2876,7 @@ Real market में practice हुई। ₹2 लाख में।
 
 Simple है।
 
-आप real-time market prices देखते हो। Trades लेते हो। P&L दिखता है। लेकिन असली पैसा नहीं लगता।
+आप live-style reference market prices देखते हो। Trades लेते हो। Slippage, brokerage और P&L दिखता है। लेकिन असली पैसा नहीं लगता।
 
 Virtual capital — real data।
 

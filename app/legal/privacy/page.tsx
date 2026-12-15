@@ -10,7 +10,7 @@ export default function PrivacyPage() {
         <div className="mx-auto max-w-4xl">
           <p className="rh-kicker">Legal</p>
           <h1 className="rh-serif mt-3 text-4xl font-normal text-theme-ink">Privacy Policy</h1>
-          <p className="mt-2 text-sm text-theme-muted">Last updated: March 2025</p>
+          <p className="mt-2 text-sm text-theme-muted">Last updated: December 2026</p>
         </div>
       </section>
 
@@ -20,7 +20,8 @@ export default function PrivacyPage() {
             <h2 className="rh-serif mb-3 text-2xl font-normal text-theme-ink">1. Information We Collect</h2>
             <p>When you use PaperPe, we collect the following information:</p>
             <ul className="ml-5 mt-2 list-disc space-y-1">
-              <li><strong className="text-theme-ink">Account Information:</strong> Name, email address (via Google OAuth or email signup)</li>
+              <li><strong className="text-theme-ink">Account Information:</strong> Name, email address (via Firebase Email/Password or Google Sign-In)</li>
+              <li><strong className="text-theme-ink">Virtual Trading &amp; Journal Data:</strong> Simulated paper orders, emotion/setup tags, challenge progress, and optional AI Coach digest preferences</li>
               <li><strong className="text-theme-ink">Payment Information:</strong> Order ID, payment status (processed by Razorpay — we do not store card details)</li>
               <li><strong className="text-theme-ink">Usage Data:</strong> Pages visited, features used, time spent on platform</li>
               <li><strong className="text-theme-ink">Device Information:</strong> Browser type, IP address, operating system</li>
@@ -46,11 +47,11 @@ export default function PrivacyPage() {
           <section>
             <h2 className="rh-serif mb-3 text-2xl font-normal text-theme-ink">4. Third-Party Services</h2>
             <ul className="ml-5 mt-2 list-disc space-y-1">
-              <li><strong className="text-theme-ink">Google OAuth</strong> — for authentication</li>
-              <li><strong className="text-theme-ink">Razorpay</strong> — for payment processing</li>
-              <li><strong className="text-theme-ink">Resend</strong> — for transactional emails</li>
-              <li><strong className="text-theme-ink">Vercel</strong> — for hosting</li>
-              <li><strong className="text-theme-ink">Supabase</strong> — for database</li>
+              <li><strong className="text-theme-ink">Firebase Authentication</strong> — for email/password and Google Sign-In authentication</li>
+              <li><strong className="text-theme-ink">Supabase</strong> — for database, virtual trade ledger, and private indicator delivery storage</li>
+              <li><strong className="text-theme-ink">Razorpay</strong> — for PCI-DSS compliant indicator checkout and webhook verification</li>
+              <li><strong className="text-theme-ink">Resend</strong> — for transactional emails and optional weekly AI Coach digests</li>
+              <li><strong className="text-theme-ink">Vercel</strong> — for application hosting</li>
             </ul>
           </section>
 

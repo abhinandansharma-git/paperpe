@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { BarChart3, TrendingUp, Target, Clock, PieChart, Activity, Award, Zap, Sparkles } from 'lucide-react';
+import { BarChart3, TrendingUp, Target, Clock, PieChart, Activity, Award, Zap, Sparkles, ShieldCheck, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { subscribeAuthState, syncFirebaseSession } from '@/lib/firebase/client';
 import { analyzeTraderBehavior, type PaperTradeLike } from '@/lib/trading/coach';
 import { DEFAULT_VIRTUAL_CAPITAL } from '@/lib/trading/instruments';
@@ -124,7 +124,7 @@ export default function AnalyticsPage() {
       </section>
 
       <main className="mx-auto max-w-7xl px-6 py-10">
-        <div className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
           {[
             {
               icon: TrendingUp,
@@ -134,14 +134,90 @@ export default function AnalyticsPage() {
             },
             { icon: Target, label: 'Win Rate', value: `${report.winRate}%`, accent: 'text-theme-ink' },
             { icon: Activity, label: 'Discipline Score', value: `${report.disciplineScore}/100`, accent: 'text-[#008f04] dark:text-[#CCFF00]' },
+            {
+              icon: ShieldCheck,
+              label: 'Ready to Go Live',
+              value: `${report.goLiveReadiness.score}/100`,
+              accent:
+                report.goLiveReadiness.verdict === 'READY_TO_GO_LIVE'
+                  ? 'text-[#009E04] dark:text-[#00C805]'
+                  : report.goLiveReadiness.verdict === 'BUILDING_EDGE'
+                    ? 'text-amber-500'
+                    : 'text-[#FF5000]',
+            },
+            {
+              icon: BarChart3,
+              label: 'Avg Risk / Trade',
+              value: report.avgRiskPerTradePct > 0 ? `${report.avgRiskPerTradePct}%` : '—',
+              accent: report.avgRiskPerTradePct <= 2 ? 'text-theme-ink' : 'text-[#FF5000]',
+            },
             { icon: Zap, label: 'Max Drawdown', value: `${report.maxDrawdownPct}%`, accent: 'text-[#FF5000]' },
           ].map((stat) => (
-            <div key={stat.label} className="rh-surface-panel p-6">
+            <div key={stat.label} className="rh-surface-panel p-5">
               <stat.icon className="mb-3 h-5 w-5 text-[#009E04] dark:text-[#CCFF00]" />
-              <p className={`rh-mono text-2xl font-semibold ${stat.accent}`}>{stat.value}</p>
+              <p className={`rh-mono text-xl font-semibold ${stat.accent}`}>{stat.value}</p>
               <p className="mt-1 text-xs text-theme-muted">{stat.label}</p>
             </div>
           ))}
+        </div>
+
+        {/* Ready to Go Live Score & Quantitative Gate Meter */}
+        <div className="mb-8 rounded-3xl border border-theme-border bg-theme-card p-6">
+          <div className="mb-5 flex flex-col justify-between gap-4 border-b border-theme-border pb-4 md:flex-row md:items-center">
+            <div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <p className="rh-kicker">Graduation Gate · Profit Factor {report.profitFactor}</p>
+                <span
+                  className={`rounded-full px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
+                    report.goLiveReadiness.verdict === 'READY_TO_GO_LIVE'
+                      ? 'bg-[#00C805]/20 text-[#009E04] dark:text-[#00C805]'
+                      : report.goLiveReadiness.verdict === 'BUILDING_EDGE'
+                        ? 'bg-amber-400/20 text-amber-600 dark:text-amber-400'
+                        : 'bg-[#FF5000]/15 text-[#e04400] dark:text-[#FF5000]'
+                  }`}
+                >
+                  {report.goLiveReadiness.verdict.replace(/_/g, ' ')}
+                </span>
+              </div>
+              <h2 className="rh-serif mt-1.5 text-2xl font-normal">
+                Ready to Go Live Score: {report.goLiveReadiness.score}/100
+              </h2>
+              <p className="mt-1 text-xs text-theme-muted">{report.goLiveReadiness.summary}</p>
+            </div>
+            <Link href="/learn#readiness" className="rh-pill-outline-light shrink-0 text-xs">
+              Open Pre-Live Checklist →
+            </Link>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+            {report.goLiveReadiness.criteria.map((c) => (
+              <div
+                key={c.id}
+                className={`rounded-2xl border p-4 ${
+                  c.passed
+                    ? 'border-[#009E04]/35 bg-[#00C805]/8 dark:border-[#CCFF00]/35 dark:bg-[#CCFF00]/8'
+                    : 'border-theme-border bg-theme-soft'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold text-theme-ink">{c.label}</p>
+                    <p className="mt-0.5 text-[11px] text-theme-muted">Target: {c.target}</p>
+                  </div>
+                  {c.passed ? (
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#009E04] dark:text-[#CCFF00]" />
+                  ) : (
+                    <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
+                  )}
+                </div>
+                <div className="mt-3 flex items-center justify-between text-xs">
+                  <span className="rh-mono font-semibold text-theme-ink">{c.current}</span>
+                  <span className="rh-mono text-[11px] text-theme-muted">
+                    {c.points}/{c.maxPoints} pts
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
 
         <div className="mb-8 grid gap-6 lg:grid-cols-2">

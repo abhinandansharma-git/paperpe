@@ -96,7 +96,7 @@ async function fetchYahooIntradayCandles(instId: string): Promise<{ candles: Can
       }
 
       if (bars.length >= 10) {
-        return { candles: bars.slice(-60), sourceLabel: 'Live 5m Intraday Feed' };
+        return { candles: bars.slice(-60), sourceLabel: 'Public 5m Reference Feed' };
       }
     }
   } catch {
@@ -134,7 +134,7 @@ export async function GET(req: NextRequest) {
     if (raw) {
       let price = raw.price;
       let prev = raw.previousClose;
-      let sourceLabel = 'Yahoo Live Spot';
+      let sourceLabel = 'Yahoo Reference Feed';
 
       if (inst.fxAdjusted === 'GOLDM_10G') {
         price = (raw.price * fxRate / 31.1034768) * 10;

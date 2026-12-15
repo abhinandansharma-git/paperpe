@@ -185,11 +185,128 @@ export function estimateMarginRequired(params: {
   symbol: string;
   price: number;
   totalUnits: number;
+  direction?: 'LONG' | 'SHORT';
+  lotSize?: number;
+  spotPrice?: number;
+  expiryDayMode?: boolean;
 }): number {
   const spec = TRADE_INSTRUMENTS.find((item) => item.symbol === params.symbol);
+  const expiryBuffer = params.expiryDayMode ? 1.25 : 1;
+
   if (params.instrumentType === 'OPTIONS') {
+    if (params.direction === 'SHORT') {
+      const lotUnits = Math.max(1, params.lotSize || spec?.lotSize || 65);
+      const lots = Math.max(1, Math.ceil(params.totalUnits / lotUnits));
+      const underlyingSpot = params.spotPrice && params.spotPrice > 0 ? params.spotPrice : params.price * 150;
+      const spanProxy = underlyingSpot * params.totalUnits * 0.14;
+      return Number((Math.max(spanProxy, lots * 110_000) * expiryBuffer).toFixed(2));
+    }
     return Number((params.price * params.totalUnits).toFixed(2));
   }
+
   const marginPct = spec?.marginPct ?? (params.instrumentType === 'EQUITY' ? 0.25 : 0.15);
-  return Number((params.price * params.totalUnits * marginPct).toFixed(2));
+  return Number((params.price * params.totalUnits * marginPct * expiryBuffer).toFixed(2));
+}
+
+export interface ExecutionSimulation {
+  signalPrice: number;
+  fillPrice: number;
+  slippagePerUnit: number;
+  slippageCostInr: number;
+  requestedUnits: number;
+  executedUnits: number;
+  partialFillApplied: boolean;
+  liquidityNote: string | null;
+}
+
+/**
+ * Deterministic microstructure slippage & market-depth simulator for realistic paper fills.
+ * Applies adverse bid-ask spread + multi-lot impact + optional expiry-day widening and depth caps.
+ */
+export function simulateOrderExecution(params: {
+  signalPrice: number;
+  side: 'BUY' | 'SELL';
+  instrumentType: InstrumentType;
+  symbol: string;
+  requestedUnits: number;
+  lotSize: number;
+  realisticMode: boolean;
+  expiryDayMode?: boolean;
+}): ExecutionSimulation {
+  const {
+    signalPrice,
+    side,
+    instrumentType,
+    symbol,
+    requestedUnits,
+    lotSize,
+    realisticMode,
+    expiryDayMode = false,
+  } = params;
+
+  const safeLots = Math.max(1, Math.round(requestedUnits / Math.max(1, lotSize)));
+  if (!realisticMode || signalPrice <= 0) {
+    return {
+      signalPrice,
+      fillPrice: Number(signalPrice.toFixed(2)),
+      slippagePerUnit: 0,
+      slippageCostInr: 0,
+      requestedUnits,
+      executedUnits: requestedUnits,
+      partialFillApplied: false,
+      liquidityNote: null,
+    };
+  }
+
+  const spec = TRADE_INSTRUMENTS.find((item) => item.symbol === symbol);
+  const tick = spec?.tickSize ?? 0.05;
+
+  // Enforce realistic order-book depth cap on extreme single-clip retail market orders
+  const maxLiquidLots = instrumentType === 'OPTIONS' ? 20 : instrumentType === 'FUTURES' ? 12 : 5000;
+  const partialFillApplied = safeLots > maxLiquidLots;
+  const executedUnits = partialFillApplied ? maxLiquidLots * Math.max(1, lotSize) : requestedUnits;
+
+  const baseBps =
+    instrumentType === 'OPTIONS'
+      ? signalPrice < 35
+        ? 0.012
+        : 0.0055
+      : instrumentType === 'EQUITY'
+        ? 0.0003
+        : 0.0002;
+  const sizeImpactBps = Math.max(0, safeLots - 3) * (instrumentType === 'OPTIONS' ? 0.0008 : 0.00004);
+  const expiryMult = expiryDayMode ? 1.6 : 1;
+
+  const rawSlip = Math.max(
+    tick,
+    signalPrice * (baseBps + sizeImpactBps) * expiryMult
+  );
+  const slippagePerUnit = Number((Math.round(rawSlip / tick) * tick).toFixed(2));
+  const fillPriceRaw =
+    side === 'BUY' ? signalPrice + slippagePerUnit : Math.max(tick, signalPrice - slippagePerUnit);
+  const fillPrice = Number(fillPriceRaw.toFixed(2));
+  const slippageCostInr = Number((Math.abs(fillPrice - signalPrice) * executedUnits).toFixed(2));
+
+  const liquidityNote = partialFillApplied
+    ? `Partial fill cap: top-of-book filled ${maxLiquidLots} of ${safeLots} lots (${executedUnits} qty) to model liquidity limits.`
+    : null;
+
+  return {
+    signalPrice: Number(signalPrice.toFixed(2)),
+    fillPrice,
+    slippagePerUnit,
+    slippageCostInr,
+    requestedUnits,
+    executedUnits,
+    partialFillApplied,
+    liquidityNote,
+  };
+}
+
+export function isIstThursdayOrExpiryWindow(): boolean {
+  const istWeekday = new Date().toLocaleDateString('en-US', {
+    timeZone: 'Asia/Kolkata',
+    weekday: 'short',
+  });
+  return istWeekday === 'Thu';
 }

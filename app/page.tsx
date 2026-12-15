@@ -92,8 +92,8 @@ const JOURNAL_ROWS = [
 ];
 
 const INSTRUMENTS = [
-  { name: 'NIFTY', market: 'NSE F&O', lot: '75 qty / lot', note: 'India’s benchmark index futures and weekly options. Master strike selection and theta without blowing capital.' },
-  { name: 'BANKNIFTY', market: 'NSE F&O', lot: '35 qty / lot', note: 'High-beta banking index. Practice strict stop-losses and position sizing in fast-moving expiry sessions.' },
+  { name: 'NIFTY', market: 'NSE Weekly F&O', lot: '65 qty / lot', note: 'India’s benchmark index futures and weekly options. Master strike selection, slippage, and theta without blowing capital.' },
+  { name: 'BANKNIFTY', market: 'NSE F&O', lot: '30 qty / lot', note: 'High-beta banking index. Practice strict stop-losses and position sizing in fast-moving expiry sessions.' },
   { name: 'GOLDM', market: 'MCX', lot: '100 gm', note: 'Gold Mini futures. Study evening global macro reactions and USD/INR correlations risk-free.' },
   { name: 'SILVERM', market: 'MCX', lot: '5 kg', note: 'Silver Mini contracts with sharp intraday swings. Build patience and risk control on paper first.' },
   { name: 'CRUDEOILM', market: 'MCX', lot: '10 bbl', note: 'Crude Oil Mini. Test US inventory session volatility from 6:30 PM to 11:30 PM IST safely.' },
@@ -119,7 +119,7 @@ const INDICATORS = [
     price: '₹499',
     original: '₹999',
     badge: 'STARTER',
-    detail: 'Real-time market sentiment oscillator calibrated to catch stretched extremes before violent reversals.',
+    detail: 'Session-aware market sentiment oscillator calibrated to catch stretched extremes before violent reversals.',
   },
   {
     name: 'Smart S/R',
@@ -535,15 +535,15 @@ export default function PaperPeHome() {
             >
               <div className="inline-flex items-center gap-2 rounded-full border border-[#0d0f0d] bg-[#0d0f0d] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#CCFF00] dark:border-[#CCFF00]/30 dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#CCFF00]" />
-                Paper Trading · NSE F&amp;O + MCX
+                MCX Commodities &amp; Weekly NSE Options Practice Desk
               </div>
 
               <h1 className="rh-serif mt-6 text-5xl font-normal leading-[0.95] text-theme-ink sm:text-6xl lg:text-[4.85rem]">
-                The modern way to master Indian markets.
+                The realistic simulator for MCX &amp; weekly Indian options.
               </h1>
 
               <p className="mt-6 max-w-lg text-[17px] leading-7 text-theme-muted">
-                Practice NIFTY, BANKNIFTY, Gold, Silver, and Crude Oil with ₹10,00,000 in virtual capital. Real contract mechanics, zero capital at risk.
+                Practice NIFTY, BANKNIFTY, FINNIFTY, Gold, Crude Oil, and NSE cash equities with ₹10,00,000 in virtual capital — complete with brokerage, STT, slippage, margin checks, and an AI Coach.
               </p>
 
               <div className="mt-9 flex flex-wrap items-center gap-4">
@@ -564,7 +564,7 @@ export default function PaperPeHome() {
                   <Check className="h-3.5 w-3.5 text-[#009E04] dark:text-[#CCFF00]" /> No KYC or demat needed
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Check className="h-3.5 w-3.5 text-[#009E04] dark:text-[#CCFF00]" /> 8+ free F&amp;O calculators
+                  <Check className="h-3.5 w-3.5 text-[#009E04] dark:text-[#CCFF00]" /> 22+ free F&amp;O &amp; MCX calculators
                 </span>
               </div>
             </motion.div>
@@ -670,7 +670,7 @@ export default function PaperPeHome() {
             { value: '₹10L', label: 'Virtual starting capital' },
             { value: 'NSE + MCX', label: 'Index F&O and commodities' },
             { value: '4', label: 'TradingView indicators' },
-            { value: '8+', label: 'Free option & risk tools' },
+            { value: '22+', label: 'Free option, margin & tax tools' },
           ].map((stat) => (
             <div key={stat.label}>
               <p className="rh-mono text-3xl font-semibold tracking-tight text-[#0d0f0d] dark:text-[#CCFF00] md:text-4xl">

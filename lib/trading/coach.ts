@@ -341,17 +341,37 @@ export function coachSingleTrade(
   return { headline, bullets, mistakes, score };
 }
 
+export interface GoLiveCriterion {
+  id: string;
+  label: string;
+  target: string;
+  current: string;
+  passed: boolean;
+  points: number;
+  maxPoints: number;
+}
+
+export interface GoLiveReadiness {
+  score: number;
+  verdict: 'NOT_READY' | 'BUILDING_EDGE' | 'READY_TO_GO_LIVE';
+  summary: string;
+  criteria: GoLiveCriterion[];
+}
+
 export interface TraderBehaviorReport {
   totalTrades: number;
   closedTrades: number;
   winRate: number;
   totalPnl: number;
+  profitFactor: number;
+  avgRiskPerTradePct: number;
   disciplineScore: number;
   maxDrawdownInr: number;
   maxDrawdownPct: number;
   avgHoldMinutes: number;
   revengeTradesCount: number;
   noSlCount: number;
+  goLiveReadiness: GoLiveReadiness;
   weekdayStats: { day: string; trades: number; winRate: number; pnl: number }[];
   timeWindowStats: { window: string; trades: number; winRate: number; pnl: number }[];
   setupStats: { setup: string; trades: number; winRate: number; pnl: number }[];
@@ -408,6 +428,8 @@ export function analyzeTraderBehavior(
   let revengeTradesCount = 0;
   let noSlCount = 0;
   let totalScoreSum = 0;
+  let riskPctSum = 0;
+  let riskCount = 0;
 
   for (const t of trades) {
     const audit = coachSingleTrade(t, trades, virtualCapital);
@@ -418,7 +440,35 @@ export function analyzeTraderBehavior(
       const prev = mistakeCountMap.get(m.code) || { title: m.title, count: 0 };
       mistakeCountMap.set(m.code, { title: m.title, count: prev.count + 1 });
     }
+    const entry = Number(t.entry_price || 0);
+    const qty = Number(t.quantity || 0);
+    if (t.stop_loss && entry > 0 && qty > 0) {
+      const plannedRiskPct = (Math.abs(entry - Number(t.stop_loss)) * qty / Math.max(1, virtualCapital)) * 100;
+      riskPctSum += plannedRiskPct;
+      riskCount++;
+    } else if (t.status === 'CLOSED' && Number(t.pnl || 0) < 0) {
+      const realizedRiskPct = (Math.abs(Number(t.pnl || 0)) / Math.max(1, virtualCapital)) * 100;
+      riskPctSum += realizedRiskPct;
+      riskCount++;
+    }
   }
+
+  let grossProfit = 0;
+  let grossLoss = 0;
+  for (const t of closed) {
+    const p = Number(t.pnl || 0);
+    if (p > 0) grossProfit += p;
+    else if (p < 0) grossLoss += Math.abs(p);
+  }
+  const profitFactor =
+    closedCount === 0
+      ? 0
+      : grossLoss > 0
+        ? Number((grossProfit / grossLoss).toFixed(2))
+        : grossProfit > 0
+          ? 3.0
+          : 0;
+  const avgRiskPerTradePct = riskCount > 0 ? Number((riskPctSum / riskCount).toFixed(2)) : 0;
 
   for (const t of closed) {
     const pnl = Number(t.pnl || 0);
@@ -553,17 +603,128 @@ export function analyzeTraderBehavior(
     );
   }
 
+  const slCoveragePct = totalTrades > 0 ? Math.round(((totalTrades - noSlCount) / totalTrades) * 100) : 0;
+  const samplePts = Math.min(20, Math.round((closedCount / 20) * 20));
+  const slPts = totalTrades > 0 ? Math.round((slCoveragePct / 100) * 20) : 0;
+  const riskPts =
+    totalTrades === 0
+      ? 0
+      : avgRiskPerTradePct === 0
+        ? 0
+        : avgRiskPerTradePct <= 2
+          ? 15
+          : avgRiskPerTradePct <= 3.5
+            ? 8
+            : 2;
+  const ddPts =
+    closedCount === 0
+      ? 0
+      : maxDrawdownPct <= 6
+        ? 15
+        : maxDrawdownPct <= 12
+          ? 8
+          : 2;
+  const pfPts =
+    closedCount < 5
+      ? 0
+      : profitFactor >= 1.25
+        ? 15
+        : profitFactor >= 1.0
+          ? 8
+          : 2;
+  const revengePts =
+    totalTrades === 0 ? 0 : revengeTradesCount === 0 ? 15 : revengeTradesCount === 1 ? 7 : 0;
+
+  const goLiveCriteria: GoLiveCriterion[] = [
+    {
+      id: 'sample_size',
+      label: 'Statistical Sample',
+      target: '≥ 20 closed trades',
+      current: `${closedCount}/20 closed`,
+      passed: closedCount >= 20,
+      points: samplePts,
+      maxPoints: 20,
+    },
+    {
+      id: 'stop_loss',
+      label: 'Stop-Loss Coverage',
+      target: '≥ 90% orders with SL',
+      current: `${slCoveragePct}% protected`,
+      passed: totalTrades > 0 && slCoveragePct >= 90,
+      points: slPts,
+      maxPoints: 20,
+    },
+    {
+      id: 'risk_per_trade',
+      label: 'Avg Risk Per Trade',
+      target: '≤ 2.0% capital',
+      current: avgRiskPerTradePct > 0 ? `${avgRiskPerTradePct}%/trade` : 'No SL baseline',
+      passed: avgRiskPerTradePct > 0 && avgRiskPerTradePct <= 2,
+      points: riskPts,
+      maxPoints: 15,
+    },
+    {
+      id: 'max_drawdown',
+      label: 'Drawdown Ceiling',
+      target: '< 6.0% max DD',
+      current: `${maxDrawdownPct}% max DD`,
+      passed: closedCount > 0 && maxDrawdownPct < 6,
+      points: ddPts,
+      maxPoints: 15,
+    },
+    {
+      id: 'profit_factor',
+      label: 'Positive Expectancy',
+      target: 'PF ≥ 1.25 (5+ closed)',
+      current: closedCount > 0 ? `PF ${profitFactor}` : 'No closed trades',
+      passed: closedCount >= 5 && profitFactor >= 1.25,
+      points: pfPts,
+      maxPoints: 15,
+    },
+    {
+      id: 'revenge_control',
+      label: 'Zero Revenge Tilts',
+      target: '0 revenge entries',
+      current: `${revengeTradesCount} detected`,
+      passed: totalTrades > 0 && revengeTradesCount === 0,
+      points: revengePts,
+      maxPoints: 15,
+    },
+  ];
+
+  const goLiveScore = goLiveCriteria.reduce((s, c) => s + c.points, 0);
+  const goLiveVerdict: GoLiveReadiness['verdict'] =
+    goLiveScore >= 80 && closedCount >= 20
+      ? 'READY_TO_GO_LIVE'
+      : goLiveScore >= 55
+        ? 'BUILDING_EDGE'
+        : 'NOT_READY';
+  const goLiveSummary =
+    goLiveVerdict === 'READY_TO_GO_LIVE'
+      ? 'All core survival & expectancy gates are green. You can transition to 1-lot live sizing cautiously.'
+      : goLiveVerdict === 'BUILDING_EDGE'
+        ? 'Promising habits forming — close the remaining sample, risk, or drawdown gaps on paper first.'
+        : 'Stay in virtual simulation until Stop-Loss discipline, risk sizing (≤2%), and sample size (20+ trades) pass.';
+
   return {
     totalTrades,
     closedTrades: closedCount,
     winRate,
     totalPnl,
+    profitFactor,
+    avgRiskPerTradePct,
     disciplineScore: totalTrades > 0 ? Math.round(totalScoreSum / totalTrades) : 100,
     maxDrawdownInr: Math.round(maxDd),
     maxDrawdownPct,
     avgHoldMinutes,
     revengeTradesCount,
     noSlCount,
+    goLiveReadiness: {
+      score: goLiveScore,
+      verdict: goLiveVerdict,
+      summary: goLiveSummary,
+      criteria: goLiveCriteria,
+    },
     weekdayStats,
     timeWindowStats,
     setupStats,

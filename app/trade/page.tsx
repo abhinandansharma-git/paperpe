@@ -36,6 +36,8 @@ import {
   calculateRoundTripCharges,
   estimateMarginRequired,
   inferExchangeFromSymbol,
+  isIstThursdayOrExpiryWindow,
+  simulateOrderExecution,
   type InstrumentType,
 } from '@/lib/trading/instruments';
 import {
@@ -128,6 +130,8 @@ export default function TradePage() {
   const [optionMarks, setOptionMarks] = useState<Record<string, number>>({});
   const [customExitPrices, setCustomExitPrices] = useState<Record<string, string>>({});
   const [digestSending, setDigestSending] = useState(false);
+  const [realisticMode, setRealisticMode] = useState(true);
+  const [expiryDayMode, setExpiryDayMode] = useState(() => isIstThursdayOrExpiryWindow());
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -380,17 +384,39 @@ export default function TradePage() {
   }, [deskMode, currentReplayBar, orderMode, optionPremium, quotes, selectedInstrument]);
 
   const totalQuantity = Math.max(1, lotsOrShares) * activeLotSize;
-  const notionalValue = activePrice * totalQuantity;
+
+  const executionSim = useMemo(
+    () =>
+      simulateOrderExecution({
+        signalPrice: activePrice,
+        side,
+        instrumentType: activeInstrumentType,
+        symbol: activeSymbol,
+        requestedUnits: totalQuantity,
+        lotSize: activeLotSize,
+        realisticMode,
+        expiryDayMode,
+      }),
+    [activePrice, side, activeInstrumentType, activeSymbol, totalQuantity, activeLotSize, realisticMode, expiryDayMode]
+  );
+
+  const effectiveEntryPrice = executionSim.fillPrice;
+  const effectiveQuantity = executionSim.executedUnits;
+  const notionalValue = effectiveEntryPrice * effectiveQuantity;
 
   const estMargin = useMemo(
     () =>
       estimateMarginRequired({
         instrumentType: activeInstrumentType,
         symbol: activeSymbol,
-        price: activePrice,
-        totalUnits: totalQuantity,
+        price: effectiveEntryPrice,
+        totalUnits: effectiveQuantity,
+        direction: side === 'BUY' ? 'LONG' : 'SHORT',
+        lotSize: activeLotSize,
+        spotPrice: quotes[selectedInstrument.id]?.price ?? selectedInstrument.fallbackPrice,
+        expiryDayMode,
       }),
-    [activeInstrumentType, activeSymbol, activePrice, totalQuantity]
+    [activeInstrumentType, activeSymbol, effectiveEntryPrice, effectiveQuantity, side, activeLotSize, quotes, selectedInstrument, expiryDayMode]
   );
 
   const estCharges = useMemo(
@@ -407,12 +433,12 @@ export default function TradePage() {
   const riskReward = useMemo(() => {
     const sl = Number(stopLossInput);
     const tgt = Number(targetInput);
-    if (!sl || !tgt || !activePrice) return null;
-    const risk = side === 'BUY' ? activePrice - sl : sl - activePrice;
-    const reward = side === 'BUY' ? tgt - activePrice : activePrice - tgt;
+    if (!sl || !tgt || !effectiveEntryPrice) return null;
+    const risk = side === 'BUY' ? effectiveEntryPrice - sl : sl - effectiveEntryPrice;
+    const reward = side === 'BUY' ? tgt - effectiveEntryPrice : effectiveEntryPrice - tgt;
     if (risk <= 0 || reward <= 0) return null;
     return Number((reward / risk).toFixed(2));
-  }, [stopLossInput, targetInput, activePrice, side]);
+  }, [stopLossInput, targetInput, effectiveEntryPrice, side]);
 
   // Pre-trade Mistake Guardrail Preview
   const preTradeAudit = useMemo(() => {
@@ -422,9 +448,9 @@ export default function TradePage() {
       symbol: activeSymbol,
       instrument_type: activeInstrumentType,
       direction: side === 'BUY' ? 'LONG' : 'SHORT',
-      quantity: totalQuantity,
+      quantity: effectiveQuantity,
       lot_size: activeLotSize,
-      entry_price: activePrice,
+      entry_price: effectiveEntryPrice,
       stop_loss: stopLossInput ? Number(stopLossInput) : null,
       target: targetInput ? Number(targetInput) : null,
       status: 'OPEN',
@@ -444,9 +470,9 @@ export default function TradePage() {
     activeSymbol,
     activeInstrumentType,
     side,
-    totalQuantity,
+    effectiveQuantity,
     activeLotSize,
-    activePrice,
+    effectiveEntryPrice,
     stopLossInput,
     targetInput,
     noteInput,
@@ -538,10 +564,13 @@ export default function TradePage() {
             symbol: t.symbol,
             price: Number(t.entry_price),
             totalUnits: Number(t.quantity),
+            direction: t.direction,
+            lotSize: Number(t.lot_size || 1),
+            expiryDayMode,
           }),
         0
       ),
-    [openTrades]
+    [openTrades, expiryDayMode]
   );
 
   const unrealizedMtm = useMemo(
@@ -554,7 +583,9 @@ export default function TradePage() {
     [openTrades, getMarkPrice]
   );
 
-  const availableMargin = Math.max(0, Number(account.virtual_balance) - usedMargin);
+  const mtmMarginBuffer = realisticMode ? Math.max(0, -unrealizedMtm) : 0;
+  const availableMargin = Math.max(0, Number(account.virtual_balance) - usedMargin - mtmMarginBuffer);
+  const hasMarginShortfall = realisticMode && openTrades.length > 0 && usedMargin + mtmMarginBuffer > Number(account.virtual_balance);
 
   const activeChartOverlayTrade = useMemo(
     () => openTrades.find((t) => t.symbol === activeSymbol) || null,
@@ -562,10 +593,22 @@ export default function TradePage() {
   );
 
   const handleCloseTrade = useCallback(
-    async (trade: PaperTradeLike, exitPrice: number, closeReason = 'MANUAL') => {
+    async (trade: PaperTradeLike, rawExitPrice: number, closeReason = 'MANUAL') => {
       if (closingInFlightRef.current.has(trade.id)) return;
       closingInFlightRef.current.add(trade.id);
       setClosingId(trade.id);
+
+      const exitSim = simulateOrderExecution({
+        signalPrice: rawExitPrice,
+        side: trade.direction === 'LONG' ? 'SELL' : 'BUY',
+        instrumentType: (trade.instrument_type || 'FUTURES') as InstrumentType,
+        symbol: trade.symbol,
+        requestedUnits: Number(trade.quantity),
+        lotSize: Number(trade.lot_size || 1),
+        realisticMode: realisticMode && closeReason !== 'TARGET' && closeReason !== 'STOP_LOSS',
+        expiryDayMode,
+      });
+      const exitPrice = exitSim.fillPrice;
 
       try {
         if (idToken && fbUser) {
@@ -615,9 +658,9 @@ export default function TradePage() {
             exit_price: exitPrice,
             pnl: netPnl,
             closed_at: new Date().toISOString(),
-            notes: encodeTradeNotes({
+              notes: encodeTradeNotes({
               ...existingMeta,
-              chargesText: `Closed (${closeReason}) · Charges ₹${charges.total.toFixed(0)}`,
+              chargesText: `Closed (${closeReason}) · Exit Slip ₹${exitSim.slippageCostInr.toFixed(0)} · Charges ₹${charges.total.toFixed(0)}`,
             }),
           };
           const updated = trades.map((t) => (t.id === trade.id ? closedItem : t));
@@ -634,7 +677,7 @@ export default function TradePage() {
         setClosingId(null);
       }
     },
-    [fbUser, idToken, persistLocalDemoTrades, trades, account.virtual_balance]
+    [fbUser, idToken, persistLocalDemoTrades, trades, account.virtual_balance, realisticMode, expiryDayMode]
   );
 
   // Auto-check SL & Target triggers when prices move in Live or Replay Mode
@@ -715,6 +758,9 @@ export default function TradePage() {
     const slNum = stopLossInput ? Number(stopLossInput) : null;
     const tgtNum = targetInput ? Number(targetInput) : null;
     const simulatedTimeIst = deskMode === 'REPLAY' ? currentReplayBar?.time : undefined;
+    const entrySlippageNote = realisticMode
+      ? `Entry Slip ₹${executionSim.slippageCostInr.toFixed(0)}${executionSim.partialFillApplied ? ' (Partial)' : ''}${expiryDayMode ? ' · Expiry Stress' : ''}`
+      : 'Ideal Fill (Slippage Off)';
 
     setSubmitting(true);
     try {
@@ -731,9 +777,9 @@ export default function TradePage() {
             symbol: activeSymbol,
             instrument_type: activeInstrumentType,
             direction,
-            quantity: totalQuantity,
+            quantity: effectiveQuantity,
             lot_size: activeLotSize,
-            entry_price: activePrice,
+            entry_price: effectiveEntryPrice,
             stop_loss: slNum,
             target: tgtNum,
             notes: noteInput.trim(),
@@ -743,6 +789,7 @@ export default function TradePage() {
             replaySessionId: deskMode === 'REPLAY' ? activeReplaySession.id : undefined,
             challengeId: todaysChallenge.id,
             simulatedTimeIst,
+            chargesText: entrySlippageNote,
           }),
         });
         const data = await res.json();
@@ -759,9 +806,9 @@ export default function TradePage() {
           symbol: activeSymbol,
           instrument_type: activeInstrumentType,
           direction,
-          quantity: totalQuantity,
+          quantity: effectiveQuantity,
           lot_size: activeLotSize,
-          entry_price: Number(activePrice.toFixed(2)),
+          entry_price: effectiveEntryPrice,
           stop_loss: slNum,
           target: tgtNum,
           status: 'OPEN',
@@ -773,6 +820,7 @@ export default function TradePage() {
             replaySessionId: deskMode === 'REPLAY' ? activeReplaySession.id : undefined,
             challengeId: todaysChallenge.id,
             simulatedTimeIst,
+            chargesText: entrySlippageNote,
           }),
           created_at: new Date().toISOString(),
         };
@@ -787,7 +835,9 @@ export default function TradePage() {
       setActiveLedgerTab('OPEN');
       setNotice({
         type: 'ok',
-        text: `${direction} ${totalQuantity} qty ${activeSymbol} filled @ ₹${activePrice.toLocaleString('en-IN')}`,
+        text: `${direction} ${effectiveQuantity} qty ${activeSymbol} filled @ ₹${effectiveEntryPrice.toLocaleString('en-IN')}${
+          executionSim.slippageCostInr > 0 ? ` (Slippage ₹${executionSim.slippageCostInr.toFixed(0)})` : ''
+        }`,
       });
     } finally {
       setSubmitting(false);
@@ -1390,13 +1440,33 @@ export default function TradePage() {
                   </button>
                 </div>
 
-                <Link
-                  href="/journal"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#008f04] hover:underline dark:text-[#CCFF00]"
-                >
-                  <BookOpen className="h-3.5 w-3.5" /> Full Fitbit Journal →
-                </Link>
+                <div className="flex flex-wrap items-center gap-3">
+                  {activeLedgerTab === 'OPEN' && openTrades.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        for (const openTrade of openTrades) {
+                          await handleCloseTrade(openTrade, getMarkPrice(openTrade), 'MIS_315_SQ_OFF');
+                        }
+                      }}
+                      className="rounded-full border border-[#FF5000]/40 bg-[#FF5000]/10 px-3 py-1 text-[11px] font-semibold text-[#e04400] hover:bg-[#FF5000]/20 dark:text-[#FF5000]"
+                    >
+                      Simulate 3:15 PM MIS Square-Off
+                    </button>
+                  )}
+                  <Link
+                    href="/journal"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#008f04] hover:underline dark:text-[#CCFF00]"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" /> Full Fitbit Journal →
+                  </Link>
+                </div>
               </div>
+              {hasMarginShortfall && (
+                <div className="mb-3 rounded-xl border border-[#FF5000]/40 bg-[#FF5000]/10 px-3.5 py-2 text-xs font-medium text-[#e04400] dark:text-[#FF5000]">
+                  Margin Shock Alert: Open margin + MTM drawdown exceeds virtual capital. Square off or trim exposure.
+                </div>
+              )}
 
               {activeLedgerTab === 'OPEN' &&
                 (openTrades.length === 0 ? (
@@ -1820,10 +1890,49 @@ export default function TradePage() {
                 </div>
               )}
 
-              {/* Cost & Margin Breakdown */}
-              <div className="mt-4 space-y-1.5 rounded-xl border border-theme-border bg-theme-soft p-3.5 text-xs">
+              {/* Cost, Slippage & Margin Breakdown */}
+              <div className="mt-4 space-y-2 rounded-xl border border-theme-border bg-theme-soft p-3.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-theme-border pb-2">
+                  <label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-theme-ink">
+                    <input
+                      type="checkbox"
+                      checked={realisticMode}
+                      onChange={(e) => setRealisticMode(e.target.checked)}
+                      className="accent-[#CCFF00]"
+                    />
+                    Realism Engine (Slippage + Depth)
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-theme-muted">
+                    <input
+                      type="checkbox"
+                      checked={expiryDayMode}
+                      onChange={(e) => setExpiryDayMode(e.target.checked)}
+                      className="accent-[#FF5000]"
+                    />
+                    Expiry Stress (+25% ELM)
+                  </label>
+                </div>
                 <div className="flex justify-between">
-                  <span className="text-theme-muted">Required Margin</span>
+                  <span className="text-theme-muted">Simulated Fill Price</span>
+                  <span className="rh-mono font-semibold text-theme-ink">
+                    ₹{effectiveEntryPrice.toLocaleString('en-IN')}
+                    {realisticMode && executionSim.slippagePerUnit > 0
+                      ? ` (${side === 'BUY' ? '+' : '-'}₹${executionSim.slippagePerUnit} slip)`
+                      : ''}
+                  </span>
+                </div>
+                {realisticMode && executionSim.slippageCostInr > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-theme-muted">Est. Entry Slippage Impact</span>
+                    <span className="rh-mono text-[#e04400] dark:text-[#FF5000]">
+                      -₹{executionSim.slippageCostInr.toFixed(2)}
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span className="text-theme-muted">
+                    Required Margin{side === 'SELL' && activeInstrumentType === 'OPTIONS' ? ' (Short SPAN)' : ''}
+                  </span>
                   <span className="rh-mono font-semibold text-[#008f04] dark:text-[#CCFF00]">
                     {formatInr(estMargin)}
                   </span>
@@ -1843,6 +1952,16 @@ export default function TradePage() {
                       1 : {riskReward}
                     </span>
                   </div>
+                )}
+                {executionSim.liquidityNote && (
+                  <p className="rounded-lg bg-[#FF5000]/10 px-2.5 py-1.5 text-[11px] font-medium text-[#e04400] dark:text-[#FF5000]">
+                    {executionSim.liquidityNote}
+                  </p>
+                )}
+                {expiryDayMode && activeInstrumentType === 'OPTIONS' && (
+                  <p className="text-[11px] text-theme-muted">
+                    0DTE Expiry Caution: gamma swings &amp; wider spreads active; avoid holding ITM options into 3:30 PM physical/STT risk.
+                  </p>
                 )}
               </div>
 

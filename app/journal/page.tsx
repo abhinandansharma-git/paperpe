@@ -352,12 +352,16 @@ export default function JournalPage() {
             </p>
           </div>
           <div className="rh-surface-panel p-4">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-theme-muted">Avg Hold Time</p>
-            <p className="rh-mono mt-1.5 text-xl font-semibold">{report.avgHoldMinutes}m</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-theme-muted">Go-Live Ready</p>
+            <Link href="/analytics" className="rh-mono mt-1.5 block text-xl font-semibold text-[#008f04] hover:underline dark:text-[#CCFF00]">
+              {report.goLiveReadiness.score}/100
+            </Link>
           </div>
           <div className="rh-surface-panel p-4">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-theme-muted">Revenge Trades</p>
-            <p className="rh-mono mt-1.5 text-xl font-semibold text-[#FF5000]">{report.revengeTradesCount}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-theme-muted">Risk / Trade</p>
+            <p className="rh-mono mt-1.5 text-xl font-semibold">
+              {report.avgRiskPerTradePct > 0 ? `${report.avgRiskPerTradePct}%` : '—'}
+            </p>
           </div>
         </div>
 

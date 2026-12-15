@@ -191,6 +191,7 @@ export async function POST(req: NextRequest) {
         replaySessionId: typeof body.replaySessionId === 'string' ? body.replaySessionId : undefined,
         challengeId: typeof body.challengeId === 'string' ? body.challengeId : undefined,
         simulatedTimeIst: typeof body.simulatedTimeIst === 'string' ? body.simulatedTimeIst : undefined,
+        chargesText: typeof body.chargesText === 'string' ? body.chargesText.slice(0, 120) : undefined,
       });
 
       const { data: trade, error } = await supabaseAdmin
