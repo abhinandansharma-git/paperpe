@@ -371,6 +371,7 @@ export interface TraderBehaviorReport {
   avgHoldMinutes: number;
   revengeTradesCount: number;
   noSlCount: number;
+  consistencyStreakDays: number;
   goLiveReadiness: GoLiveReadiness;
   weekdayStats: { day: string; trades: number; winRate: number; pnl: number }[];
   timeWindowStats: { window: string; trades: number; winRate: number; pnl: number }[];
@@ -384,7 +385,8 @@ export interface TraderBehaviorReport {
 /** Full "Fitbit for Traders" diagnostic across a trader's journal & trade history. */
 export function analyzeTraderBehavior(
   trades: PaperTradeLike[],
-  virtualCapital = DEFAULT_VIRTUAL_CAPITAL
+  virtualCapital = DEFAULT_VIRTUAL_CAPITAL,
+  readinessChecklistPct?: number
 ): TraderBehaviorReport {
   const closed = trades.filter((t) => t.status === 'CLOSED');
   const totalTrades = trades.length;
@@ -603,9 +605,40 @@ export function analyzeTraderBehavior(
     );
   }
 
+  // Consistency streak: consecutive disciplined IST trading days (allowing up to 3-day weekend gaps)
+  const daySlMap = new Map<string, { hasTrade: boolean; allSl: boolean }>();
+  for (const t of trades) {
+    const meta = decodeTradeNotes(t.notes);
+    const { dateKey } = getIstParts(t.created_at, meta.simulatedTimeIst);
+    const prev = daySlMap.get(dateKey) || { hasTrade: true, allSl: true };
+    daySlMap.set(dateKey, { hasTrade: true, allSl: prev.allSl && Boolean(t.stop_loss) });
+  }
+  const disciplinedDaysDesc = Array.from(daySlMap.entries())
+    .filter(([, v]) => v.hasTrade && v.allSl)
+    .map(([k]) => k)
+    .sort((a, b) => (a < b ? 1 : -1));
+  let consistencyStreakDays = 0;
+  let prevDayMs: number | null = null;
+  for (const dk of disciplinedDaysDesc) {
+    const ms = new Date(`${dk}T00:00:00Z`).getTime();
+    if (prevDayMs === null) {
+      consistencyStreakDays = 1;
+      prevDayMs = ms;
+    } else {
+      const diffDays = Math.round((prevDayMs - ms) / 86_400_000);
+      if (diffDays <= 3) {
+        consistencyStreakDays += 1;
+        prevDayMs = ms;
+      } else {
+        break;
+      }
+    }
+  }
+
+  const disciplineScore = totalTrades > 0 ? Math.round(totalScoreSum / totalTrades) : 100;
   const slCoveragePct = totalTrades > 0 ? Math.round(((totalTrades - noSlCount) / totalTrades) * 100) : 0;
-  const samplePts = Math.min(20, Math.round((closedCount / 20) * 20));
-  const slPts = totalTrades > 0 ? Math.round((slCoveragePct / 100) * 20) : 0;
+  const samplePts = Math.min(20, Math.round((closedCount / 25) * 20));
+  const slPts = totalTrades > 0 ? Math.round((slCoveragePct / 100) * 15) : 0;
   const riskPts =
     totalTrades === 0
       ? 0
@@ -628,31 +661,43 @@ export function analyzeTraderBehavior(
     closedCount < 5
       ? 0
       : profitFactor >= 1.25
-        ? 15
+        ? 10
         : profitFactor >= 1.0
-          ? 8
+          ? 5
+          : 1;
+  const discPts =
+    totalTrades === 0
+      ? 0
+      : revengeTradesCount === 0 && disciplineScore >= 85
+        ? 10
+        : revengeTradesCount === 0 && disciplineScore >= 70
+          ? 6
           : 2;
-  const revengePts =
-    totalTrades === 0 ? 0 : revengeTradesCount === 0 ? 15 : revengeTradesCount === 1 ? 7 : 0;
+  const normalizedChecklist =
+    typeof readinessChecklistPct === 'number' && Number.isFinite(readinessChecklistPct)
+      ? Math.max(0, Math.min(100, Math.round(readinessChecklistPct)))
+      : null;
+  const checklistPts =
+    normalizedChecklist !== null ? Math.round((normalizedChecklist / 100) * 15) : 0;
 
   const goLiveCriteria: GoLiveCriterion[] = [
     {
       id: 'sample_size',
       label: 'Statistical Sample',
-      target: '≥ 20 closed trades',
-      current: `${closedCount}/20 closed`,
-      passed: closedCount >= 20,
+      target: '≥ 25 closed trades',
+      current: `${closedCount}/25 closed`,
+      passed: closedCount >= 25,
       points: samplePts,
       maxPoints: 20,
     },
     {
       id: 'stop_loss',
-      label: 'Stop-Loss Coverage',
+      label: 'Stop-Loss Usage',
       target: '≥ 90% orders with SL',
       current: `${slCoveragePct}% protected`,
       passed: totalTrades > 0 && slCoveragePct >= 90,
       points: slPts,
-      maxPoints: 20,
+      maxPoints: 15,
     },
     {
       id: 'risk_per_trade',
@@ -674,37 +719,46 @@ export function analyzeTraderBehavior(
     },
     {
       id: 'profit_factor',
-      label: 'Positive Expectancy',
+      label: 'Profit Factor',
       target: 'PF ≥ 1.25 (5+ closed)',
       current: closedCount > 0 ? `PF ${profitFactor}` : 'No closed trades',
       passed: closedCount >= 5 && profitFactor >= 1.25,
       points: pfPts,
-      maxPoints: 15,
+      maxPoints: 10,
     },
     {
-      id: 'revenge_control',
-      label: 'Zero Revenge Tilts',
-      target: '0 revenge entries',
-      current: `${revengeTradesCount} detected`,
-      passed: totalTrades > 0 && revengeTradesCount === 0,
-      points: revengePts,
+      id: 'discipline_score',
+      label: 'Discipline & Revenge Control',
+      target: 'Score ≥ 85 · 0 revenge',
+      current: totalTrades > 0 ? `${disciplineScore}/100 · ${revengeTradesCount} revenge` : '0 trades logged',
+      passed: totalTrades > 0 && disciplineScore >= 85 && revengeTradesCount === 0,
+      points: discPts,
+      maxPoints: 10,
+    },
+    {
+      id: 'readiness_checklist',
+      label: 'Pre-Live Readiness Checklist',
+      target: '100% Academy verified',
+      current: normalizedChecklist !== null ? `${normalizedChecklist}% checked` : 'Complete on /learn',
+      passed: normalizedChecklist !== null && normalizedChecklist >= 100,
+      points: checklistPts,
       maxPoints: 15,
     },
   ];
 
   const goLiveScore = goLiveCriteria.reduce((s, c) => s + c.points, 0);
   const goLiveVerdict: GoLiveReadiness['verdict'] =
-    goLiveScore >= 80 && closedCount >= 20
+    goLiveScore >= 80 && closedCount >= 25
       ? 'READY_TO_GO_LIVE'
       : goLiveScore >= 55
         ? 'BUILDING_EDGE'
         : 'NOT_READY';
   const goLiveSummary =
     goLiveVerdict === 'READY_TO_GO_LIVE'
-      ? 'All core survival & expectancy gates are green. You can transition to 1-lot live sizing cautiously.'
+      ? 'All survival, discipline, expectancy & Academy gates are green (25+ trades). Start real trading cautiously at 1-lot sizing.'
       : goLiveVerdict === 'BUILDING_EDGE'
-        ? 'Promising habits forming — close the remaining sample, risk, or drawdown gaps on paper first.'
-        : 'Stay in virtual simulation until Stop-Loss discipline, risk sizing (≤2%), and sample size (20+ trades) pass.';
+        ? 'Promising edge forming — complete 25+ closed trades, keep risk ≤ 2%/trade, and finish the Pre-Live Checklist.'
+        : 'Stay in ₹10L virtual simulation until sample size (≥ 25 trades), Stop-Loss discipline, risk sizing, and readiness gates turn green.';
 
   return {
     totalTrades,
@@ -713,12 +767,13 @@ export function analyzeTraderBehavior(
     totalPnl,
     profitFactor,
     avgRiskPerTradePct,
-    disciplineScore: totalTrades > 0 ? Math.round(totalScoreSum / totalTrades) : 100,
+    disciplineScore,
     maxDrawdownInr: Math.round(maxDd),
     maxDrawdownPct,
     avgHoldMinutes,
     revengeTradesCount,
     noSlCount,
+    consistencyStreakDays,
     goLiveReadiness: {
       score: goLiveScore,
       verdict: goLiveVerdict,

@@ -41,12 +41,26 @@ async function fetchYahooMeta(yahooSymbol: string): Promise<{ price: number; pre
   }
 }
 
-async function fetchYahooIntradayCandles(instId: string): Promise<{ candles: CandleBar[]; sourceLabel: string }> {
+type ChartTimeframe = '5m' | '15m' | '1h' | '1d';
+
+function resolveIntervalAndRange(tfRaw?: string | null): { tf: ChartTimeframe; interval: string; range: string } {
+  const tf = (tfRaw || '5m').toLowerCase();
+  if (tf === '15m') return { tf: '15m', interval: '15m', range: '5d' };
+  if (tf === '1h') return { tf: '1h', interval: '60m', range: '1mo' };
+  if (tf === '1d') return { tf: '1d', interval: '1d', range: '6mo' };
+  return { tf: '5m', interval: '5m', range: '5d' };
+}
+
+async function fetchYahooIntradayCandles(
+  instId: string,
+  tfRaw?: string | null
+): Promise<{ candles: CandleBar[]; sourceLabel: string; tf: ChartTimeframe }> {
   const inst = TRADE_INSTRUMENTS.find((i) => i.id === instId) || TRADE_INSTRUMENTS[0];
+  const { tf, interval, range } = resolveIntervalAndRange(tfRaw);
   try {
     const [chartRes, fxRes] = await Promise.all([
       fetch(
-        `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(inst.yahooSymbol)}?interval=5m&range=1d`,
+        `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(inst.yahooSymbol)}?interval=${interval}&range=${range}`,
         { headers: { 'User-Agent': 'Mozilla/5.0' }, cache: 'no-store' }
       ),
       inst.fxAdjusted
@@ -77,16 +91,24 @@ async function fetchYahooIntradayCandles(instId: string): Promise<{ candles: Can
         const l = Number(q.low?.[i]);
         const c = Number(q.close?.[i]);
         if (!o || !h || !l || !c || Number.isNaN(c)) continue;
-        const t = new Date(timestamps[i] * 1000).toLocaleTimeString('en-GB', {
-          timeZone: 'Asia/Kolkata',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-        });
+        const t =
+          tf === '1d'
+            ? new Date(timestamps[i] * 1000).toLocaleDateString('en-IN', {
+                timeZone: 'Asia/Kolkata',
+                day: '2-digit',
+                month: 'short',
+              })
+            : new Date(timestamps[i] * 1000).toLocaleTimeString('en-GB', {
+                timeZone: 'Asia/Kolkata',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false,
+              });
         const scale = (v: number) =>
           inst.tickSize >= 1 ? Math.round(v * fxMultiplier) : Number((v * fxMultiplier).toFixed(2));
         bars.push({
           time: t,
+          ts: Number(timestamps[i]),
           open: scale(o),
           high: scale(h),
           low: scale(l),
@@ -96,22 +118,27 @@ async function fetchYahooIntradayCandles(instId: string): Promise<{ candles: Can
       }
 
       if (bars.length >= 10) {
-        return { candles: bars.slice(-60), sourceLabel: 'Public 5m Reference Feed' };
+        return {
+          candles: bars.slice(-90),
+          sourceLabel: `Yahoo Delayed ${tf} Reference`,
+          tf,
+        };
       }
     }
   } catch {
-    // Fall back cleanly to reference replay candles when intraday feed unavailable
+    // Fall back cleanly to reference replay candles when delayed feed unavailable
   }
 
   const matchedSession =
     REPLAY_SESSIONS.find((s) => s.symbol === inst.symbol) || REPLAY_SESSIONS[0];
-  return { candles: matchedSession.candles, sourceLabel: 'Reference Session Structure' };
+  return { candles: matchedSession.candles, sourceLabel: 'Reference Session Structure', tf };
 }
 
 export async function GET(req: NextRequest) {
   const candleInstId = req.nextUrl.searchParams.get('candles');
   if (candleInstId) {
-    const data = await fetchYahooIntradayCandles(candleInstId);
+    const tf = req.nextUrl.searchParams.get('tf');
+    const data = await fetchYahooIntradayCandles(candleInstId, tf);
     return NextResponse.json({ instId: candleInstId, ...data });
   }
 
@@ -134,16 +161,16 @@ export async function GET(req: NextRequest) {
     if (raw) {
       let price = raw.price;
       let prev = raw.previousClose;
-      let sourceLabel = 'Yahoo Reference Feed';
+      let sourceLabel = 'Yahoo Delayed (20s cache)';
 
       if (inst.fxAdjusted === 'GOLDM_10G') {
         price = (raw.price * fxRate / 31.1034768) * 10;
         prev = (raw.previousClose * fxPrev / 31.1034768) * 10;
-        sourceLabel = 'COMEX/INR Parity';
+        sourceLabel = 'COMEX/INR Delayed Parity';
       } else if (inst.fxAdjusted === 'CRUDE_BBL') {
         price = raw.price * fxRate;
         prev = raw.previousClose * fxPrev;
-        sourceLabel = 'WTI/INR Parity';
+        sourceLabel = 'WTI/INR Delayed Parity';
       }
 
       const roundedPrice = Number(price.toFixed(inst.tickSize >= 1 ? 0 : 2));

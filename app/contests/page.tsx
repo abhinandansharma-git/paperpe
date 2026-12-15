@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Trophy, Users, Shield, Flame, Zap, Award } from 'lucide-react';
+import { Trophy, Users, Shield, Flame, Zap, Award, Copy, Check, Link2 } from 'lucide-react';
 import type { BattleContender } from '@/app/api/battles/route';
 
 const WEEKLY_BATTLES = [
@@ -32,12 +32,42 @@ const WEEKLY_BATTLES = [
   },
 ];
 
+const CAMPUS_CREATOR_PRESETS = [
+  { code: 'NIFTY-CLUB', label: 'College Finance Club Cup' },
+  { code: 'MCX-EVENING', label: 'MCX Commodity Evening Room' },
+  { code: 'EXPIRY-ALPHA', label: 'Weekly Options Risk Room' },
+];
+
 export default function ContestsPage() {
   const [contenders, setContenders] = useState<BattleContender[]>([]);
   const [realCount, setRealCount] = useState(0);
+  const [activeRoom, setActiveRoom] = useState('');
+  const [roomInput, setRoomInput] = useState('');
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const normalizeCode = (raw: string) =>
+    raw
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9_-]/g, '')
+      .slice(0, 24);
 
   useEffect(() => {
-    fetch('/api/battles', { cache: 'no-store' })
+    if (typeof window !== 'undefined') {
+      const sp = new URLSearchParams(window.location.search);
+      const roomParam = normalizeCode(sp.get('room') || '');
+      if (roomParam) {
+        setActiveRoom(roomParam);
+        setRoomInput(roomParam);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const endpoint = activeRoom
+      ? `/api/battles?room=${encodeURIComponent(activeRoom)}`
+      : '/api/battles';
+    fetch(endpoint, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data?.contenders) {
@@ -48,7 +78,14 @@ export default function ContestsPage() {
       .catch(() => {
         // non-blocking
       });
-  }, []);
+  }, [activeRoom]);
+
+  const inviteUrl =
+    activeRoom && typeof window !== 'undefined'
+      ? `${window.location.origin}/trade?room=${activeRoom}`
+      : activeRoom
+        ? `https://paperpe.in/trade?room=${activeRoom}`
+        : '';
 
   return (
     <div className="min-h-screen bg-theme-soft text-theme-ink">
@@ -80,6 +117,111 @@ export default function ContestsPage() {
               <p className="mt-1 text-xs text-theme-muted">{stat.label}</p>
             </div>
           ))}
+        </div>
+
+        {/* Campus & Creator Contest Rooms */}
+        <div className="mb-10 rounded-3xl border border-theme-border bg-theme-card p-6 md:p-7">
+          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+            <div className="max-w-xl">
+              <p className="rh-kicker inline-flex items-center gap-1.5">
+                <Link2 className="h-3.5 w-3.5" /> Campus &amp; Creator Contest Rooms · ₹0 Virtual Badges Only
+              </p>
+              <h2 className="rh-serif mt-2 text-2xl font-normal md:text-3xl">
+                Launch a private battle room with an invite link.
+              </h2>
+              <p className="mt-1.5 text-xs leading-5 text-theme-muted">
+                Create a code for your college trading club, Telegram cohort, or YouTube community. Everyone starts with ₹10L virtual capital and ranks by Risk-Adjusted Score &amp; Streak (zero cash prizes).
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {CAMPUS_CREATOR_PRESETS.map((preset) => (
+                  <button
+                    key={preset.code}
+                    type="button"
+                    onClick={() => {
+                      setRoomInput(preset.code);
+                      setActiveRoom(preset.code);
+                    }}
+                    className={`rounded-full border px-3 py-1 text-[11px] font-medium transition ${
+                      activeRoom === preset.code
+                        ? 'border-[#0d0f0d] bg-[#0d0f0d] text-[#CCFF00] dark:border-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
+                        : 'border-theme-border bg-theme-soft text-theme-muted hover:text-theme-ink'
+                    }`}
+                  >
+                    {preset.label} ({preset.code})
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="w-full max-w-md space-y-3 rounded-2xl border border-theme-border bg-theme-soft p-4">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="Room code (e.g. IITB-DESK)"
+                  value={roomInput}
+                  onChange={(e) => setRoomInput(e.target.value)}
+                  className="rh-input rh-mono flex-1 text-xs uppercase"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const clean = normalizeCode(roomInput) || 'CAMPUS-CLUB';
+                    setRoomInput(clean);
+                    setActiveRoom(clean);
+                  }}
+                  className="rh-pill-dark shrink-0 px-4 py-2 text-xs"
+                >
+                  Open Room
+                </button>
+                {activeRoom && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveRoom('');
+                      setRoomInput('');
+                    }}
+                    className="rounded-full border border-theme-border px-3 py-2 text-xs text-theme-muted hover:text-theme-ink"
+                  >
+                    All
+                  </button>
+                )}
+              </div>
+
+              {activeRoom && (
+                <div className="space-y-2 border-t border-theme-border pt-3 text-xs">
+                  <p className="font-semibold text-theme-ink">
+                    Active Invite URL for <span className="rh-mono text-[#008f04] dark:text-[#CCFF00]">{activeRoom}</span>:
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      readOnly
+                      value={inviteUrl}
+                      className="rh-input rh-mono flex-1 bg-theme-card text-[11px]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(inviteUrl);
+                        setCopiedLink(true);
+                        setTimeout(() => setCopiedLink(false), 2000);
+                      }}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-theme-border bg-theme-card px-3 py-2 text-xs font-medium"
+                    >
+                      {copiedLink ? <Check className="h-3.5 w-3.5 text-[#00C805]" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copiedLink ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
+                  <Link
+                    href={`/trade?room=${encodeURIComponent(activeRoom)}`}
+                    className="rh-pill-dark inline-flex w-full justify-center py-2 text-xs"
+                  >
+                    Join Room &amp; Trade Now →
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
 
         <h2 className="rh-serif mb-6 flex items-center gap-2 text-3xl font-normal">
@@ -114,7 +256,8 @@ export default function ContestsPage() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="rh-serif flex items-center gap-2 text-2xl font-normal">
-                <Flame className="h-5 w-5 text-[#FF5000]" /> Live Community Standings
+                <Flame className="h-5 w-5 text-[#FF5000]" />
+                {activeRoom ? `Room Standings: ${activeRoom}` : 'Global Community Standings'}
               </h2>
               <p className="text-xs text-theme-muted">
                 Place and close trades on /trade while signed in to appear automatically on the risk-adjusted standings.
@@ -139,6 +282,7 @@ export default function ContestsPage() {
                     <th className="py-3 text-right">Risk Score</th>
                     <th className="py-3 text-right">Max DD</th>
                     <th className="py-3 text-right">Discipline</th>
+                    <th className="py-3 text-right">Streak</th>
                     <th className="py-3 text-right">Return</th>
                   </tr>
                 </thead>
@@ -150,6 +294,7 @@ export default function ContestsPage() {
                       <td className="rh-mono py-3 text-right font-semibold text-[#008f04] dark:text-[#CCFF00]">{c.riskAdjustedScore}</td>
                       <td className="rh-mono py-3 text-right text-[#FF5000]">{c.maxDrawdownPct}%</td>
                       <td className="rh-mono py-3 text-right">{c.disciplineScore}/100</td>
+                      <td className="rh-mono py-3 text-right">{c.streakDays}d</td>
                       <td className={`rh-mono py-3 text-right font-semibold ${c.returnPct >= 0 ? 'text-[#00C805]' : 'text-[#FF5000]'}`}>
                         {c.returnPct >= 0 ? '+' : ''}{c.returnPct}%
                       </td>

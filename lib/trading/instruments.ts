@@ -125,6 +125,97 @@ export const TRADE_INSTRUMENTS: TradeInstrumentSpec[] = [
     fallbackPrice: 4120,
     tickSize: 0.05,
   },
+  {
+    id: 'INFY_EQ',
+    symbol: 'INFY',
+    shortName: 'Infosys',
+    exchange: 'NSE',
+    instrumentType: 'EQUITY',
+    lotSize: 1,
+    unitLabel: 'share',
+    marginPct: 0.25,
+    yahooSymbol: 'INFY.NS',
+    fallbackPrice: 1880,
+    tickSize: 0.05,
+  },
+  {
+    id: 'ICICIBANK_EQ',
+    symbol: 'ICICIBANK',
+    shortName: 'ICICI Bank',
+    exchange: 'NSE',
+    instrumentType: 'EQUITY',
+    lotSize: 1,
+    unitLabel: 'share',
+    marginPct: 0.25,
+    yahooSymbol: 'ICICIBANK.NS',
+    fallbackPrice: 1295,
+    tickSize: 0.05,
+  },
+  {
+    id: 'SBIN_EQ',
+    symbol: 'SBIN',
+    shortName: 'State Bank of India',
+    exchange: 'NSE',
+    instrumentType: 'EQUITY',
+    lotSize: 1,
+    unitLabel: 'share',
+    marginPct: 0.25,
+    yahooSymbol: 'SBIN.NS',
+    fallbackPrice: 830,
+    tickSize: 0.05,
+  },
+  {
+    id: 'BHARTIARTL_EQ',
+    symbol: 'BHARTIARTL',
+    shortName: 'Bharti Airtel',
+    exchange: 'NSE',
+    instrumentType: 'EQUITY',
+    lotSize: 1,
+    unitLabel: 'share',
+    marginPct: 0.25,
+    yahooSymbol: 'BHARTIARTL.NS',
+    fallbackPrice: 1620,
+    tickSize: 0.05,
+  },
+  {
+    id: 'AXISBANK_EQ',
+    symbol: 'AXISBANK',
+    shortName: 'Axis Bank',
+    exchange: 'NSE',
+    instrumentType: 'EQUITY',
+    lotSize: 1,
+    unitLabel: 'share',
+    marginPct: 0.25,
+    yahooSymbol: 'AXISBANK.NS',
+    fallbackPrice: 1150,
+    tickSize: 0.05,
+  },
+  {
+    id: 'LT_EQ',
+    symbol: 'LT',
+    shortName: 'Larsen & Toubro',
+    exchange: 'NSE',
+    instrumentType: 'EQUITY',
+    lotSize: 1,
+    unitLabel: 'share',
+    marginPct: 0.25,
+    yahooSymbol: 'LT.NS',
+    fallbackPrice: 3640,
+    tickSize: 0.05,
+  },
+  {
+    id: 'ITC_EQ',
+    symbol: 'ITC',
+    shortName: 'ITC Ltd',
+    exchange: 'NSE',
+    instrumentType: 'EQUITY',
+    lotSize: 1,
+    unitLabel: 'share',
+    marginPct: 0.25,
+    yahooSymbol: 'ITC.NS',
+    fallbackPrice: 470,
+    tickSize: 0.05,
+  },
 ];
 
 export interface ChargeBreakdown {
@@ -309,4 +400,57 @@ export function isIstThursdayOrExpiryWindow(): boolean {
     weekday: 'short',
   });
   return istWeekday === 'Thu';
+}
+
+export interface ExpirySettlementResult {
+  isOption: boolean;
+  underlying: string;
+  strike: number | null;
+  optionType: 'CE' | 'PE' | null;
+  intrinsicValue: number;
+  settlementPrice: number;
+  isItm: boolean;
+}
+
+/**
+ * Parse strike & option leg (`NIFTY 25900 CE`) and compute ITM/OTM expiry settlement price
+ * against the underlying spot price. OTM settles at ₹0.05 minimum tick floor (worthless).
+ */
+export function computeOptionExpirySettlement(params: {
+  symbol: string;
+  underlyingSpot: number;
+}): ExpirySettlementResult {
+  const upper = params.symbol.trim().toUpperCase();
+  const match = upper.match(/([A-Z]+)\s+(\d+(?:\.\d+)?)\s+(CE|PE)\b/);
+  if (!match) {
+    return {
+      isOption: false,
+      underlying: upper,
+      strike: null,
+      optionType: null,
+      intrinsicValue: params.underlyingSpot,
+      settlementPrice: Math.max(0.05, Number(params.underlyingSpot.toFixed(2))),
+      isItm: false,
+    };
+  }
+
+  const underlying = match[1];
+  const strike = Number(match[2]);
+  const optionType = match[3] as 'CE' | 'PE';
+  const spot = Math.max(0, Number(params.underlyingSpot || 0));
+
+  const intrinsic =
+    optionType === 'CE' ? Math.max(0, spot - strike) : Math.max(0, strike - spot);
+  const isItm = intrinsic > 0;
+  const settlementPrice = Number(Math.max(0.05, intrinsic).toFixed(2));
+
+  return {
+    isOption: true,
+    underlying,
+    strike,
+    optionType,
+    intrinsicValue: Number(intrinsic.toFixed(2)),
+    settlementPrice,
+    isItm,
+  };
 }

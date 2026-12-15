@@ -23,6 +23,8 @@ import {
   type GlossaryTerm,
   type TrackLevel,
 } from '@/lib/learn/curriculum';
+import { analyzeTraderBehavior, type PaperTradeLike } from '@/lib/trading/coach';
+import { DEFAULT_VIRTUAL_CAPITAL } from '@/lib/trading/instruments';
 
 const STORAGE_KEY = 'paperpe_academy_progress_v1';
 
@@ -38,6 +40,7 @@ export default function LessonWorkspace() {
   );
   const [completedLessons, setCompletedLessons] = useState<string[]>([]);
   const [checkedReadiness, setCheckedReadiness] = useState<string[]>([]);
+  const [demoTrades, setDemoTrades] = useState<PaperTradeLike[]>([]);
   const [quizChoice, setQuizChoice] = useState<Record<string, number>>({});
   const [glossaryQuery, setGlossaryQuery] = useState('');
   const [glossaryCategory, setGlossaryCategory] = useState<'All' | GlossaryTerm['category']>('All');
@@ -45,10 +48,16 @@ export default function LessonWorkspace() {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as Partial<SavedProgress>;
-      if (Array.isArray(parsed.completedLessons)) setCompletedLessons(parsed.completedLessons);
-      if (Array.isArray(parsed.checkedReadiness)) setCheckedReadiness(parsed.checkedReadiness);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<SavedProgress>;
+        if (Array.isArray(parsed.completedLessons)) setCompletedLessons(parsed.completedLessons);
+        if (Array.isArray(parsed.checkedReadiness)) setCheckedReadiness(parsed.checkedReadiness);
+      }
+      const rawTrades = localStorage.getItem('paperpe_demo_trades_v1');
+      if (rawTrades) {
+        const parsedTrades = JSON.parse(rawTrades);
+        if (Array.isArray(parsedTrades)) setDemoTrades(parsedTrades);
+      }
     } catch {
       // ignore storage errors safely
     }
@@ -447,14 +456,29 @@ export default function LessonWorkspace() {
                 SEBI data shows 9 out of 10 individual F&amp;O traders lose money. Use this checklist as your launch gate before funding a live broker.
               </p>
             </div>
-            <div className="flex items-center gap-3 rounded-2xl border border-theme-border bg-theme-elevated px-5 py-3">
-              <ShieldCheck className="h-6 w-6 text-[#009E04] dark:text-[#CCFF00]" />
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-theme-muted">
-                  Go-Live Readiness
-                </p>
-                <p className="rh-mono text-2xl font-bold text-theme-ink">{readinessPct}%</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-3 rounded-2xl border border-theme-border bg-theme-elevated px-5 py-3">
+                <ShieldCheck className="h-6 w-6 text-[#009E04] dark:text-[#CCFF00]" />
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-theme-muted">
+                    Checklist
+                  </p>
+                  <p className="rh-mono text-2xl font-bold text-theme-ink">{readinessPct}%</p>
+                </div>
               </div>
+              <Link
+                href="/analytics"
+                className="flex items-center gap-3 rounded-2xl border border-[#009E04]/35 bg-[#00C805]/10 px-5 py-3 dark:border-[#CCFF00]/35 dark:bg-[#CCFF00]/10"
+              >
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-theme-muted">
+                    Combined Go-Live Score
+                  </p>
+                  <p className="rh-mono text-2xl font-bold text-[#009E04] dark:text-[#CCFF00]">
+                    {analyzeTraderBehavior(demoTrades, DEFAULT_VIRTUAL_CAPITAL, readinessPct).goLiveReadiness.score}/100
+                  </p>
+                </div>
+              </Link>
             </div>
           </div>
 

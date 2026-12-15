@@ -48,7 +48,7 @@ const indicators = [
     description:
       'Track smart money through Open Interest changes. Know when institutions are building positions and in which direction.',
     features: [
-      'Real-time OI change tracking',
+      'Intraday OI change tracking',
       'Put-Call ratio analysis',
       'Max pain calculation',
       'Institutional position detection',
@@ -66,7 +66,7 @@ const indicators = [
     description:
       'Visual fear and greed indicator for timing entries. Buy when others are fearful, sell when greedy.',
     features: [
-      'Real-time sentiment scoring',
+      'Session sentiment scoring',
       'Historical sentiment overlay',
       'Extreme fear/greed alerts',
       'Works on any timeframe',

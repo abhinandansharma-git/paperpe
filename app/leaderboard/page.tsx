@@ -16,6 +16,7 @@ const BENCHMARK_TRADERS: BattleContender[] = [
     totalPnl: 148000,
     maxDrawdownPct: 1.4,
     disciplineScore: 96,
+    streakDays: 9,
     riskAdjustedScore: 144.1,
   },
   {
@@ -28,6 +29,7 @@ const BENCHMARK_TRADERS: BattleContender[] = [
     totalPnl: 192000,
     maxDrawdownPct: 2.3,
     disciplineScore: 91,
+    streakDays: 7,
     riskAdjustedScore: 119.9,
   },
   {
@@ -40,6 +42,7 @@ const BENCHMARK_TRADERS: BattleContender[] = [
     totalPnl: 96000,
     maxDrawdownPct: 1.1,
     disciplineScore: 98,
+    streakDays: 6,
     riskAdjustedScore: 126.5,
   },
 ];

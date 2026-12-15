@@ -47,19 +47,19 @@ export default function About() {
           </div>
 
           <div className="rounded-3xl border border-theme-border bg-theme-soft p-8">
-            <p className="rh-kicker">Data Sources &amp; SEBI Compliance</p>
+            <p className="rh-kicker">Data Sources &amp; Compliance</p>
             <h2 className="rh-serif mt-2 text-2xl font-normal text-theme-ink md:text-3xl">
-              Transparent market feeds &amp; zero cash-prize simulation.
+              Delayed market data for educational simulation &amp; zero cash prizes.
             </h2>
             <div className="mt-4 space-y-3 text-sm leading-6 text-theme-muted">
               <p>
-                <strong className="text-theme-ink">Market Data Provenance:</strong> PaperPe does not claim direct NSE/MCX exchange vendor status. Index and equity reference prices (<code className="rh-mono text-xs">^NSEI</code>, <code className="rh-mono text-xs">^NSEBANK</code>, <code className="rh-mono text-xs">NIFTY_FIN_SERVICE.NS</code>, and NSE large-cap tickers) along with COMEX Gold &amp; WTI Crude INR parity (<code className="rh-mono text-xs">GC=F</code>, <code className="rh-mono text-xs">CL=F</code>, <code className="rh-mono text-xs">USDINR=X</code>) are sourced from public delayed/reference Yahoo Finance market endpoints alongside deterministic historical Replay sessions and Black-Scholes-Merton spot-anchored option chain modeling.
+                <strong className="text-theme-ink">Market Data Provenance:</strong> PaperPe does not claim real-time NSE/MCX exchange vendor feeds. Index and equity reference prices (<code className="rh-mono text-xs">^NSEI</code>, <code className="rh-mono text-xs">^NSEBANK</code>, <code className="rh-mono text-xs">NIFTY_FIN_SERVICE.NS</code>, and NSE large-cap tickers) along with COMEX Gold &amp; WTI Crude INR parity (<code className="rh-mono text-xs">GC=F</code>, <code className="rh-mono text-xs">CL=F</code>, <code className="rh-mono text-xs">USDINR=X</code>) pull from public delayed Yahoo Finance endpoints (20s cache) with deterministic session replay and Black-Scholes-Merton spot-anchored option chain modeling.
               </p>
               <p>
-                <strong className="text-theme-ink">Execution Realism Engine:</strong> Every simulated order on <code className="rh-mono text-xs">/trade</code> factors in Indian discount-broker brokerage (₹20/order), STT/CTT, SEBI &amp; exchange charges, 18% GST, stamp duty, bid-ask slippage modeling, and SPAN/exposure margin checks so paper P&amp;L reflects real trading friction.
+                <strong className="text-theme-ink">Execution Realism Engine:</strong> Every simulated order on <code className="rh-mono text-xs">/trade</code> factors in Indian discount-broker brokerage (₹20/order), STT/CTT, SEBI &amp; exchange charges, 18% GST, stamp duty, bid-ask slippage modeling, 3:15 PM MIS square-off simulation, expiry settlement, and SPAN/exposure margin checks.
               </p>
               <p>
-                <strong className="text-theme-ink">Regulatory Alignment (SEBI Circular SEBI/HO/MRD/MRD-PoD-3/P/CIR/2024/56):</strong> PaperPe is strictly an educational skill-building platform. All ₹10,00,000 practice balances, leaderboard ranks, and Weekly Battles carry zero entry fees, zero monetary payouts, and zero real-money brokerage execution. PaperPe is not a SEBI-registered investment adviser or stockbroker.
+                <strong className="text-theme-ink">Strictly Educational Simulator:</strong> All ₹10,00,000 virtual balances, leaderboard ranks, and Weekly Battles carry zero entry fees, zero cash payouts, and virtual badges only. PaperPe is not a SEBI-registered investment adviser or stockbroker.
               </p>
             </div>
           </div>

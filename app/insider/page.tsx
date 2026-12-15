@@ -46,7 +46,7 @@ export default function InsiderPage() {
               </div>
               <h2 className="rh-serif mt-5 text-3xl font-normal">Unlock Institutional Data</h2>
               <p className="mt-2 text-sm leading-6 text-theme-muted">
-                Get real-time bulk deals, promoter disclosures, and FII/DII sector flows with PaperPe Pro tools.
+                Explore bulk deals, promoter disclosures, and FII/DII sector flows with PaperPe Pro tools.
               </p>
               <Link href="/indicators" className="rh-pill-dark mt-6 w-full">
                 Explore PaperPe Pro <ArrowUpRight className="h-4 w-4" />

@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { BarChart3, TrendingUp, Target, Clock, PieChart, Activity, Award, Zap, Sparkles, ShieldCheck, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { BarChart3, TrendingUp, Target, Clock, PieChart, Activity, Award, Zap, Sparkles, ShieldCheck, CheckCircle2, AlertTriangle, Flame } from 'lucide-react';
+import { READINESS_CHECKS } from '@/lib/learn/curriculum';
 import { subscribeAuthState, syncFirebaseSession } from '@/lib/firebase/client';
 import { analyzeTraderBehavior, type PaperTradeLike } from '@/lib/trading/coach';
 import { DEFAULT_VIRTUAL_CAPITAL } from '@/lib/trading/instruments';
@@ -19,8 +20,21 @@ const FALLBACK_WINDOWS = [
 export default function AnalyticsPage() {
   const [trades, setTrades] = useState<PaperTradeLike[]>([]);
   const [sourceMode, setSourceMode] = useState<'cloud' | 'local' | 'sample'>('sample');
+  const [checklistPct, setChecklistPct] = useState<number>(0);
 
   useEffect(() => {
+    try {
+      const academyRaw = localStorage.getItem('paperpe_academy_progress_v1');
+      if (academyRaw) {
+        const parsed = JSON.parse(academyRaw);
+        if (Array.isArray(parsed.checkedReadiness)) {
+          setChecklistPct(Math.round((parsed.checkedReadiness.length / READINESS_CHECKS.length) * 100));
+        }
+      }
+    } catch {
+      // ignore
+    }
+
     const loadLocal = () => {
       try {
         const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
@@ -64,7 +78,10 @@ export default function AnalyticsPage() {
     return () => unsub();
   }, []);
 
-  const report = useMemo(() => analyzeTraderBehavior(trades, DEFAULT_VIRTUAL_CAPITAL), [trades]);
+  const report = useMemo(
+    () => analyzeTraderBehavior(trades, DEFAULT_VIRTUAL_CAPITAL, checklistPct),
+    [trades, checklistPct]
+  );
   const windows = report.timeWindowStats.length > 0 ? report.timeWindowStats : FALLBACK_WINDOWS;
 
   const instrumentMap = useMemo(() => {
@@ -117,9 +134,14 @@ export default function AnalyticsPage() {
                 : `Computed directly from your ${report.totalTrades} recorded paper trades (${sourceMode === 'cloud' ? 'Cloud Synced' : 'Browser Demo'}).`}
             </p>
           </div>
-          <Link href="/trade" className="rh-pill-dark text-xs">
-            Open Live &amp; Replay Desk →
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-theme-border bg-theme-soft px-3.5 py-2 text-xs font-semibold">
+              <Flame className="h-3.5 w-3.5 text-[#FF5000]" /> {report.consistencyStreakDays} Day Discipline Streak
+            </span>
+            <Link href="/trade" className="rh-pill-dark text-xs">
+              Open Practice &amp; Replay Desk →
+            </Link>
+          </div>
         </div>
       </section>
 

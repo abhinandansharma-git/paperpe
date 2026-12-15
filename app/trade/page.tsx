@@ -34,6 +34,7 @@ import {
   DEFAULT_VIRTUAL_CAPITAL,
   TRADE_INSTRUMENTS,
   calculateRoundTripCharges,
+  computeOptionExpirySettlement,
   estimateMarginRequired,
   inferExchangeFromSymbol,
   isIstThursdayOrExpiryWindow,
@@ -132,6 +133,7 @@ export default function TradePage() {
   const [digestSending, setDigestSending] = useState(false);
   const [realisticMode, setRealisticMode] = useState(true);
   const [expiryDayMode, setExpiryDayMode] = useState(() => isIstThursdayOrExpiryWindow());
+  const [battleRoom, setBattleRoom] = useState<string>('');
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -142,6 +144,12 @@ export default function TradePage() {
       setOrderMode('OPTION_CUSTOM');
     }
     if (sp.get('tab') === 'coach') setActiveLedgerTab('COACH');
+    const rawRoom = sp.get('room') || window.sessionStorage.getItem('paperpe_battle_room') || '';
+    const cleanRoom = rawRoom.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24);
+    if (cleanRoom) {
+      setBattleRoom(cleanRoom);
+      window.sessionStorage.setItem('paperpe_battle_room', cleanRoom);
+    }
   }, []);
 
   // Post-trade Emotion + Coach loop
@@ -680,10 +688,19 @@ export default function TradePage() {
     [fbUser, idToken, persistLocalDemoTrades, trades, account.virtual_balance, realisticMode, expiryDayMode]
   );
 
-  // Auto-check SL & Target triggers when prices move in Live or Replay Mode
+  // Auto-check SL, Target & 15:15 IST Replay MIS auto-square-off triggers
   useEffect(() => {
+    const isReplayPastCutoff =
+      deskMode === 'REPLAY' &&
+      Boolean(currentReplayBar?.time) &&
+      currentReplayBar.time >= '15:15';
+
     for (const trade of openTrades) {
-      const mark = symbolQuoteMap.get(trade.symbol);
+      const mark = symbolQuoteMap.get(trade.symbol) ?? getMarkPrice(trade);
+      if (isReplayPastCutoff && inferExchangeFromSymbol(trade.symbol) === 'NSE') {
+        handleCloseTrade(trade, mark, 'AUTO_MIS_1515');
+        break;
+      }
       if (!mark) continue;
       const sl = trade.stop_loss ? Number(trade.stop_loss) : null;
       const tgt = trade.target ? Number(trade.target) : null;
@@ -707,7 +724,7 @@ export default function TradePage() {
         }
       }
     }
-  }, [openTrades, symbolQuoteMap, handleCloseTrade]);
+  }, [openTrades, symbolQuoteMap, handleCloseTrade, deskMode, currentReplayBar, getMarkPrice]);
 
   const handleTagEmotion = async (trade: PaperTradeLike, emotion: TraderEmotion) => {
     if (idToken && fbUser) {
@@ -787,7 +804,7 @@ export default function TradePage() {
             candlePattern: candlePatternTag,
             mode: deskMode,
             replaySessionId: deskMode === 'REPLAY' ? activeReplaySession.id : undefined,
-            challengeId: todaysChallenge.id,
+            challengeId: battleRoom ? `room:${battleRoom}` : todaysChallenge.id,
             simulatedTimeIst,
             chargesText: entrySlippageNote,
           }),
@@ -818,7 +835,7 @@ export default function TradePage() {
             candlePattern: candlePatternTag,
             mode: deskMode,
             replaySessionId: deskMode === 'REPLAY' ? activeReplaySession.id : undefined,
-            challengeId: todaysChallenge.id,
+            challengeId: battleRoom ? `room:${battleRoom}` : todaysChallenge.id,
             simulatedTimeIst,
             chargesText: entrySlippageNote,
           }),
@@ -1021,6 +1038,9 @@ export default function TradePage() {
               <h1 className="rh-serif mt-2 text-3xl font-normal md:text-5xl">
                 Practice with an AI Mentor watching every candle.
               </h1>
+              <p className="mt-2 text-xs text-theme-muted">
+                Delayed market data for educational simulation: Yahoo Finance public quotes (20s cache), COMEX/WTI INR parity, BSM spot-anchored option chain, &amp; session replay.
+              </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -1035,7 +1055,7 @@ export default function TradePage() {
                     deskMode === 'LIVE' ? 'bg-[#CCFF00] text-black' : 'text-theme-muted hover:text-theme-ink'
                   }`}
                 >
-                  Live Desk
+                  Market Desk
                 </button>
                 <button
                   type="button"
@@ -1100,9 +1120,22 @@ export default function TradePage() {
               </div>
             </div>
             <div className="text-left md:text-right">
-              <p className="text-xs font-medium text-theme-ink">{todaysChallenge.progressText}</p>
-              <Link href="/contests" className="text-[11px] font-semibold text-[#008f04] hover:underline dark:text-[#CCFF00]">
-                Join Weekly Battle →
+              <div className="flex flex-wrap items-center gap-2 md:justify-end">
+                {battleRoom && (
+                  <Link
+                    href={`/contests?room=${encodeURIComponent(battleRoom)}`}
+                    className="rounded-full bg-[#0d0f0d] px-2.5 py-0.5 text-[10px] font-bold text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black"
+                  >
+                    Room: {battleRoom}
+                  </Link>
+                )}
+                <p className="text-xs font-medium text-theme-ink">{todaysChallenge.progressText}</p>
+              </div>
+              <Link
+                href={battleRoom ? `/contests?room=${encodeURIComponent(battleRoom)}` : '/contests'}
+                className="text-[11px] font-semibold text-[#008f04] hover:underline dark:text-[#CCFF00]"
+              >
+                {battleRoom ? `View ${battleRoom} Standings →` : 'Join Campus / Weekly Battle →'}
               </Link>
             </div>
           </div>
@@ -1140,9 +1173,9 @@ export default function TradePage() {
               </p>
             </div>
             <div className="rh-surface-panel col-span-2 p-4 md:col-span-1">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-theme-muted">Discipline Score</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-theme-muted">Discipline · Streak</p>
               <p className="rh-mono mt-1 text-xl font-semibold text-[#009E04] dark:text-[#CCFF00]">
-                {behaviorReport.disciplineScore}/100 · {behaviorReport.winRate}%
+                {behaviorReport.disciplineScore}/100 · {behaviorReport.consistencyStreakDays}d
               </p>
             </div>
           </div>
@@ -1440,7 +1473,37 @@ export default function TradePage() {
                   </button>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  {activeLedgerTab === 'OPEN' && openTrades.some((t) => t.instrument_type === 'OPTIONS') && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        for (const openTrade of openTrades) {
+                          if (openTrade.instrument_type !== 'OPTIONS') continue;
+                          const symUpper = openTrade.symbol.toUpperCase();
+                          const underlyingInst = symUpper.includes('BANKNIFTY')
+                            ? TRADE_INSTRUMENTS.find((i) => i.id === 'BANKNIFTY_FUT')
+                            : symUpper.includes('FINNIFTY')
+                              ? TRADE_INSTRUMENTS.find((i) => i.id === 'FINNIFTY_FUT')
+                              : TRADE_INSTRUMENTS.find((i) => i.id === 'NIFTY_FUT');
+                          const spot =
+                            (underlyingInst ? quotes[underlyingInst.id]?.price ?? underlyingInst.fallbackPrice : 24350);
+                          const settled = computeOptionExpirySettlement({
+                            symbol: openTrade.symbol,
+                            underlyingSpot: spot,
+                          });
+                          await handleCloseTrade(
+                            openTrade,
+                            settled.settlementPrice,
+                            settled.isItm ? 'EXPIRY_SETTLE_ITM' : 'EXPIRY_SETTLE_OTM'
+                          );
+                        }
+                      }}
+                      className="rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-[11px] font-semibold text-amber-600 hover:bg-amber-500/20 dark:text-amber-400"
+                    >
+                      Settle Expiry (ITM/OTM)
+                    </button>
+                  )}
                   {activeLedgerTab === 'OPEN' && openTrades.length > 0 && (
                     <button
                       type="button"

@@ -128,7 +128,7 @@ export default function SiteFooter() {
             Educational &amp; Simulation Disclosures
           </p>
           <p className="mt-2 max-w-5xl">
-            PaperPe is an educational market simulation and analytics platform built for Indian retail traders. Virtual capital (₹10,00,000) has no monetary value, cannot be withdrawn, carries zero entry fees or cash payouts, and does not involve real-money brokerage execution. Price reference feeds combine public delayed market quotes (Yahoo Finance / COMEX-WTI INR parity), deterministic Black-Scholes-Merton option chain modeling, and historical session replay in alignment with SEBI virtual-simulation norms (Circular SEBI/HO/MRD/MRD-PoD-3/P/CIR/2024/56). Nothing on PaperPe constitutes SEBI-registered investment advice, portfolio management, or a recommendation to buy or sell any security or derivative contract.
+            PaperPe uses delayed market data for educational simulation (public Yahoo Finance endpoints with 20s cache, COMEX/WTI INR parity, Black-Scholes-Merton modeled option chains, and historical session replay). Virtual capital (₹10,00,000) has no monetary value, cannot be withdrawn, carries zero entry fees or cash payouts (virtual badges only), and does not involve real-money brokerage execution. Nothing on PaperPe constitutes SEBI-registered investment advice, portfolio management, or a recommendation to buy or sell any security or derivative contract.
           </p>
           <div className="mt-6 flex flex-col items-start justify-between gap-4 border-t border-[#dde1d7] pt-6 dark:border-white/10 sm:flex-row sm:items-center">
             <p>© {new Date().getFullYear()} PaperPe Technologies. Built in India.</p>

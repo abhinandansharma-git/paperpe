@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ChevronDown, ArrowUpRight, ArrowDownRight, Activity, RefreshCw } from 'lucide-react';
-import InteractiveCandleChart from '@/components/trading/InteractiveCandleChart';
+import { ChevronDown, ArrowUpRight, ArrowDownRight, Activity, RefreshCw, Check } from 'lucide-react';
+import LightweightProChart from '@/components/trading/LightweightProChart';
 import {
   TRADE_INSTRUMENTS,
   calculateRoundTripCharges,
@@ -11,7 +11,10 @@ import {
   inferExchangeFromSymbol,
   simulateOrderExecution,
 } from '@/lib/trading/instruments';
+import { encodeTradeNotes, type PaperTradeLike } from '@/lib/trading/coach';
 import { REPLAY_SESSIONS, type CandleBar } from '@/lib/trading/replay-sessions';
+
+type ChartTimeframe = '5m' | '15m' | '1h' | '1d';
 
 interface QuoteMeta {
   price: number;
@@ -22,62 +25,68 @@ interface QuoteMeta {
 
 export default function ChartsPage() {
   const [selectedId, setSelectedId] = useState(TRADE_INSTRUMENTS[0].id);
+  const [timeframe, setTimeframe] = useState<ChartTimeframe>('5m');
   const [candles, setCandles] = useState<CandleBar[]>(REPLAY_SESSIONS[0].candles);
-  const [sourceLabel, setSourceLabel] = useState('Loading reference structure...');
+  const [sourceLabel, setSourceLabel] = useState('Loading delayed reference structure...');
   const [quote, setQuote] = useState<QuoteMeta | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [orderSide, setOrderSide] = useState<'BUY' | 'SELL'>('BUY');
   const [lots, setLots] = useState(1);
+  const [stopLossInput, setStopLossInput] = useState('');
+  const [targetInput, setTargetInput] = useState('');
+  const [orderLogged, setOrderLogged] = useState(false);
 
   const inst = useMemo(
     () => TRADE_INSTRUMENTS.find((item) => item.id === selectedId) || TRADE_INSTRUMENTS[0],
     [selectedId]
   );
 
-  const loadChartData = async (instrumentId: string) => {
-    setLoading(true);
-    try {
-      const [candlesRes, quotesRes] = await Promise.all([
-        fetch(`/api/trade/quotes?candles=${encodeURIComponent(instrumentId)}`),
-        fetch('/api/trade/quotes'),
-      ]);
+  const loadChartData = useCallback(
+    async (instrumentId: string, tf: ChartTimeframe) => {
+      setLoading(true);
+      try {
+        const [candlesRes, quotesRes] = await Promise.all([
+          fetch(`/api/trade/quotes?candles=${encodeURIComponent(instrumentId)}&tf=${tf}`),
+          fetch('/api/trade/quotes'),
+        ]);
 
-      if (candlesRes.ok) {
-        const cData = await candlesRes.json();
-        if (Array.isArray(cData.candles) && cData.candles.length > 0) {
-          setCandles(cData.candles);
+        if (candlesRes.ok) {
+          const cData = await candlesRes.json();
+          if (Array.isArray(cData.candles) && cData.candles.length > 0) {
+            setCandles(cData.candles);
+          }
+          if (cData.sourceLabel) {
+            setSourceLabel(cData.sourceLabel);
+          }
         }
-        if (cData.sourceLabel) {
-          setSourceLabel(cData.sourceLabel);
-        }
-      }
 
-      if (quotesRes.ok) {
-        const qData = await quotesRes.json();
-        const entry = qData?.quotes?.[instrumentId];
-        if (entry) {
-          setQuote({
-            price: Number(entry.price || inst.fallbackPrice),
-            previousClose: Number(entry.previousClose || inst.fallbackPrice),
-            pctChange: Number(entry.pctChange || 0),
-            sourceLabel: entry.sourceLabel || 'Yahoo Reference Feed',
-          });
+        if (quotesRes.ok) {
+          const qData = await quotesRes.json();
+          const entry = qData?.quotes?.[instrumentId];
+          if (entry) {
+            setQuote({
+              price: Number(entry.price || inst.fallbackPrice),
+              previousClose: Number(entry.previousClose || inst.fallbackPrice),
+              pctChange: Number(entry.pctChange || 0),
+              sourceLabel: entry.sourceLabel || 'Yahoo Delayed (20s cache)',
+            });
+          }
         }
+      } catch {
+        const fallback = REPLAY_SESSIONS.find((s) => s.symbol === inst.symbol) || REPLAY_SESSIONS[0];
+        setCandles(fallback.candles);
+        setSourceLabel('Reference Session Structure');
+      } finally {
+        setLoading(false);
       }
-    } catch {
-      const fallback = REPLAY_SESSIONS.find((s) => s.symbol === inst.symbol) || REPLAY_SESSIONS[0];
-      setCandles(fallback.candles);
-      setSourceLabel('Reference Session Structure');
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+    [inst.fallbackPrice, inst.symbol]
+  );
 
   useEffect(() => {
-    loadChartData(selectedId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedId]);
+    loadChartData(selectedId, timeframe);
+  }, [selectedId, timeframe, loadChartData]);
 
   const currentPrice =
     quote?.price ?? candles[candles.length - 1]?.close ?? inst.fallbackPrice;
@@ -123,6 +132,37 @@ export default function ChartsPage() {
     [execPreview, inst.symbol, inst.instrumentType]
   );
 
+  const logPaperOrderLocally = () => {
+    try {
+      const existingRaw = localStorage.getItem('paperpe_demo_trades_v1');
+      const existing: PaperTradeLike[] = existingRaw ? JSON.parse(existingRaw) : [];
+      const newOrder: PaperTradeLike = {
+        id: `demo_${Date.now()}`,
+        symbol: inst.symbol,
+        instrument_type: inst.instrumentType,
+        direction: orderSide === 'BUY' ? 'LONG' : 'SHORT',
+        quantity: execPreview.executedUnits,
+        lot_size: inst.lotSize,
+        entry_price: execPreview.fillPrice,
+        stop_loss: stopLossInput ? Number(stopLossInput) : null,
+        target: targetInput ? Number(targetInput) : null,
+        status: 'OPEN',
+        notes: encodeTradeNotes({
+          note: `Chart Ticket (${timeframe})`,
+          setup: 'Trend Continuation',
+          mode: 'LIVE',
+          chargesText: `Entry Slip ₹${execPreview.slippageCostInr.toFixed(0)}`,
+        }),
+        created_at: new Date().toISOString(),
+      };
+      localStorage.setItem('paperpe_demo_trades_v1', JSON.stringify([newOrder, ...existing]));
+      setOrderLogged(true);
+      setTimeout(() => setOrderLogged(false), 3000);
+    } catch {
+      // ignore quota/private storage errors
+    }
+  };
+
   return (
     <div className="flex min-h-[calc(100vh-4.5rem)] flex-col bg-theme-soft text-theme-ink">
       <div className="flex flex-wrap items-center gap-4 border-b border-theme-border bg-theme-bg px-5 py-3">
@@ -158,14 +198,32 @@ export default function ChartsPage() {
           </span>
         </div>
 
+        {/* Real Multi-Timeframe Switcher */}
+        <div className="flex items-center gap-1 rounded-full border border-theme-border bg-theme-soft p-1">
+          {(['5m', '15m', '1h', '1d'] as ChartTimeframe[]).map((tf) => (
+            <button
+              key={tf}
+              type="button"
+              onClick={() => setTimeframe(tf)}
+              className={`rh-mono rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                timeframe === tf
+                  ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
+                  : 'text-theme-muted hover:text-theme-ink'
+              }`}
+            >
+              {tf.toUpperCase()}
+            </button>
+          ))}
+        </div>
+
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <span className="flex items-center gap-1.5 rounded-full border border-theme-border bg-theme-soft px-3 py-1.5 text-xs text-theme-muted">
             <Activity className="h-3.5 w-3.5 text-[#009E04] dark:text-[#CCFF00]" />
-            {sourceLabel} · 5m + VWAP + EMA20 + RSI(14)
+            {sourceLabel}
           </span>
           <button
             type="button"
-            onClick={() => loadChartData(selectedId)}
+            onClick={() => loadChartData(selectedId, timeframe)}
             disabled={loading}
             className="inline-flex items-center gap-1.5 rounded-full border border-theme-border bg-theme-soft px-3 py-1.5 text-xs font-medium text-theme-ink hover:border-theme-ink disabled:opacity-50"
           >
@@ -176,21 +234,24 @@ export default function ChartsPage() {
 
       <div className="flex flex-1 flex-col lg:flex-row">
         <div className="flex-1 p-4 md:p-6">
-          <InteractiveCandleChart
+          <LightweightProChart
             candles={candles}
-            symbol={inst.symbol}
-            subtitle={`${quote?.sourceLabel || sourceLabel} — click any bar for AI Candle X-Ray`}
+            symbol={`${inst.symbol} (${timeframe.toUpperCase()})`}
+            subtitle={`${quote?.sourceLabel || sourceLabel} — delayed market data for educational simulation`}
+            activeEntry={execPreview.fillPrice}
+            activeStopLoss={stopLossInput ? Number(stopLossInput) : null}
+            activeTarget={targetInput ? Number(targetInput) : null}
           />
         </div>
 
         <aside className="w-full border-t border-theme-border bg-theme-bg p-6 lg:w-80 lg:border-l lg:border-t-0">
-          <p className="rh-kicker">Cost &amp; Slippage Estimator</p>
+          <p className="rh-kicker">Chart Order Ticket</p>
           <h3 className="mt-1 text-base font-semibold">{inst.symbol}</h3>
           <p className="mt-1 text-xs text-theme-muted">
             {inst.exchange} · {inst.instrumentType} · {inst.unitLabel}
           </p>
 
-          <div className="mt-4 space-y-4">
+          <div className="mt-4 space-y-3.5">
             <div className="grid grid-cols-2 gap-1.5 rounded-full bg-theme-soft p-1">
               {(['BUY', 'SELL'] as const).map((side) => (
                 <button
@@ -211,7 +272,7 @@ export default function ChartsPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs text-theme-muted">
+              <label className="mb-1 block text-xs text-theme-muted">
                 {inst.instrumentType === 'EQUITY' ? 'Shares' : `Lots (×${inst.lotSize} qty = ${totalUnits})`}
               </label>
               <input
@@ -224,9 +285,34 @@ export default function ChartsPage() {
               />
             </div>
 
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="mb-1 block text-[11px] text-theme-muted">Stop Loss (on chart)</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  placeholder="Optional"
+                  value={stopLossInput}
+                  onChange={(e) => setStopLossInput(e.target.value)}
+                  className="rh-input rh-mono text-xs"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] text-theme-muted">Target (on chart)</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  placeholder="Optional"
+                  value={targetInput}
+                  onChange={(e) => setTargetInput(e.target.value)}
+                  className="rh-input rh-mono text-xs"
+                />
+              </div>
+            </div>
+
             <div className="space-y-1.5 rounded-2xl border border-theme-border bg-theme-soft p-4 text-xs">
               <div className="flex justify-between">
-                <span className="text-theme-muted">Simulated Fill Price</span>
+                <span className="text-theme-muted">Simulated Fill</span>
                 <span className="rh-mono font-semibold">₹{execPreview.fillPrice.toLocaleString('en-IN')}</span>
               </div>
               <div className="flex justify-between">
@@ -247,12 +333,29 @@ export default function ChartsPage() {
               </div>
             </div>
 
-            <Link href="/trade" className="rh-pill-dark flex w-full items-center justify-center gap-2 py-3 text-xs">
-              Place Order on Live &amp; Replay Desk <ArrowUpRight className="h-4 w-4" />
+            <button
+              type="button"
+              onClick={logPaperOrderLocally}
+              className="rh-pill-dark flex w-full items-center justify-center gap-2 py-3 text-xs"
+            >
+              {orderLogged ? (
+                <>
+                  <Check className="h-4 w-4 text-[#CCFF00]" /> Logged to Paper Desk
+                </>
+              ) : (
+                `Simulate ${orderSide} ${inst.symbol}`
+              )}
+            </button>
+
+            <Link
+              href="/trade"
+              className="rh-pill-outline-light flex w-full items-center justify-center gap-1.5 py-2.5 text-xs"
+            >
+              Full Option Chain &amp; AI Coach Desk <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
 
             <p className="text-[11px] leading-5 text-theme-muted">
-              Educational reference chart backed by delayed public feeds &amp; historical sessions — zero real-money execution.
+              Delayed Yahoo Finance public reference quotes (20s cache) for educational simulation — zero real-money execution.
             </p>
           </div>
         </aside>

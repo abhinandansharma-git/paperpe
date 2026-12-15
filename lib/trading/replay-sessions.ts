@@ -1,5 +1,6 @@
 export interface CandleBar {
   time: string;
+  ts?: number;
   open: number;
   high: number;
   low: number;
