@@ -163,14 +163,44 @@ export default function IndicatorsPage() {
 
   const loadRazorpay = (): Promise<boolean> => {
     return new Promise((resolve) => {
+      if (typeof window === 'undefined') {
+        resolve(false);
+        return;
+      }
       if (window.Razorpay) {
         resolve(true);
         return;
       }
+      const existing = document.querySelector<HTMLScriptElement>('script[data-razorpay-checkout="true"]');
+      if (existing) existing.remove();
+
+      let settled = false;
+      const timer = window.setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          resolve(Boolean(window.Razorpay));
+        }
+      }, 10000);
+
       const script = document.createElement('script');
       script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-      script.onload = () => resolve(true);
-      script.onerror = () => resolve(false);
+      script.async = true;
+      script.dataset.razorpayCheckout = 'true';
+      script.onload = () => {
+        window.clearTimeout(timer);
+        if (!settled) {
+          settled = true;
+          resolve(Boolean(window.Razorpay));
+        }
+      };
+      script.onerror = () => {
+        window.clearTimeout(timer);
+        script.remove();
+        if (!settled) {
+          settled = true;
+          resolve(false);
+        }
+      };
       document.body.appendChild(script);
     });
   };
@@ -205,8 +235,13 @@ export default function IndicatorsPage() {
 
   const handlePayment = async () => {
     setCheckoutError(null);
-    if (!formData.name.trim() || !formData.email.trim() || !formData.phone.trim()) {
-      setCheckoutError('Please enter your name, email address, and WhatsApp number.');
+    if (!formData.name.trim() || !formData.email.trim()) {
+      setCheckoutError('Please enter your full name and email address.');
+      return;
+    }
+    const cleanPhone = formData.phone.trim();
+    if (cleanPhone && cleanPhone.replace(/\D/g, '').length < 10) {
+      setCheckoutError('Please enter a valid 10-digit WhatsApp number or leave it blank.');
       return;
     }
     if (!selectedProduct) return;
@@ -215,7 +250,7 @@ export default function IndicatorsPage() {
 
     const loaded = await loadRazorpay();
     if (!loaded) {
-      setCheckoutError('Unable to load Razorpay Checkout. Check network/ad-blocker and retry.');
+      setCheckoutError('Unable to load Razorpay Checkout (likely blocked by Brave Shields or an ad-blocker). Disable Shields for paperpe.in and click Pay again.');
       setLoading(false);
       return;
     }
@@ -245,7 +280,7 @@ export default function IndicatorsPage() {
         prefill: {
           name: formData.name.trim(),
           email: formData.email.trim(),
-          contact: formData.phone.trim(),
+          ...(cleanPhone ? { contact: cleanPhone } : {}),
         },
         modal: {
           ondismiss: () => setLoading(false),
@@ -560,7 +595,7 @@ export default function IndicatorsPage() {
               />
               <input
                 type="tel"
-                placeholder="WhatsApp Number"
+                placeholder="WhatsApp Number (optional)"
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                 className="rh-input"
