@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Trophy, Users, Shield, Flame, Zap, Award, Copy, Check, Link2 } from 'lucide-react';
+import { Trophy, Users, Shield, Flame, Zap, Award, Copy, Check, Link2, Share2 } from 'lucide-react';
 import type { BattleContender } from '@/app/api/battles/route';
 
 const WEEKLY_BATTLES = [
@@ -33,17 +33,24 @@ const WEEKLY_BATTLES = [
 ];
 
 const CAMPUS_CREATOR_PRESETS = [
-  { code: 'NIFTY-CLUB', label: 'College Finance Club Cup' },
-  { code: 'MCX-EVENING', label: 'MCX Commodity Evening Room' },
-  { code: 'EXPIRY-ALPHA', label: 'Weekly Options Risk Room' },
+  { code: 'NIFTY-CLUB', label: 'College Finance Club Cup', host: 'Campus Finance Cell', cup: '7-Day Risk Cup' },
+  { code: 'MCX-EVENING', label: 'MCX Commodity Evening Room', host: 'PaperPe MCX Guild', cup: '14-Day Commodity League' },
+  { code: 'EXPIRY-ALPHA', label: 'Weekly Options Risk Room', host: 'Creator Cohort', cup: 'Weekly Options Sprint' },
 ];
+
+const CUP_FORMATS = ['7-Day Risk Cup', '14-Day Expiry League', '30-Day Discipline Cup'] as const;
 
 export default function ContestsPage() {
   const [contenders, setContenders] = useState<BattleContender[]>([]);
   const [realCount, setRealCount] = useState(0);
   const [activeRoom, setActiveRoom] = useState('');
   const [roomInput, setRoomInput] = useState('');
+  const [hostInput, setHostInput] = useState('');
+  const [activeHost, setActiveHost] = useState('');
+  const [cupFormat, setCupFormat] = useState<string>(CUP_FORMATS[0]);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedStandings, setCopiedStandings] = useState(false);
+  const [copiedInviteMsg, setCopiedInviteMsg] = useState(false);
 
   const normalizeCode = (raw: string) =>
     raw
@@ -56,9 +63,18 @@ export default function ContestsPage() {
     if (typeof window !== 'undefined') {
       const sp = new URLSearchParams(window.location.search);
       const roomParam = normalizeCode(sp.get('room') || '');
+      const hostParam = (sp.get('host') || '').trim().slice(0, 48);
+      const cupParam = (sp.get('cup') || '').trim().slice(0, 40);
       if (roomParam) {
         setActiveRoom(roomParam);
         setRoomInput(roomParam);
+      }
+      if (hostParam) {
+        setActiveHost(hostParam);
+        setHostInput(hostParam);
+      }
+      if (cupParam) {
+        setCupFormat(cupParam);
       }
     }
   }, []);
@@ -80,12 +96,29 @@ export default function ContestsPage() {
       });
   }, [activeRoom]);
 
-  const inviteUrl =
-    activeRoom && typeof window !== 'undefined'
-      ? `${window.location.origin}/trade?room=${activeRoom}`
-      : activeRoom
-        ? `https://paperpe.in/trade?room=${activeRoom}`
-        : '';
+  const baseOrigin =
+    typeof window !== 'undefined' ? window.location.origin : 'https://paperpe.in';
+
+  const buildRoomQuery = (room: string, host: string, cup: string) => {
+    const p = new URLSearchParams({ room });
+    if (host.trim()) p.set('host', host.trim());
+    if (cup.trim()) p.set('cup', cup.trim());
+    return p.toString();
+  };
+
+  const roomQuery = activeRoom ? buildRoomQuery(activeRoom, activeHost, cupFormat) : '';
+  const inviteUrl = activeRoom ? `${baseOrigin}/trade?${roomQuery}` : '';
+  const standingsUrl = activeRoom ? `${baseOrigin}/contests?${roomQuery}` : '';
+  const shareMessage = activeRoom
+    ? [
+        `Join our free ${cupFormat} hosted by ${activeHost || activeRoom} on PaperPe!`,
+        `• ₹10,00,000 equal virtual capital (₹0 entry · zero real money risk)`,
+        `• Practice NIFTY, BANKNIFTY, MCX Gold/Crude & Stocks with brokerage + slippage`,
+        `• Ranked by Risk-Adjusted Return, Lowest Drawdown & SL Discipline`,
+        `Start Trading: ${inviteUrl}`,
+        `Live Standings: ${standingsUrl}`,
+      ].join('\n')
+    : '';
 
   return (
     <div className="min-h-screen bg-theme-soft text-theme-ink">
@@ -140,6 +173,9 @@ export default function ContestsPage() {
                     onClick={() => {
                       setRoomInput(preset.code);
                       setActiveRoom(preset.code);
+                      setHostInput(preset.host);
+                      setActiveHost(preset.host);
+                      setCupFormat(preset.cup);
                     }}
                     className={`rounded-full border px-3 py-1 text-[11px] font-medium transition ${
                       activeRoom === preset.code
@@ -153,7 +189,27 @@ export default function ContestsPage() {
               </div>
             </div>
 
-            <div className="w-full max-w-md space-y-3 rounded-2xl border border-theme-border bg-theme-soft p-4">
+            <div className="w-full max-w-lg space-y-3 rounded-2xl border border-theme-border bg-theme-soft p-4">
+              <div className="grid gap-2 sm:grid-cols-2">
+                <input
+                  type="text"
+                  placeholder="Club / Creator Name (e.g. SRCC Cell)"
+                  value={hostInput}
+                  onChange={(e) => setHostInput(e.target.value)}
+                  className="rh-input text-xs"
+                />
+                <select
+                  value={cupFormat}
+                  onChange={(e) => setCupFormat(e.target.value)}
+                  className="rh-input text-xs"
+                >
+                  {CUP_FORMATS.map((fmt) => (
+                    <option key={fmt} value={fmt}>
+                      {fmt}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -166,12 +222,15 @@ export default function ContestsPage() {
                   type="button"
                   onClick={() => {
                     const clean = normalizeCode(roomInput) || 'CAMPUS-CLUB';
+                    const cleanHost = hostInput.trim() || clean;
                     setRoomInput(clean);
                     setActiveRoom(clean);
+                    setHostInput(cleanHost);
+                    setActiveHost(cleanHost);
                   }}
                   className="rh-pill-dark shrink-0 px-4 py-2 text-xs"
                 >
-                  Open Room
+                  Create Room
                 </button>
                 {activeRoom && (
                   <button
@@ -179,19 +238,26 @@ export default function ContestsPage() {
                     onClick={() => {
                       setActiveRoom('');
                       setRoomInput('');
+                      setActiveHost('');
+                      setHostInput('');
                     }}
                     className="rounded-full border border-theme-border px-3 py-2 text-xs text-theme-muted hover:text-theme-ink"
                   >
-                    All
+                    Global
                   </button>
                 )}
               </div>
 
               {activeRoom && (
-                <div className="space-y-2 border-t border-theme-border pt-3 text-xs">
-                  <p className="font-semibold text-theme-ink">
-                    Active Invite URL for <span className="rh-mono text-[#008f04] dark:text-[#CCFF00]">{activeRoom}</span>:
-                  </p>
+                <div className="space-y-2.5 border-t border-theme-border pt-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-semibold text-theme-ink">
+                      Room Ready: <span className="rh-mono text-[#008f04] dark:text-[#CCFF00]">{activeRoom}</span>
+                    </p>
+                    <span className="rounded-full bg-theme-card px-2.5 py-0.5 text-[10px] font-medium text-theme-muted">
+                      {activeHost || activeRoom} · {cupFormat}
+                    </span>
+                  </div>
                   <div className="flex items-center gap-2">
                     <input
                       type="text"
@@ -209,11 +275,45 @@ export default function ContestsPage() {
                       className="inline-flex shrink-0 items-center gap-1 rounded-full border border-theme-border bg-theme-card px-3 py-2 text-xs font-medium"
                     >
                       {copiedLink ? <Check className="h-3.5 w-3.5 text-[#00C805]" /> : <Copy className="h-3.5 w-3.5" />}
-                      {copiedLink ? 'Copied' : 'Copy'}
+                      {copiedLink ? 'Copied' : 'Trade Link'}
                     </button>
                   </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(standingsUrl);
+                        setCopiedStandings(true);
+                        setTimeout(() => setCopiedStandings(false), 2000);
+                      }}
+                      className="inline-flex flex-1 items-center justify-center gap-1 rounded-full border border-theme-border bg-theme-card px-3 py-1.5 text-[11px] font-medium"
+                    >
+                      {copiedStandings ? <Check className="h-3 w-3 text-[#00C805]" /> : <Copy className="h-3 w-3" />}
+                      {copiedStandings ? 'Copied!' : 'Copy Standings URL'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(shareMessage);
+                        setCopiedInviteMsg(true);
+                        setTimeout(() => setCopiedInviteMsg(false), 2000);
+                      }}
+                      className="inline-flex flex-1 items-center justify-center gap-1 rounded-full border border-theme-border bg-theme-card px-3 py-1.5 text-[11px] font-medium"
+                    >
+                      {copiedInviteMsg ? <Check className="h-3 w-3 text-[#00C805]" /> : <Copy className="h-3 w-3" />}
+                      {copiedInviteMsg ? 'DM Copied!' : 'Copy WhatsApp/DM Pitch'}
+                    </button>
+                    <a
+                      href={`https://wa.me/?text=${encodeURIComponent(shareMessage)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-1 rounded-full border border-[#009E04]/40 bg-[#00C805]/10 px-3 py-1.5 text-[11px] font-semibold text-[#009E04] dark:text-[#CCFF00]"
+                    >
+                      <Share2 className="h-3 w-3" /> WhatsApp
+                    </a>
+                  </div>
                   <Link
-                    href={`/trade?room=${encodeURIComponent(activeRoom)}`}
+                    href={`/trade?${roomQuery}`}
                     className="rh-pill-dark inline-flex w-full justify-center py-2 text-xs"
                   >
                     Join Room &amp; Trade Now →
@@ -257,7 +357,9 @@ export default function ContestsPage() {
             <div>
               <h2 className="rh-serif flex items-center gap-2 text-2xl font-normal">
                 <Flame className="h-5 w-5 text-[#FF5000]" />
-                {activeRoom ? `Room Standings: ${activeRoom}` : 'Global Community Standings'}
+                {activeRoom
+                  ? `${activeHost ? `${activeHost} · ` : ''}Room Standings: ${activeRoom}`
+                  : 'Global Community Standings'}
               </h2>
               <p className="text-xs text-theme-muted">
                 Place and close trades on /trade while signed in to appear automatically on the risk-adjusted standings.

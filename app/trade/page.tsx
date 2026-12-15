@@ -134,6 +134,8 @@ export default function TradePage() {
   const [realisticMode, setRealisticMode] = useState(true);
   const [expiryDayMode, setExpiryDayMode] = useState(() => isIstThursdayOrExpiryWindow());
   const [battleRoom, setBattleRoom] = useState<string>('');
+  const [battleHost, setBattleHost] = useState<string>('');
+  const [battleCup, setBattleCup] = useState<string>('');
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -146,9 +148,21 @@ export default function TradePage() {
     if (sp.get('tab') === 'coach') setActiveLedgerTab('COACH');
     const rawRoom = sp.get('room') || window.sessionStorage.getItem('paperpe_battle_room') || '';
     const cleanRoom = rawRoom.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24);
+    const rawHost = sp.get('host') || window.sessionStorage.getItem('paperpe_battle_host') || '';
+    const rawCup = sp.get('cup') || window.sessionStorage.getItem('paperpe_battle_cup') || '';
     if (cleanRoom) {
       setBattleRoom(cleanRoom);
       window.sessionStorage.setItem('paperpe_battle_room', cleanRoom);
+      if (rawHost.trim()) {
+        const cleanHost = rawHost.trim().slice(0, 48);
+        setBattleHost(cleanHost);
+        window.sessionStorage.setItem('paperpe_battle_host', cleanHost);
+      }
+      if (rawCup.trim()) {
+        const cleanCup = rawCup.trim().slice(0, 40);
+        setBattleCup(cleanCup);
+        window.sessionStorage.setItem('paperpe_battle_cup', cleanCup);
+      }
     }
   }, []);
 
@@ -1132,13 +1146,54 @@ export default function TradePage() {
                 <p className="text-xs font-medium text-theme-ink">{todaysChallenge.progressText}</p>
               </div>
               <Link
-                href={battleRoom ? `/contests?room=${encodeURIComponent(battleRoom)}` : '/contests'}
+                href={
+                  battleRoom
+                    ? `/contests?room=${encodeURIComponent(battleRoom)}${battleHost ? `&host=${encodeURIComponent(battleHost)}` : ''}${battleCup ? `&cup=${encodeURIComponent(battleCup)}` : ''}`
+                    : '/contests'
+                }
                 className="text-[11px] font-semibold text-[#008f04] hover:underline dark:text-[#CCFF00]"
               >
                 {battleRoom ? `View ${battleRoom} Standings →` : 'Join Campus / Weekly Battle →'}
               </Link>
             </div>
           </div>
+
+          {/* Active Campus / Creator Custom Room Banner */}
+          {battleRoom && (
+            <div className="mt-3 flex flex-col justify-between gap-2 rounded-2xl border border-[#009E04]/35 bg-[#00C805]/10 px-4 py-2.5 text-xs dark:border-[#CCFF00]/35 dark:bg-[#CCFF00]/10 sm:flex-row sm:items-center">
+              <div className="flex flex-wrap items-center gap-2">
+                <Trophy className="h-4 w-4 text-[#009E04] dark:text-[#CCFF00]" />
+                <span>
+                  Competing in{' '}
+                  <strong className="text-theme-ink">{battleHost || battleRoom}</strong>{' '}
+                  (<span className="rh-mono font-semibold">{battleRoom}</span>
+                  {battleCup ? ` · ${battleCup}` : ''}) — orders you place now count toward this room&apos;s standings.
+                </span>
+              </div>
+              <div className="flex shrink-0 items-center gap-3">
+                <Link
+                  href={`/contests?room=${encodeURIComponent(battleRoom)}${battleHost ? `&host=${encodeURIComponent(battleHost)}` : ''}${battleCup ? `&cup=${encodeURIComponent(battleCup)}` : ''}`}
+                  className="font-semibold text-[#009E04] hover:underline dark:text-[#CCFF00]"
+                >
+                  Standings →
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBattleRoom('');
+                    setBattleHost('');
+                    setBattleCup('');
+                    window.sessionStorage.removeItem('paperpe_battle_room');
+                    window.sessionStorage.removeItem('paperpe_battle_host');
+                    window.sessionStorage.removeItem('paperpe_battle_cup');
+                  }}
+                  className="rounded-full border border-theme-border bg-theme-card px-2.5 py-0.5 text-[11px] text-theme-muted hover:text-theme-ink"
+                >
+                  Leave Room
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* 5 KPI Cards */}
           <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-5">
