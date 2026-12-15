@@ -45,3 +45,4 @@ CREDENTIALS.md
 .env*
 
 supabase/.temp/
+private-indicators/
