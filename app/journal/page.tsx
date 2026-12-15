@@ -130,6 +130,7 @@ export default function JournalPage() {
   const [sourceMode, setSourceMode] = useState<'cloud' | 'local' | 'sample'>('sample');
   const [filter, setFilter] = useState<'all' | 'winners' | 'losers' | 'mistakes'>('all');
   const [fbUserToken, setFbUserToken] = useState<string | null>(null);
+  const [digestStatus, setDigestStatus] = useState<string | null>(null);
 
   const loadLocalOrSample = useCallback(() => {
     try {
@@ -179,6 +180,33 @@ export default function JournalPage() {
   }, [loadLocalOrSample]);
 
   const report = useMemo(() => analyzeTraderBehavior(trades, DEFAULT_VIRTUAL_CAPITAL), [trades]);
+
+  const scorecardUrl = useMemo(() => {
+    const params = new URLSearchParams({
+      name: sourceMode === 'cloud' ? 'Cloud Trader' : sourceMode === 'local' ? 'Practice Trader' : 'PaperPe Preview',
+      score: String(report.disciplineScore),
+      winRate: String(report.winRate),
+      dd: String(report.maxDrawdownPct),
+      pnl: String(Math.round(report.totalPnl)),
+      trades: String(report.closedTrades),
+      setup: report.setupStats[0]?.setup || 'VWAP Pullback',
+    });
+    return `/api/trade/scorecard?${params.toString()}`;
+  }, [report, sourceMode]);
+
+  const sendSelfDigest = async () => {
+    if (!fbUserToken) return;
+    setDigestStatus('Sending digest...');
+    try {
+      const res = await fetch('/api/trade/weekly-digest?self=1', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${fbUserToken}` },
+      });
+      setDigestStatus(res.ok ? 'Weekly AI Coach Digest sent to your email!' : 'Could not send digest email right now.');
+    } catch {
+      setDigestStatus('Network error sending digest.');
+    }
+  };
 
   const updateEmotion = async (trade: PaperTradeLike, emotion: TraderEmotion) => {
     if (sourceMode === 'sample') return;
@@ -271,6 +299,18 @@ export default function JournalPage() {
               {sourceMode === 'cloud' ? <Cloud className="h-3.5 w-3.5 text-[#00C805]" /> : <Laptop className="h-3.5 w-3.5" />}
               {sourceMode === 'cloud' ? 'Cloud Synced' : sourceMode === 'local' ? 'Browser Demo' : 'Sample Preview'}
             </span>
+            <a
+              href={scorecardUrl}
+              download="paperpe-discipline-scorecard.png"
+              className="rh-pill-outline-light text-xs"
+            >
+              Share Scorecard PNG
+            </a>
+            {fbUserToken && (
+              <button type="button" onClick={sendSelfDigest} className="rh-pill-outline-light text-xs">
+                Email Coach Digest
+              </button>
+            )}
             <button type="button" onClick={exportCsv} className="rh-pill-outline-light text-xs">
               <Download className="h-3.5 w-3.5" /> Export CSV
             </button>
@@ -279,6 +319,11 @@ export default function JournalPage() {
             </Link>
           </div>
         </div>
+        {digestStatus && (
+          <p className="mx-auto mt-3 max-w-6xl text-xs font-medium text-[#008f04] dark:text-[#CCFF00]">
+            {digestStatus}
+          </p>
+        )}
       </section>
 
       <main className="mx-auto max-w-6xl px-6 py-9">

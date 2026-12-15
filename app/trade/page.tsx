@@ -28,6 +28,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import InteractiveCandleChart from '@/components/trading/InteractiveCandleChart';
+import OptionChainPanel from '@/components/trading/OptionChainPanel';
 import { subscribeAuthState, syncFirebaseSession } from '@/lib/firebase/client';
 import {
   DEFAULT_VIRTUAL_CAPITAL,
@@ -128,6 +129,43 @@ export default function TradePage() {
   // Post-trade Emotion + Coach loop
   const [pendingEmotionTrade, setPendingEmotionTrade] = useState<PaperTradeLike | null>(null);
   const [latestCoachDebrief, setLatestCoachDebrief] = useState<ReturnType<typeof coachSingleTrade> | null>(null);
+
+  // Personal Rule Lockout Mode
+  const [lockEarlyChop, setLockEarlyChop] = useState(false);
+  const [lockRevengeCooldown, setLockRevengeCooldown] = useState(false);
+  const [lockRequireStrictRisk, setLockRequireStrictRisk] = useState(false);
+  const [nowTickMs, setNowTickMs] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('paperpe_rule_lockout_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        setLockEarlyChop(Boolean(parsed.early));
+        setLockRevengeCooldown(Boolean(parsed.revenge));
+        setLockRequireStrictRisk(Boolean(parsed.strict));
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        'paperpe_rule_lockout_v1',
+        JSON.stringify({ early: lockEarlyChop, revenge: lockRevengeCooldown, strict: lockRequireStrictRisk })
+      );
+    } catch {
+      // ignore
+    }
+  }, [lockEarlyChop, lockRevengeCooldown, lockRequireStrictRisk]);
+
+  useEffect(() => {
+    if (!lockRevengeCooldown && !lockEarlyChop) return;
+    const t = setInterval(() => setNowTickMs(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [lockRevengeCooldown, lockEarlyChop]);
 
   const closingInFlightRef = useRef<Set<string>>(new Set());
 
@@ -403,6 +441,62 @@ export default function TradePage() {
 
   const openTrades = useMemo(() => trades.filter((t) => t.status === 'OPEN'), [trades]);
   const closedTrades = useMemo(() => trades.filter((t) => t.status === 'CLOSED'), [trades]);
+
+  const activeLockoutReason = useMemo(() => {
+    if (lockEarlyChop) {
+      let minsFromMidnight: number;
+      if (deskMode === 'REPLAY' && currentReplayBar?.time) {
+        const [hh, mm] = currentReplayBar.time.split(':').map(Number);
+        minsFromMidnight = (hh || 0) * 60 + (mm || 0);
+      } else {
+        const hm = new Date(nowTickMs).toLocaleTimeString('en-GB', {
+          timeZone: 'Asia/Kolkata',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        });
+        const [hh, mm] = hm.split(':').map(Number);
+        minsFromMidnight = (hh || 0) * 60 + (mm || 0);
+      }
+      if (minsFromMidnight >= 555 && minsFromMidnight <= 570) {
+        return 'Rule Lockout: 09:15–09:30 AM opening chop is blocked.';
+      }
+    }
+
+    if (lockRevengeCooldown) {
+      const latestLoss = closedTrades.find((t) => Number(t.pnl || 0) < 0);
+      if (latestLoss) {
+        const closedAtMs = new Date(latestLoss.closed_at || latestLoss.created_at).getTime();
+        const remainingMs = 15 * 60 * 1000 - (nowTickMs - closedAtMs);
+        if (remainingMs > 0) {
+          const mins = Math.floor(remainingMs / 60000);
+          const secs = Math.floor((remainingMs % 60000) / 1000);
+          return `Revenge Cooldown Active: ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')} remaining after red trade.`;
+        }
+      }
+    }
+
+    if (lockRequireStrictRisk) {
+      if (!stopLossInput || Number(stopLossInput) <= 0) {
+        return 'Rule Lockout: Stop-Loss is required before placing any order.';
+      }
+      if (riskReward !== null && riskReward < 1.5) {
+        return `Rule Lockout: Planned R:R (1:${riskReward}) is below minimum 1:1.5.`;
+      }
+    }
+
+    return null;
+  }, [
+    lockEarlyChop,
+    lockRevengeCooldown,
+    lockRequireStrictRisk,
+    deskMode,
+    currentReplayBar,
+    nowTickMs,
+    closedTrades,
+    stopLossInput,
+    riskReward,
+  ]);
   const todaysChallenge = useMemo(
     () => getTodaysChallenge(trades, Number(account.virtual_balance || DEFAULT_VIRTUAL_CAPITAL)),
     [trades, account.virtual_balance]
@@ -1298,48 +1392,49 @@ export default function TradePage() {
               )}
 
               {deskMode === 'LIVE' && orderMode === 'OPTION_CUSTOM' ? (
-                <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div className="sm:col-span-2">
-                    <label className="mb-1 block text-[11px] uppercase tracking-wider text-theme-muted">Option Strike</label>
-                    <input
-                      type="text"
-                      value={optionSymbol}
-                      onChange={(e) => setOptionSymbol(e.target.value)}
-                      className="rh-input rh-mono text-sm"
-                    />
+                <>
+                  <OptionChainPanel
+                    symbol={
+                      selectedInstrument.id === 'BANKNIFTY_FUT'
+                        ? 'BANKNIFTY'
+                        : selectedInstrument.id === 'FINNIFTY_FUT'
+                          ? 'FINNIFTY'
+                          : 'NIFTY'
+                    }
+                    spotPrice={quotes[selectedInstrument.id]?.price ?? selectedInstrument.fallbackPrice}
+                    selectedOptionSymbol={optionSymbol}
+                    selectedPremium={Number(optionPremium) || 100}
+                    selectedSide={side}
+                    selectedQty={totalQuantity}
+                    onSelectContract={(picked) => {
+                      setOptionSymbol(picked.symbol);
+                      setOptionPremium(String(picked.premium));
+                      setOptionLotSize(picked.lotSize);
+                    }}
+                  />
+                  <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="sm:col-span-2">
+                      <label className="mb-1 block text-[11px] uppercase tracking-wider text-theme-muted">Option Strike</label>
+                      <input
+                        type="text"
+                        value={optionSymbol}
+                        onChange={(e) => setOptionSymbol(e.target.value)}
+                        className="rh-input rh-mono text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[11px] uppercase tracking-wider text-theme-muted">Premium (₹)</label>
+                      <input
+                        type="number"
+                        min={0.5}
+                        step="0.5"
+                        value={optionPremium}
+                        onChange={(e) => setOptionPremium(e.target.value)}
+                        className="rh-input rh-mono text-sm"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="mb-1 block text-[11px] uppercase tracking-wider text-theme-muted">Premium (₹)</label>
-                    <input
-                      type="number"
-                      min={0.5}
-                      step="0.5"
-                      value={optionPremium}
-                      onChange={(e) => setOptionPremium(e.target.value)}
-                      className="rh-input rh-mono text-sm"
-                    />
-                  </div>
-                  <div className="sm:col-span-3 flex gap-2">
-                    {[
-                      { label: 'NIFTY (65)', lot: 65 },
-                      { label: 'BANKNIFTY (30)', lot: 30 },
-                      { label: 'FINNIFTY (60)', lot: 60 },
-                    ].map((preset) => (
-                      <button
-                        key={preset.label}
-                        type="button"
-                        onClick={() => setOptionLotSize(preset.lot)}
-                        className={`rounded-full px-3 py-1 text-[11px] font-medium ${
-                          optionLotSize === preset.lot
-                            ? 'bg-[#0d0f0d] text-[#CCFF00]'
-                            : 'border border-theme-border bg-theme-soft text-theme-muted'
-                        }`}
-                      >
-                        {preset.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                </>
               ) : (
                 <div className="mb-4 rounded-xl border border-theme-border bg-theme-soft px-4 py-3">
                   <div className="flex items-center justify-between">
@@ -1510,15 +1605,59 @@ export default function TradePage() {
                 )}
               </div>
 
+              {/* Personal Rule Lockout Guardrails */}
+              <div className="mt-4 rounded-xl border border-theme-border bg-theme-soft p-3 text-xs">
+                <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-theme-ink">
+                  <ShieldAlert className="h-3.5 w-3.5 text-[#008f04] dark:text-[#CCFF00]" /> Rule Lockout Guardrails
+                </p>
+                <div className="space-y-1.5 text-[11px]">
+                  <label className="flex cursor-pointer items-center justify-between gap-2">
+                    <span className="text-theme-muted">Block 09:15–09:30 AM opening chop</span>
+                    <input
+                      type="checkbox"
+                      checked={lockEarlyChop}
+                      onChange={(e) => setLockEarlyChop(e.target.checked)}
+                      className="accent-[#CCFF00]"
+                    />
+                  </label>
+                  <label className="flex cursor-pointer items-center justify-between gap-2">
+                    <span className="text-theme-muted">Enforce 15m revenge cooldown after loss</span>
+                    <input
+                      type="checkbox"
+                      checked={lockRevengeCooldown}
+                      onChange={(e) => setLockRevengeCooldown(e.target.checked)}
+                      className="accent-[#CCFF00]"
+                    />
+                  </label>
+                  <label className="flex cursor-pointer items-center justify-between gap-2">
+                    <span className="text-theme-muted">Require Stop-Loss &amp; ≥ 1:1.5 R:R</span>
+                    <input
+                      type="checkbox"
+                      checked={lockRequireStrictRisk}
+                      onChange={(e) => setLockRequireStrictRisk(e.target.checked)}
+                      className="accent-[#CCFF00]"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {activeLockoutReason && (
+                <div className="mt-3 rounded-xl border border-[#FF5000]/45 bg-[#FF5000]/15 px-3.5 py-2.5 text-xs font-semibold text-[#e04400] dark:text-[#FF5000]">
+                  {activeLockoutReason}
+                </div>
+              )}
+
               <button
                 type="button"
-                disabled={submitting}
+                disabled={submitting || Boolean(activeLockoutReason)}
                 onClick={handlePlaceOrder}
-                className="rh-pill-dark mt-4 w-full py-3.5 text-sm font-semibold disabled:opacity-60"
+                className="rh-pill-dark mt-4 w-full py-3.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {submitting
                   ? 'Executing...'
-                  : `${deskMode === 'REPLAY' ? 'Replay ' : ''}Place ${side} · ${totalQuantity.toLocaleString('en-IN')} qty`}
+                  : activeLockoutReason
+                    ? 'Order Locked by Your Rule'
+                    : `${deskMode === 'REPLAY' ? 'Replay ' : ''}Place ${side} · ${totalQuantity.toLocaleString('en-IN')} qty`}
               </button>
 
               <div className="mt-4 flex flex-wrap justify-between gap-2 text-[11px] text-theme-muted">

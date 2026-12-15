@@ -155,6 +155,14 @@ export default function LeaderboardPage() {
                   <p className="text-xs opacity-70">Net Return ({trader.trades} trades)</p>
                 </div>
               </div>
+              <a
+                href={`/api/trade/scorecard?name=${encodeURIComponent(trader.name)}&score=${trader.disciplineScore}&winRate=${trader.winRate}&dd=${trader.maxDrawdownPct}&pnl=${trader.totalPnl}&trades=${trader.trades}&period=${encodeURIComponent('Community Battle Rank #' + (i + 1))}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#008f04] hover:underline dark:text-[#CCFF00]"
+              >
+                Download Discipline Card (PNG) →
+              </a>
             </div>
           ))}
         </div>
