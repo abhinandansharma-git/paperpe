@@ -47,8 +47,9 @@ async function graphPost(path: string, params: Record<string, string>) {
   return json;
 }
 
-async function waitForVideoContainer(containerId: string, accessToken: string, maxChecks = 21) {
-  for (let i = 0; i < maxChecks; i++) {
+async function waitForVideoContainer(containerId: string, accessToken: string, maxWaitMs = 49_000) {
+  const startedAt = Date.now();
+  while (Date.now() - startedAt < maxWaitMs) {
     const res = await fetch(
       `${GRAPH_BASE}/${encodeURIComponent(containerId)}?fields=status_code,status&access_token=${encodeURIComponent(accessToken)}`
     );
@@ -57,9 +58,11 @@ async function waitForVideoContainer(containerId: string, accessToken: string, m
     if (json.status_code === 'ERROR' || json.status_code === 'EXPIRED') {
       throw new Error(`Video container ${json.status_code}: ${JSON.stringify(json.status || json)}`);
     }
-    await new Promise((r) => setTimeout(r, 2000));
+    const remaining = maxWaitMs - (Date.now() - startedAt);
+    if (remaining <= 0) break;
+    await new Promise((r) => setTimeout(r, Math.min(2000, remaining)));
   }
-  throw new Error(`Timed out waiting for Instagram Reel processing (${maxChecks * 2}s)`);
+  throw new Error(`Timed out waiting for Instagram Reel processing (${Math.round(maxWaitMs / 1000)}s)`);
 }
 
 async function publishIgVideo(
@@ -214,6 +217,11 @@ async function publishScheduledReel(reel: ScheduledReel) {
   }
 
   const videoUrl = getReelPublicUrl(reel.storageKey);
+  // Pre-warm Supabase Storage CDN edge cache before Meta/Facebook/YouTube fetch concurrently
+  await fetch(videoUrl, {
+    headers: { Range: 'bytes=0-1023' },
+    signal: AbortSignal.timeout(2500),
+  }).catch(() => {});
   const sb = getSupabaseAdmin();
   const doneTypes = new Set<string>();
 
