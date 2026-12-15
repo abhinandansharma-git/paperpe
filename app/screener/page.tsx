@@ -2,86 +2,67 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Search, ArrowUpRight, ArrowDownRight, Star, TrendingUp, TrendingDown, Activity, Zap, RefreshCw } from 'lucide-react';
+import {
+  Search,
+  ArrowUpRight,
+  ArrowDownRight,
+  Star,
+  TrendingUp,
+  TrendingDown,
+  Activity,
+  Zap,
+  RefreshCw,
+} from 'lucide-react';
+import type { ScreenerRow } from '@/app/api/screener/route';
 
-interface ScreenerStock {
-  symbol: string;
-  quoteId?: string;
-  price: number;
-  change: number;
-  volume: string;
-  rsi: number;
-  macd: 'Buy' | 'Neutral' | 'Sell';
-  sector: string;
-  signal: 'Strong Buy' | 'Bullish' | 'Neutral' | 'Bearish';
-}
-
-const BASE_SCREENER_STOCKS: ScreenerStock[] = [
-  { symbol: 'RELIANCE', quoteId: 'RELIANCE_EQ', price: 1280, change: 1.4, volume: '12.5M', rsi: 62, macd: 'Buy', sector: 'Energy', signal: 'Bullish' },
-  { symbol: 'TCS', quoteId: 'TCS_EQ', price: 4120, change: -0.9, volume: '4.2M', rsi: 46, macd: 'Neutral', sector: 'IT', signal: 'Neutral' },
-  { symbol: 'HDFCBANK', quoteId: 'HDFCBANK_EQ', price: 1740, change: 0.85, volume: '15.8M', rsi: 56, macd: 'Buy', sector: 'Banking', signal: 'Bullish' },
-  { symbol: 'INFY', quoteId: 'INFY_EQ', price: 1880, change: 1.56, volume: '10.3M', rsi: 61, macd: 'Buy', sector: 'IT', signal: 'Bullish' },
-  { symbol: 'ICICIBANK', quoteId: 'ICICIBANK_EQ', price: 1295, change: 1.12, volume: '14.2M', rsi: 63, macd: 'Buy', sector: 'Banking', signal: 'Bullish' },
-  { symbol: 'SBIN', quoteId: 'SBIN_EQ', price: 830, change: 1.89, volume: '25.6M', rsi: 66, macd: 'Buy', sector: 'Banking', signal: 'Strong Buy' },
-  { symbol: 'BHARTIARTL', quoteId: 'BHARTIARTL_EQ', price: 1620, change: 0.72, volume: '6.7M', rsi: 55, macd: 'Buy', sector: 'Telecom', signal: 'Bullish' },
-  { symbol: 'AXISBANK', quoteId: 'AXISBANK_EQ', price: 1150, change: -0.45, volume: '9.4M', rsi: 47, macd: 'Neutral', sector: 'Banking', signal: 'Neutral' },
-  { symbol: 'LT', quoteId: 'LT_EQ', price: 3640, change: 1.35, volume: '3.9M', rsi: 64, macd: 'Buy', sector: 'Infrastructure', signal: 'Bullish' },
-  { symbol: 'ITC', quoteId: 'ITC_EQ', price: 470, change: 0.38, volume: '18.1M', rsi: 54, macd: 'Neutral', sector: 'FMCG', signal: 'Neutral' },
-  { symbol: 'TATASTEEL', price: 145.8, change: 2.25, volume: '45.2M', rsi: 71, macd: 'Buy', sector: 'Metals', signal: 'Strong Buy' },
-  { symbol: 'SUNPHARMA', price: 1810, change: 0.94, volume: '3.4M', rsi: 59, macd: 'Buy', sector: 'Pharma', signal: 'Bullish' },
-  { symbol: 'M&M', price: 2980, change: 1.68, volume: '4.8M', rsi: 67, macd: 'Buy', sector: 'Auto', signal: 'Strong Buy' },
-  { symbol: 'ADANIENT', price: 2456.0, change: -1.65, volume: '8.9M', rsi: 38, macd: 'Sell', sector: 'Infrastructure', signal: 'Bearish' },
-  { symbol: 'WIPRO', price: 295.5, change: -0.78, volume: '12.1M', rsi: 42, macd: 'Sell', sector: 'IT', signal: 'Bearish' },
-  { symbol: 'BAJFINANCE', price: 7120, change: -0.62, volume: '2.6M', rsi: 44, macd: 'Sell', sector: 'Banking', signal: 'Bearish' },
+const INITIAL_FALLBACK_ROWS: ScreenerRow[] = [
+  { symbol: 'RELIANCE', yahooSymbol: 'RELIANCE.NS', quoteId: 'RELIANCE_EQ', price: 1280, change: 0, volume: '—', rsi: 50, macd: 'Neutral', sector: 'Energy', signal: 'Neutral', liveComputed: false },
+  { symbol: 'TCS', yahooSymbol: 'TCS.NS', quoteId: 'TCS_EQ', price: 4120, change: 0, volume: '—', rsi: 50, macd: 'Neutral', sector: 'IT', signal: 'Neutral', liveComputed: false },
+  { symbol: 'HDFCBANK', yahooSymbol: 'HDFCBANK.NS', quoteId: 'HDFCBANK_EQ', price: 1740, change: 0, volume: '—', rsi: 50, macd: 'Neutral', sector: 'Banking', signal: 'Neutral', liveComputed: false },
+  { symbol: 'INFY', yahooSymbol: 'INFY.NS', quoteId: 'INFY_EQ', price: 1880, change: 0, volume: '—', rsi: 50, macd: 'Neutral', sector: 'IT', signal: 'Neutral', liveComputed: false },
+  { symbol: 'ICICIBANK', yahooSymbol: 'ICICIBANK.NS', quoteId: 'ICICIBANK_EQ', price: 1295, change: 0, volume: '—', rsi: 50, macd: 'Neutral', sector: 'Banking', signal: 'Neutral', liveComputed: false },
+  { symbol: 'SBIN', yahooSymbol: 'SBIN.NS', quoteId: 'SBIN_EQ', price: 830, change: 0, volume: '—', rsi: 50, macd: 'Neutral', sector: 'Banking', signal: 'Neutral', liveComputed: false },
+  { symbol: 'BHARTIARTL', yahooSymbol: 'BHARTIARTL.NS', quoteId: 'BHARTIARTL_EQ', price: 1620, change: 0, volume: '—', rsi: 50, macd: 'Neutral', sector: 'Telecom', signal: 'Neutral', liveComputed: false },
+  { symbol: 'AXISBANK', yahooSymbol: 'AXISBANK.NS', quoteId: 'AXISBANK_EQ', price: 1150, change: 0, volume: '—', rsi: 50, macd: 'Neutral', sector: 'Banking', signal: 'Neutral', liveComputed: false },
+  { symbol: 'LT', yahooSymbol: 'LT.NS', quoteId: 'LT_EQ', price: 3640, change: 0, volume: '—', rsi: 50, macd: 'Neutral', sector: 'Infrastructure', signal: 'Neutral', liveComputed: false },
+  { symbol: 'ITC', yahooSymbol: 'ITC.NS', quoteId: 'ITC_EQ', price: 470, change: 0, volume: '—', rsi: 50, macd: 'Neutral', sector: 'FMCG', signal: 'Neutral', liveComputed: false },
+  { symbol: 'TATASTEEL', yahooSymbol: 'TATASTEEL.NS', price: 146, change: 0, volume: '—', rsi: 50, macd: 'Neutral', sector: 'Metals', signal: 'Neutral', liveComputed: false },
+  { symbol: 'SUNPHARMA', yahooSymbol: 'SUNPHARMA.NS', price: 1810, change: 0, volume: '—', rsi: 50, macd: 'Neutral', sector: 'Pharma', signal: 'Neutral', liveComputed: false },
+  { symbol: 'M&M', yahooSymbol: 'M&M.NS', price: 2980, change: 0, volume: '—', rsi: 50, macd: 'Neutral', sector: 'Auto', signal: 'Neutral', liveComputed: false },
+  { symbol: 'ADANIENT', yahooSymbol: 'ADANIENT.NS', price: 2456, change: 0, volume: '—', rsi: 50, macd: 'Neutral', sector: 'Infrastructure', signal: 'Neutral', liveComputed: false },
+  { symbol: 'WIPRO', yahooSymbol: 'WIPRO.NS', price: 295, change: 0, volume: '—', rsi: 50, macd: 'Neutral', sector: 'IT', signal: 'Neutral', liveComputed: false },
+  { symbol: 'BAJFINANCE', yahooSymbol: 'BAJFINANCE.NS', price: 7120, change: 0, volume: '—', rsi: 50, macd: 'Neutral', sector: 'Banking', signal: 'Neutral', liveComputed: false },
 ];
 
 export default function ScreenerPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSector, setSelectedSector] = useState('All');
   const [activeScanner, setActiveScanner] = useState('all');
-  const [liveMap, setLiveMap] = useState<Record<string, { price: number; pctChange: number }>>({});
-  const [refreshing, setRefreshing] = useState(false);
+  const [stocks, setStocks] = useState<ScreenerRow[]>(INITIAL_FALLBACK_ROWS);
+  const [sourceText, setSourceText] = useState('Loading delayed Yahoo Finance OHLCV + RSI(14) + MACD...');
+  const [refreshing, setRefreshing] = useState(true);
 
-  const loadDelayedQuotes = async () => {
+  const loadScreener = async () => {
     setRefreshing(true);
     try {
-      const res = await fetch('/api/trade/quotes');
+      const res = await fetch('/api/screener', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
-        const next: Record<string, { price: number; pctChange: number }> = {};
-        for (const [k, v] of Object.entries<any>(data?.quotes || {})) {
-          next[k] = { price: Number(v.price || 0), pctChange: Number(v.pctChange || 0) };
+        if (Array.isArray(data.rows) && data.rows.length > 0) {
+          setStocks(data.rows);
+          setSourceText(data.source || 'Yahoo Finance Delayed Daily OHLCV');
         }
-        setLiveMap(next);
       }
     } catch {
-      // keep fallback reference values cleanly
+      setSourceText('Using reference fallback presets (feed unreachable)');
     } finally {
       setRefreshing(false);
     }
   };
 
   useEffect(() => {
-    loadDelayedQuotes();
+    loadScreener();
   }, []);
-
-  const stocks = useMemo(() => {
-    return BASE_SCREENER_STOCKS.map((s) => {
-      const q = s.quoteId ? liveMap[s.quoteId] : undefined;
-      if (!q || q.price <= 0) return s;
-      const pct = Number(q.pctChange || 0);
-      const signal: ScreenerStock['signal'] =
-        pct >= 1.5 ? 'Strong Buy' : pct >= 0.35 ? 'Bullish' : pct <= -0.8 ? 'Bearish' : 'Neutral';
-      const macd: ScreenerStock['macd'] = pct >= 0.35 ? 'Buy' : pct <= -0.8 ? 'Sell' : 'Neutral';
-      return {
-        ...s,
-        price: q.price,
-        change: pct,
-        signal,
-        macd,
-      };
-    });
-  }, [liveMap]);
 
   const scanners = useMemo(
     () => [
@@ -109,8 +90,8 @@ export default function ScreenerPage() {
   );
 
   const sectors = useMemo(
-    () => ['All', ...Array.from(new Set(BASE_SCREENER_STOCKS.map((s) => s.sector)))],
-    []
+    () => ['All', ...Array.from(new Set(stocks.map((s) => s.sector)))],
+    [stocks]
   );
 
   const filteredData = stocks.filter((stock) => {
@@ -124,24 +105,26 @@ export default function ScreenerPage() {
     return matchesSearch && matchesSector && matchesScan;
   });
 
+  const liveCount = stocks.filter((s) => s.liveComputed).length;
+
   return (
     <div className="min-h-screen bg-theme-soft text-theme-ink">
       <section className="border-b border-theme-border bg-theme-bg px-6 py-12">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
-            <p className="rh-kicker">NSE Equities · Delayed Reference Screener</p>
+            <p className="rh-kicker">NSE Equities · Computed Technical Screener</p>
             <h1 className="rh-serif mt-2 text-3xl font-normal md:text-5xl">Indian Stock Screener</h1>
-            <p className="mt-2 max-w-xl text-sm text-theme-muted">
-              Scan {stocks.length} NIFTY large-cap equities across sectors with delayed Yahoo Finance reference quotes, momentum filters, and direct charting.
+            <p className="mt-2 max-w-2xl text-sm text-theme-muted">
+              {sourceText} — {liveCount}/{stocks.length} tickers computed from delayed daily bars for educational simulation.
             </p>
           </div>
           <button
             type="button"
-            onClick={loadDelayedQuotes}
+            onClick={loadScreener}
             disabled={refreshing}
             className="rh-pill-outline-light shrink-0 text-xs disabled:opacity-50"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} /> Refresh Reference Quotes
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} /> Recompute RSI &amp; MACD
           </button>
         </div>
       </section>
@@ -207,7 +190,7 @@ export default function ScreenerPage() {
                   <th className="p-4 text-right">Ref. Price</th>
                   <th className="p-4 text-right">Change</th>
                   <th className="p-4 text-right">Volume</th>
-                  <th className="p-4 text-center">RSI</th>
+                  <th className="p-4 text-center">RSI(14)</th>
                   <th className="p-4 text-center">MACD</th>
                   <th className="p-4 text-center">Signal</th>
                   <th className="p-4 text-right">Action</th>
@@ -277,10 +260,10 @@ export default function ScreenerPage() {
                     </td>
                     <td className="p-4 text-right">
                       <Link
-                        href={stock.quoteId ? `/trade` : `/charts`}
+                        href={stock.quoteId ? `/charts?symbol=${encodeURIComponent(stock.quoteId)}` : '/charts'}
                         className="rh-pill-outline-light px-3.5 py-1.5 text-xs"
                       >
-                        {stock.quoteId ? 'Paper Trade' : 'Chart'}
+                        Chart &amp; Backtest
                       </Link>
                     </td>
                   </tr>

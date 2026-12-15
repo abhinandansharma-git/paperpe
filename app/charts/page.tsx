@@ -2,7 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ChevronDown, ArrowUpRight, ArrowDownRight, Activity, RefreshCw, Check } from 'lucide-react';
+import {
+  ChevronDown,
+  ArrowUpRight,
+  ArrowDownRight,
+  Activity,
+  RefreshCw,
+  Check,
+  Bell,
+  PlayCircle,
+} from 'lucide-react';
 import LightweightProChart from '@/components/trading/LightweightProChart';
 import {
   TRADE_INSTRUMENTS,
@@ -11,6 +20,12 @@ import {
   inferExchangeFromSymbol,
   simulateOrderExecution,
 } from '@/lib/trading/instruments';
+import {
+  BACKTEST_STRATEGIES,
+  runCandleBacktest,
+  type BacktestStrategyId,
+} from '@/lib/trading/backtest';
+import { loadStoredAlerts, saveStoredAlerts } from '@/lib/trading/alerts-store';
 import { encodeTradeNotes, type PaperTradeLike } from '@/lib/trading/coach';
 import { REPLAY_SESSIONS, type CandleBar } from '@/lib/trading/replay-sessions';
 
@@ -36,6 +51,19 @@ export default function ChartsPage() {
   const [stopLossInput, setStopLossInput] = useState('');
   const [targetInput, setTargetInput] = useState('');
   const [orderLogged, setOrderLogged] = useState(false);
+
+  const [strategyId, setStrategyId] = useState<BacktestStrategyId>('EMA20_CROSS');
+  const [alertPriceInput, setAlertPriceInput] = useState('');
+  const [alertSaved, setAlertSaved] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sp = new URLSearchParams(window.location.search);
+    const sym = sp.get('symbol');
+    if (sym && TRADE_INSTRUMENTS.some((item) => item.id === sym)) {
+      setSelectedId(sym);
+    }
+  }, []);
 
   const inst = useMemo(
     () => TRADE_INSTRUMENTS.find((item) => item.id === selectedId) || TRADE_INSTRUMENTS[0],
@@ -132,6 +160,19 @@ export default function ChartsPage() {
     [execPreview, inst.symbol, inst.instrumentType]
   );
 
+  const backtestResult = useMemo(
+    () =>
+      runCandleBacktest({
+        candles,
+        strategyId,
+        symbol: inst.symbol,
+        instrumentType: inst.instrumentType,
+        lotSize: inst.lotSize,
+        lots,
+      }),
+    [candles, strategyId, inst.symbol, inst.instrumentType, inst.lotSize, lots]
+  );
+
   const logPaperOrderLocally = () => {
     try {
       const existingRaw = localStorage.getItem('paperpe_demo_trades_v1');
@@ -162,6 +203,30 @@ export default function ChartsPage() {
       // ignore quota/private storage errors
     }
   };
+
+  const handleSaveChartAlert = () => {
+    const level = Number(alertPriceInput || currentPrice);
+    if (!Number.isFinite(level) || level <= 0) return;
+    const currentList = loadStoredAlerts();
+    const condition = level >= currentPrice ? 'above' : 'below';
+    saveStoredAlerts([
+      {
+        id: Date.now(),
+        symbol: inst.symbol,
+        condition,
+        price: Number(level.toFixed(2)),
+        current: currentPrice,
+        status: 'active',
+      },
+      ...currentList,
+    ]);
+    setAlertPriceInput('');
+    setAlertSaved(true);
+    setTimeout(() => setAlertSaved(false), 3000);
+  };
+
+  const activeStratSpec =
+    BACKTEST_STRATEGIES.find((s) => s.id === strategyId) || BACKTEST_STRATEGIES[0];
 
   return (
     <div className="flex min-h-[calc(100vh-4.5rem)] flex-col bg-theme-soft text-theme-ink">
@@ -233,7 +298,7 @@ export default function ChartsPage() {
       </div>
 
       <div className="flex flex-1 flex-col lg:flex-row">
-        <div className="flex-1 p-4 md:p-6">
+        <div className="flex-1 space-y-5 p-4 md:p-6">
           <LightweightProChart
             candles={candles}
             symbol={`${inst.symbol} (${timeframe.toUpperCase()})`}
@@ -242,6 +307,63 @@ export default function ChartsPage() {
             activeStopLoss={stopLossInput ? Number(stopLossInput) : null}
             activeTarget={targetInput ? Number(targetInput) : null}
           />
+
+          {/* Rule-Based Strategy Backtester */}
+          <div className="rh-surface-panel p-5">
+            <div className="mb-4 flex flex-col justify-between gap-3 border-b border-theme-border pb-4 sm:flex-row sm:items-center">
+              <div>
+                <p className="rh-kicker inline-flex items-center gap-1.5">
+                  <PlayCircle className="h-3.5 w-3.5" /> Strategy Backtester (Incl. Slippage &amp; STT)
+                </p>
+                <p className="mt-1 text-xs text-theme-muted">{activeStratSpec.rule}</p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {BACKTEST_STRATEGIES.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setStrategyId(s.id)}
+                    className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
+                      strategyId === s.id
+                        ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
+                        : 'border border-theme-border bg-theme-soft text-theme-muted hover:text-theme-ink'
+                    }`}
+                  >
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+              <div className="rounded-xl bg-theme-soft p-3">
+                <p className="text-[11px] text-theme-muted">Net Backtest P&amp;L</p>
+                <p className={`rh-mono mt-1 text-base font-semibold ${backtestResult.netPnl >= 0 ? 'text-[#009E04] dark:text-[#00C805]' : 'text-[#FF5000]'}`}>
+                  {backtestResult.netPnl >= 0 ? '+' : '-'}₹{Math.abs(backtestResult.netPnl).toLocaleString('en-IN')}
+                </p>
+              </div>
+              <div className="rounded-xl bg-theme-soft p-3">
+                <p className="text-[11px] text-theme-muted">Win Rate</p>
+                <p className="rh-mono mt-1 text-base font-semibold">
+                  {backtestResult.winRate}% ({backtestResult.wins}/{backtestResult.totalTrades})
+                </p>
+              </div>
+              <div className="rounded-xl bg-theme-soft p-3">
+                <p className="text-[11px] text-theme-muted">Profit Factor</p>
+                <p className="rh-mono mt-1 text-base font-semibold text-[#008f04] dark:text-[#CCFF00]">
+                  {backtestResult.profitFactor}
+                </p>
+              </div>
+              <div className="rounded-xl bg-theme-soft p-3">
+                <p className="text-[11px] text-theme-muted">Max Drawdown</p>
+                <p className="rh-mono mt-1 text-base font-semibold text-[#FF5000]">{backtestResult.maxDrawdownPct}%</p>
+              </div>
+              <div className="rounded-xl bg-theme-soft p-3">
+                <p className="text-[11px] text-theme-muted">Slippage + Taxes</p>
+                <p className="rh-mono mt-1 text-base font-semibold">₹{backtestResult.totalCosts.toLocaleString('en-IN')}</p>
+              </div>
+            </div>
+          </div>
         </div>
 
         <aside className="w-full border-t border-theme-border bg-theme-bg p-6 lg:w-80 lg:border-l lg:border-t-0">
@@ -346,6 +468,35 @@ export default function ChartsPage() {
                 `Simulate ${orderSide} ${inst.symbol}`
               )}
             </button>
+
+            {/* Quick Price Alert synced with /alerts */}
+            <div className="rounded-2xl border border-theme-border bg-theme-soft p-3.5 text-xs">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1 font-semibold">
+                  <Bell className="h-3.5 w-3.5 text-[#008f04] dark:text-[#CCFF00]" /> Price Level Alert
+                </span>
+                <Link href="/alerts" className="text-[11px] font-semibold text-[#008f04] hover:underline dark:text-[#CCFF00]">
+                  All Alerts →
+                </Link>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="number"
+                  step="0.5"
+                  placeholder={String(Math.round(currentPrice * 1.005))}
+                  value={alertPriceInput}
+                  onChange={(e) => setAlertPriceInput(e.target.value)}
+                  className="rh-input rh-mono flex-1 text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={handleSaveChartAlert}
+                  className="rounded-full bg-[#0d0f0d] px-3 py-1.5 text-[11px] font-semibold text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black"
+                >
+                  {alertSaved ? 'Saved ✓' : 'Set Alert'}
+                </button>
+              </div>
+            </div>
 
             <Link
               href="/trade"

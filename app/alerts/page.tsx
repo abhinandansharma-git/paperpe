@@ -1,33 +1,87 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Bell, Plus, Trash2, TrendingUp, TrendingDown, Check, X, Volume2 } from 'lucide-react';
-
-const existingAlerts = [
-  { id: 1, symbol: 'NIFTY', condition: 'above', price: 22500, current: 22340, status: 'active' },
-  { id: 2, symbol: 'RELIANCE', condition: 'below', price: 2800, current: 2890, status: 'active' },
-  { id: 3, symbol: 'BANKNIFTY', condition: 'above', price: 48000, current: 47650, status: 'active' },
-  { id: 4, symbol: 'TATAMOTORS', condition: 'above', price: 950, current: 978, status: 'triggered', triggeredAt: '10:45 AM' },
-  { id: 5, symbol: 'HDFCBANK', condition: 'below', price: 1600, current: 1623, status: 'active' },
-];
+import {
+  DEFAULT_ALERTS,
+  loadStoredAlerts,
+  saveStoredAlerts,
+  type StoredPriceAlert,
+} from '@/lib/trading/alerts-store';
 
 const popularAlerts = [
-  { symbol: 'NIFTY', level: 24500, reason: 'Key round resistance' },
-  { symbol: 'BANKNIFTY', level: 52500, reason: 'Psychological pivot' },
-  { symbol: 'GOLDM', level: 79000, reason: 'Breakout watch' },
+  { symbol: 'NIFTY FUT', level: 24500, reason: 'Key round resistance' },
+  { symbol: 'BANKNIFTY FUT', level: 52500, reason: 'Psychological pivot' },
+  { symbol: 'GOLDM MCX FUT', level: 79000, reason: 'Breakout watch' },
 ];
 
 export default function AlertsPage() {
-  const [alerts, setAlerts] = useState(existingAlerts);
+  const [alerts, setAlerts] = useState<StoredPriceAlert[]>(DEFAULT_ALERTS);
   const [showCreate, setShowCreate] = useState(false);
   const [newSymbol, setNewSymbol] = useState('');
-  const [newCondition, setNewCondition] = useState('above');
+  const [newCondition, setNewCondition] = useState<'above' | 'below'>('above');
   const [newPrice, setNewPrice] = useState('');
+
+  useEffect(() => {
+    const initial = loadStoredAlerts();
+    setAlerts(initial);
+
+    Promise.all([fetch('/api/trade/quotes'), fetch('/api/screener')])
+      .then(async ([qRes, sRes]) => {
+        const priceLookup = new Map<string, number>();
+        if (qRes.ok) {
+          const qData = await qRes.json();
+          for (const entry of Object.values<any>(qData?.quotes || {})) {
+            if (entry?.symbol && entry?.price) {
+              priceLookup.set(String(entry.symbol).toUpperCase(), Number(entry.price));
+            }
+          }
+        }
+        if (sRes.ok) {
+          const sData = await sRes.json();
+          for (const row of sData?.rows || []) {
+            if (row?.symbol && row?.price) {
+              priceLookup.set(String(row.symbol).toUpperCase(), Number(row.price));
+            }
+          }
+        }
+        if (priceLookup.size === 0) return;
+
+        const nowLabel = new Date().toLocaleTimeString('en-IN', {
+          timeZone: 'Asia/Kolkata',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+
+        setAlerts((prev) => {
+          const next: StoredPriceAlert[] = prev.map((a) => {
+            const sym = a.symbol.toUpperCase();
+            const livePrice =
+              priceLookup.get(sym) ??
+              priceLookup.get(sym.replace(' FUT', '')) ??
+              priceLookup.get(`${sym} FUT`);
+            if (!livePrice) return a;
+            const crossed =
+              a.condition === 'above' ? livePrice >= a.price : livePrice <= a.price;
+            return {
+              ...a,
+              current: livePrice,
+              status: crossed || a.status === 'triggered' ? 'triggered' : 'active',
+              triggeredAt: crossed && !a.triggeredAt ? `${nowLabel} IST` : a.triggeredAt,
+            };
+          });
+          saveStoredAlerts(next);
+          return next;
+        });
+      })
+      .catch(() => {
+        // ignore network errors safely
+      });
+  }, []);
 
   const addAlert = () => {
     if (!newSymbol.trim() || !newPrice) return;
-    setAlerts([
-      ...alerts,
+    const next: StoredPriceAlert[] = [
       {
         id: Date.now(),
         symbol: newSymbol.trim().toUpperCase(),
@@ -36,7 +90,10 @@ export default function AlertsPage() {
         current: parseFloat(newPrice),
         status: 'active',
       },
-    ]);
+      ...alerts,
+    ];
+    setAlerts(next);
+    saveStoredAlerts(next);
     setShowCreate(false);
     setNewSymbol('');
     setNewPrice('');
@@ -71,7 +128,11 @@ export default function AlertsPage() {
                 onChange={(e) => setNewSymbol(e.target.value.toUpperCase())}
                 className="rh-input"
               />
-              <select value={newCondition} onChange={(e) => setNewCondition(e.target.value)} className="rh-input">
+              <select
+                value={newCondition}
+                onChange={(e) => setNewCondition(e.target.value as 'above' | 'below')}
+                className="rh-input"
+              >
                 <option value="above">Price Above</option>
                 <option value="below">Price Below</option>
               </select>
@@ -143,7 +204,11 @@ export default function AlertsPage() {
                     </div>
                   )}
                   <button
-                    onClick={() => setAlerts(alerts.filter((a) => a.id !== alert.id))}
+                    onClick={() => {
+                      const next = alerts.filter((a) => a.id !== alert.id);
+                      setAlerts(next);
+                      saveStoredAlerts(next);
+                    }}
                     className="rounded-full p-2 text-theme-muted transition-colors hover:bg-[#FF5000]/10 hover:text-[#e04400] dark:hover:text-[#FF5000]"
                     aria-label="Delete alert"
                   >
