@@ -125,6 +125,20 @@ export default function TradePage() {
   const [submitting, setSubmitting] = useState(false);
   const [closingId, setClosingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [optionMarks, setOptionMarks] = useState<Record<string, number>>({});
+  const [customExitPrices, setCustomExitPrices] = useState<Record<string, string>>({});
+  const [digestSending, setDigestSending] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get('mode') === 'replay') setDeskMode('REPLAY');
+    if (sp.get('panel') === 'options') {
+      setDeskMode('LIVE');
+      setOrderMode('OPTION_CUSTOM');
+    }
+    if (sp.get('tab') === 'coach') setActiveLedgerTab('COACH');
+  }, []);
 
   // Post-trade Emotion + Coach loop
   const [pendingEmotionTrade, setPendingEmotionTrade] = useState<PaperTradeLike | null>(null);
@@ -321,6 +335,9 @@ export default function TradePage() {
 
   const symbolQuoteMap = useMemo(() => {
     const map = new Map<string, number>();
+    for (const [k, v] of Object.entries(optionMarks)) {
+      map.set(k.toUpperCase(), v);
+    }
     for (const inst of TRADE_INSTRUMENTS) {
       map.set(inst.symbol, quotes[inst.id]?.price ?? inst.fallbackPrice);
     }
@@ -328,7 +345,7 @@ export default function TradePage() {
       map.set(activeReplaySession.symbol, currentReplayBar.close);
     }
     return map;
-  }, [quotes, deskMode, currentReplayBar, activeReplaySession.symbol]);
+  }, [quotes, optionMarks, deskMode, currentReplayBar, activeReplaySession.symbol]);
 
   const activeSymbol =
     deskMode === 'REPLAY'
@@ -801,6 +818,148 @@ export default function TradePage() {
     setNotice({ type: 'ok', text: 'Virtual trading desk reset cleanly to ₹10,00,000.' });
   };
 
+  const handleLoadCoachDemoTrades = () => {
+    if (idToken && fbUser) {
+      setNotice({
+        type: 'ok',
+        text: 'You are cloud-synced — place & square off 1–2 quick Replay trades to generate your real AI Coach diagnosis!',
+      });
+      return;
+    }
+    const sample: PaperTradeLike[] = [
+      {
+        id: 'demo_coach_1',
+        symbol: 'NIFTY FUT',
+        instrument_type: 'FUTURES',
+        direction: 'LONG',
+        quantity: 65,
+        lot_size: 65,
+        entry_price: 25680,
+        exit_price: 25765,
+        stop_loss: 25630,
+        target: 25765,
+        status: 'CLOSED',
+        pnl: 5412,
+        created_at: '2026-12-10T04:45:00Z',
+        closed_at: '2026-12-10T05:35:00Z',
+        notes: encodeTradeNotes({
+          note: 'Liquidity sweep hammer above VWAP',
+          setup: 'Liquidity Sweep Reversal',
+          candlePattern: 'Liquidity Sweep Wick',
+          emotion: 'calm',
+          simulatedTimeIst: '10:15',
+        }),
+      },
+      {
+        id: 'demo_coach_2',
+        symbol: 'BANKNIFTY FUT',
+        instrument_type: 'FUTURES',
+        direction: 'SHORT',
+        quantity: 30,
+        lot_size: 30,
+        entry_price: 63920,
+        exit_price: 63790,
+        stop_loss: 63990,
+        target: 63780,
+        status: 'CLOSED',
+        pnl: 3810,
+        created_at: '2026-12-11T05:10:00Z',
+        closed_at: '2026-12-11T06:00:00Z',
+        notes: encodeTradeNotes({
+          note: 'VWAP pullback rejection',
+          setup: 'VWAP Pullback',
+          candlePattern: 'Shooting Star Rejection',
+          emotion: 'confident',
+          simulatedTimeIst: '10:40',
+        }),
+      },
+      {
+        id: 'demo_coach_3',
+        symbol: 'NIFTY FUT',
+        instrument_type: 'FUTURES',
+        direction: 'LONG',
+        quantity: 65,
+        lot_size: 65,
+        entry_price: 25890,
+        exit_price: 25835,
+        stop_loss: null,
+        target: 25920,
+        status: 'CLOSED',
+        pnl: -3680,
+        created_at: '2026-12-14T03:48:00Z',
+        closed_at: '2026-12-14T04:02:00Z',
+        notes: encodeTradeNotes({
+          note: 'Chased 9:18 AM opening spike without stop loss',
+          setup: 'Impulse Scalp',
+          candlePattern: 'Extended Chase Candle',
+          emotion: 'fomo',
+          simulatedTimeIst: '09:18',
+        }),
+      },
+      {
+        id: 'demo_coach_4',
+        symbol: 'NIFTY FUT',
+        instrument_type: 'FUTURES',
+        direction: 'SHORT',
+        quantity: 130,
+        lot_size: 65,
+        entry_price: 25825,
+        exit_price: 25860,
+        stop_loss: 25905,
+        target: 25805,
+        status: 'CLOSED',
+        pnl: -4690,
+        created_at: '2026-12-14T04:10:00Z',
+        closed_at: '2026-12-14T04:24:00Z',
+        notes: encodeTradeNotes({
+          note: 'Revenge doubled size after opening loss',
+          setup: 'Impulse Scalp',
+          candlePattern: 'Extended Chase Candle',
+          emotion: 'angry',
+          simulatedTimeIst: '09:40',
+        }),
+      },
+    ];
+    persistLocalDemoTrades(sample);
+    setActiveLedgerTab('COACH');
+    setNotice({ type: 'ok', text: 'Loaded 4 sample practice trades into your local AI Coach & Fitbit Journal.' });
+  };
+
+  const handleSendSelfDigest = async () => {
+    if (!idToken || !fbUser) {
+      setNotice({ type: 'err', text: 'Sign in first so we know which email to send your Weekly AI Coach Digest to.' });
+      return;
+    }
+    setDigestSending(true);
+    try {
+      const freshToken = await fbUser.getIdToken();
+      const res = await fetch('/api/trade/weekly-digest?self=1', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${freshToken}` },
+      });
+      setNotice(
+        res.ok
+          ? { type: 'ok', text: `Weekly AI Coach Digest sent to ${fbUser.email}!` }
+          : { type: 'err', text: 'Could not send weekly digest email right now.' }
+      );
+    } finally {
+      setDigestSending(false);
+    }
+  };
+
+  const scorecardUrl = useMemo(() => {
+    const params = new URLSearchParams({
+      name: fbUser?.displayName || fbUser?.email?.split('@')[0] || 'PaperPe Trader',
+      score: String(behaviorReport.disciplineScore),
+      winRate: String(behaviorReport.winRate),
+      dd: String(behaviorReport.maxDrawdownPct),
+      pnl: String(Math.round(behaviorReport.totalPnl)),
+      trades: String(behaviorReport.closedTrades),
+      setup: behaviorReport.setupStats[0]?.setup || 'VWAP Pullback',
+    });
+    return `/api/trade/scorecard?${params.toString()}`;
+  }, [fbUser, behaviorReport]);
+
   return (
     <div className="min-h-screen bg-theme-soft text-theme-ink">
       {/* Header, Mode Switch & Daily Challenge */}
@@ -935,6 +1094,30 @@ export default function TradePage() {
               <p className="rh-mono mt-1 text-xl font-semibold text-[#009E04] dark:text-[#CCFF00]">
                 {behaviorReport.disciplineScore}/100 · {behaviorReport.winRate}%
               </p>
+            </div>
+          </div>
+
+          {/* 12 AI Trading OS Features Quick-Launch Strip */}
+          <div className="mt-5 rounded-2xl border border-theme-border bg-theme-card p-3.5">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#008f04] dark:text-[#CCFF00]">
+                All 12 AI Trading OS Tools · 1-Click Jump
+              </span>
+              <span className="text-[11px] text-theme-muted">Click any module below to open or focus it</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5 text-[11px]">
+              <button type="button" onClick={() => setActiveLedgerTab('COACH')} className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">01 AI Coach</button>
+              <Link href="/journal" className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">02 Fitbit Journal</Link>
+              <button type="button" onClick={() => setDeskMode('REPLAY')} className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">03 Replay Mode</button>
+              <button type="button" onClick={() => setActiveLedgerTab('OPEN')} className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">04 Daily Challenge</button>
+              <Link href="/contests" className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">05 Community Battles</Link>
+              <Link href="/journal" className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">06 Emotion Tracker</Link>
+              <button type="button" onClick={() => setActiveLedgerTab('COACH')} className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">07 Mistake Detector</button>
+              <button type="button" onClick={() => setDeskMode('REPLAY')} className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">08 Click-Candle X-Ray</button>
+              <button type="button" onClick={() => { setDeskMode('LIVE'); setOrderMode('OPTION_CUSTOM'); }} className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">09 Option Chain + Payoff</button>
+              <a href={scorecardUrl} target="_blank" rel="noopener noreferrer" className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">10 Scorecard PNG</a>
+              <button type="button" onClick={handleSendSelfDigest} className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">11 Coach Email Digest</button>
+              <button type="button" onClick={() => setLockEarlyChop(true)} className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">12 Rule Lockout</button>
             </div>
           </div>
         </div>
@@ -1223,8 +1406,14 @@ export default function TradePage() {
                 ) : (
                   <div className="space-y-3">
                     {openTrades.map((t) => {
-                      const mark = getMarkPrice(t);
-                      const diff = t.direction === 'LONG' ? mark - Number(t.entry_price) : Number(t.entry_price) - mark;
+                      const liveMark = getMarkPrice(t);
+                      const customStr = customExitPrices[t.id];
+                      const effectiveExit =
+                        customStr && Number(customStr) > 0 ? Number(customStr) : liveMark;
+                      const diff =
+                        t.direction === 'LONG'
+                          ? effectiveExit - Number(t.entry_price)
+                          : Number(t.entry_price) - effectiveExit;
                       const livePnl = diff * Number(t.quantity);
                       const meta = decodeTradeNotes(t.notes);
                       return (
@@ -1251,13 +1440,26 @@ export default function TradePage() {
                               )}
                             </div>
                             <p className="rh-mono mt-1 text-xs text-theme-muted">
-                              Entry ₹{Number(t.entry_price).toLocaleString('en-IN')} · Mark ₹{mark.toLocaleString('en-IN')}
+                              Entry ₹{Number(t.entry_price).toLocaleString('en-IN')} · Mark ₹{liveMark.toLocaleString('en-IN')}
                               {t.stop_loss ? ` · SL ₹${Number(t.stop_loss).toLocaleString('en-IN')}` : ' · NO SL ⚠️'}
                               {t.target ? ` · Tgt ₹${Number(t.target).toLocaleString('en-IN')}` : ''}
                             </p>
                           </div>
 
-                          <div className="flex items-center justify-between gap-4 sm:justify-end">
+                          <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+                            <div className="w-24">
+                              <label className="block text-[9px] uppercase text-theme-muted">Exit Price</label>
+                              <input
+                                type="number"
+                                step="0.5"
+                                placeholder={String(liveMark)}
+                                value={customStr ?? ''}
+                                onChange={(e) =>
+                                  setCustomExitPrices((prev) => ({ ...prev, [t.id]: e.target.value }))
+                                }
+                                className="w-full rounded-lg border border-theme-border bg-theme-card px-2 py-1 text-xs rh-mono"
+                              />
+                            </div>
                             <div className="text-right">
                               <p
                                 className={`rh-mono text-sm font-semibold ${
@@ -1266,12 +1468,12 @@ export default function TradePage() {
                               >
                                 {formatInr(livePnl, true)}
                               </p>
-                              <p className="text-[11px] text-theme-muted">Live MTM</p>
+                              <p className="text-[11px] text-theme-muted">Est. MTM</p>
                             </div>
                             <button
                               type="button"
                               disabled={closingId === t.id}
-                              onClick={() => handleCloseTrade(t, mark, 'MANUAL')}
+                              onClick={() => handleCloseTrade(t, effectiveExit, 'MANUAL')}
                               className="inline-flex items-center gap-1 rounded-full bg-[#0d0f0d] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#FF5000] dark:bg-white/10"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -1328,9 +1530,20 @@ export default function TradePage() {
               {activeLedgerTab === 'COACH' && (
                 <div className="space-y-3 text-xs">
                   {behaviorReport.personalizedInsights.length === 0 ? (
-                    <p className="rounded-xl bg-theme-soft p-5 text-theme-muted">
-                      Execute and close at least 2–3 trades (and log your emotions) so your AI Coach can detect your best weekdays, time-window leaks (e.g. 9:15–9:30 AM), and emotion edge.
-                    </p>
+                    <div className="rounded-xl bg-theme-soft p-5">
+                      <p className="text-theme-muted">
+                        Place &amp; square off 2+ trades (in Live or Replay Mode) and tag your emotions so your AI Coach can detect your best weekdays, 9:15–9:30 AM leaks, and emotion edge.
+                      </p>
+                      {!fbUser && (
+                        <button
+                          type="button"
+                          onClick={handleLoadCoachDemoTrades}
+                          className="mt-3 rounded-full bg-[#CCFF00] px-4 py-1.5 text-xs font-semibold text-black"
+                        >
+                          Load 4 Sample Practice Trades to Preview Coach
+                        </button>
+                      )}
+                    </div>
                   ) : (
                     behaviorReport.personalizedInsights.map((ins, idx) => (
                       <div key={idx} className="flex items-start gap-2.5 rounded-xl border border-theme-border bg-theme-soft p-3.5">
@@ -1339,7 +1552,7 @@ export default function TradePage() {
                       </div>
                     ))
                   )}
-                  <div className="grid grid-cols-3 gap-2 pt-2">
+                  <div className="grid grid-cols-3 gap-2 pt-1">
                     <div className="rounded-xl bg-theme-soft p-3">
                       <p className="text-theme-muted">Max Drawdown</p>
                       <p className="rh-mono mt-1 font-semibold">{formatInr(behaviorReport.maxDrawdownInr)} ({behaviorReport.maxDrawdownPct}%)</p>
@@ -1352,6 +1565,33 @@ export default function TradePage() {
                       <p className="text-theme-muted">Revenge Trades</p>
                       <p className="rh-mono mt-1 font-semibold text-[#FF5000]">{behaviorReport.revengeTradesCount}</p>
                     </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-theme-border bg-theme-soft p-3">
+                    <div className="flex flex-wrap gap-2">
+                      <a
+                        href={scorecardUrl}
+                        download="paperpe-discipline-scorecard.png"
+                        className="rounded-full bg-[#CCFF00] px-3.5 py-1.5 text-[11px] font-semibold text-black"
+                      >
+                        Download Discipline Scorecard PNG
+                      </a>
+                      <a
+                        href={scorecardUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-full border border-theme-border bg-theme-card px-3.5 py-1.5 text-[11px] font-semibold"
+                      >
+                        Preview Card ↗
+                      </a>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={digestSending}
+                      onClick={handleSendSelfDigest}
+                      className="rounded-full border border-theme-border bg-theme-card px-3.5 py-1.5 text-[11px] font-semibold hover:border-[#CCFF00]"
+                    >
+                      {digestSending ? 'Sending...' : 'Email Weekly Coach Digest'}
+                    </button>
                   </div>
                 </div>
               )}
@@ -1406,6 +1646,7 @@ export default function TradePage() {
                     selectedPremium={Number(optionPremium) || 100}
                     selectedSide={side}
                     selectedQty={totalQuantity}
+                    onChainMarksUpdated={(marks) => setOptionMarks((prev) => ({ ...prev, ...marks }))}
                     onSelectContract={(picked) => {
                       setOptionSymbol(picked.symbol);
                       setOptionPremium(String(picked.premium));

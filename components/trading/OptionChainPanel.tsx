@@ -20,6 +20,7 @@ interface OptionChainPanelProps {
   selectedPremium: number;
   selectedSide: 'BUY' | 'SELL';
   selectedQty: number;
+  onChainMarksUpdated?: (marks: Record<string, number>) => void;
   onSelectContract: (params: {
     symbol: string;
     premium: number;
@@ -63,6 +64,7 @@ export default function OptionChainPanel({
   selectedPremium,
   selectedSide,
   selectedQty,
+  onChainMarksUpdated,
   onSelectContract,
 }: OptionChainPanelProps) {
   const [chainSymbol, setChainSymbol] = useState<'NIFTY' | 'BANKNIFTY' | 'FINNIFTY'>(symbol);
@@ -72,6 +74,20 @@ export default function OptionChainPanel({
   const [maxPain, setMaxPain] = useState<number | null>(null);
   const [sourceTag, setSourceTag] = useState<string>('Loading chain...');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    setChainSymbol(symbol);
+  }, [symbol]);
+
+  const emitMarks = (target: 'NIFTY' | 'BANKNIFTY' | 'FINNIFTY', strikeRows: StrikeRow[]) => {
+    if (!onChainMarksUpdated) return;
+    const marks: Record<string, number> = {};
+    for (const r of strikeRows) {
+      marks[`${target} ${r.strike} CE`] = r.callLTP;
+      marks[`${target} ${r.strike} PE`] = r.putLTP;
+    }
+    onChainMarksUpdated(marks);
+  };
 
   const loadChain = async (target: 'NIFTY' | 'BANKNIFTY' | 'FINNIFTY') => {
     setLoading(true);
@@ -91,6 +107,7 @@ export default function OptionChainPanel({
           setPcr(data.pcr ?? null);
           setMaxPain(data.maxPainStrike ?? null);
           setSourceTag(`NSE Live (${data.nearestExpiry || 'Nearest'})`);
+          emitMarks(target, filtered);
           return;
         }
       }
@@ -100,11 +117,13 @@ export default function OptionChainPanel({
       setLoading(false);
     }
 
-    setRows(buildReferenceStrikes(spotPrice, STEP_MAP[target]));
+    const fallbackRows = buildReferenceStrikes(spotPrice, STEP_MAP[target]);
+    setRows(fallbackRows);
     setUnderlying(spotPrice);
     setPcr(null);
     setMaxPain(null);
     setSourceTag('Spot-Anchored Chain');
+    emitMarks(target, fallbackRows);
   };
 
   useEffect(() => {
@@ -269,6 +288,14 @@ export default function OptionChainPanel({
           <line x1={10} x2={w - 10} y1={yZero} y2={yZero} stroke="#364035" strokeDasharray="3 3" />
           <polyline fill="none" stroke="#CCFF00" strokeWidth="2.2" points={svgPts} />
         </svg>
+        <div className="mt-1 flex justify-between text-[10px]">
+          <span className="rh-mono text-[#00C805]">
+            Max Profit: {selectedSide === 'BUY' ? 'Unlimited*' : `₹${Math.round(selectedPremium * selectedQty).toLocaleString('en-IN')}`}
+          </span>
+          <span className="rh-mono text-[#FF5000]">
+            Max Loss: {selectedSide === 'BUY' ? `₹${Math.round(selectedPremium * selectedQty).toLocaleString('en-IN')}` : 'Uncapped (Set SL!)'}
+          </span>
+        </div>
       </div>
     </div>
   );

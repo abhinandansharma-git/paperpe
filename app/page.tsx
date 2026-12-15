@@ -901,6 +901,52 @@ export default function PaperPeHome() {
         </div>
       </section>
 
+      {/* AI Trading OS — 12 Modules */}
+      <section className="border-b border-theme-border bg-theme-bg py-20 md:py-24">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div>
+              <p className="rh-kicker">AI Trading OS · 12 Live Modules</p>
+              <h2 className="rh-serif mt-3 text-4xl font-normal leading-[1.03] text-theme-ink md:text-5xl">
+                Charts + Paper Trading + AI Coach + Replay + Community.
+              </h2>
+            </div>
+            <Link href="/trade" className="rh-pill-dark text-xs">
+              Launch All Tools on /trade <ArrowUpRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { title: '01 · AI Trading Coach', desc: 'Instant pre/post-trade debriefs & time-window edge stats.', href: '/trade?tab=coach' },
+              { title: '02 · Fitbit Trade Journal', desc: 'Best weekday, setup win rate, max drawdown & hold time.', href: '/journal' },
+              { title: '03 · Historical Replay Mode', desc: 'Step NIFTY, BANKNIFTY & GOLDM 5m candles with 1x–4x speed.', href: '/trade?mode=replay' },
+              { title: '04 · Daily AI Challenge', desc: 'Morning discipline targets tracked live against today’s trades.', href: '/trade' },
+              { title: '05 · Community Battles', desc: 'Equal ₹10L capital ranked by drawdown & consistency.', href: '/contests' },
+              { title: '06 · Emotion Tracker', desc: 'Correlate Calm, Confident, Fearful, FOMO & Angry to P&L.', href: '/journal' },
+              { title: '07 · Mistake Detector', desc: 'Flags missing SL, 4x R:R inversion, revenge & 9:15–9:30 chop.', href: '/trade' },
+              { title: '08 · Click-Candle X-Ray', desc: 'Tap any chart candle to see liquidity sweeps & RSI divergence.', href: '/trade?mode=replay' },
+              { title: '09 · Option Chain + Payoff', desc: '1-click CE/PE strikes with live SVG expiry payoff curve.', href: '/trade?panel=options' },
+              { title: '10 · Discipline Scorecard PNG', desc: 'Shareable 1200×675 scorecard showing score, DD & win rate.', href: '/journal' },
+              { title: '11 · Weekly Coach Digest', desc: 'Sunday email behavior report & Telegram battle standings.', href: '/journal' },
+              { title: '12 · Personal Rule Lockout', desc: 'Hard-block 9:15–9:30 chop, revenge cooldowns & naked orders.', href: '/trade' },
+            ].map((item) => (
+              <Link
+                key={item.title}
+                href={item.href}
+                className="rounded-2xl border border-theme-border bg-theme-soft p-5 transition hover:border-[#CCFF00]"
+              >
+                <p className="text-sm font-semibold text-theme-ink">{item.title}</p>
+                <p className="mt-1.5 text-xs leading-relaxed text-theme-muted">{item.desc}</p>
+                <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-[#008f04] dark:text-[#CCFF00]">
+                  Open module <ArrowUpRight className="h-3 w-3" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* FAQ */}
       <section className="bg-theme-soft py-24 md:py-28">
         <div className="mx-auto max-w-4xl px-6">

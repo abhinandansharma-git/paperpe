@@ -381,6 +381,49 @@ export default function JournalPage() {
           )}
         </div>
 
+        {/* Shareable Discipline Scorecard Preview */}
+        <div className="mb-8 grid items-center gap-6 rounded-3xl border border-theme-border bg-theme-card p-6 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <p className="rh-kicker">Shareable Report Card</p>
+            <h2 className="rh-serif mt-1 text-2xl font-normal">Your Live Discipline Scorecard</h2>
+            <p className="mt-2 text-xs leading-relaxed text-theme-muted">
+              Generated dynamically from your trades, drawdown &amp; AI Coach score. Download the 1200×675 PNG or share on WhatsApp / X.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <a
+                href={scorecardUrl}
+                download="paperpe-discipline-scorecard.png"
+                className="rh-pill-dark text-xs"
+              >
+                <Download className="h-3.5 w-3.5" /> Download PNG
+              </a>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(`My PaperPe Discipline Score: ${report.disciplineScore}/100 | Win Rate: ${report.winRate}% | Max DD: ${report.maxDrawdownPct}%. Practice free on https://paperpe.in/trade`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rh-pill-outline-light text-xs"
+              >
+                Share on WhatsApp
+              </a>
+              <a
+                href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`My @paperpe_in AI Trading Coach Discipline Score is ${report.disciplineScore}/100 (${report.winRate}% win rate, ${report.maxDrawdownPct}% max DD). Practice free at https://paperpe.in/trade`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rh-pill-outline-light text-xs"
+              >
+                Share on X
+              </a>
+            </div>
+          </div>
+          <div className="lg:col-span-7">
+            <img
+              src={scorecardUrl}
+              alt="PaperPe Discipline Scorecard"
+              className="w-full rounded-2xl border border-theme-border shadow-lg"
+            />
+          </div>
+        </div>
+
         {/* 3 Diagnostic Grids: Weekday + Setup/Candle + Emotion */}
         <div className="mb-8 grid gap-6 lg:grid-cols-3">
           {/* Weekday Breakdown */}
