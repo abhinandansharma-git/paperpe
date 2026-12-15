@@ -171,7 +171,11 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  if (pathname.startsWith('/api/email')) {
+  if (pathname.startsWith('/api/email/inbound')) {
+    if (isRateLimited(`email-inbound:${ip}`, 60, 60_000)) {
+      return NextResponse.json({ error: 'Too many webhook requests.' }, { status: 429 });
+    }
+  } else if (pathname.startsWith('/api/email')) {
     if (isRateLimited(`email:${ip}`, 5, 60_000)) {
       return NextResponse.json({ error: 'Too many email requests.' }, { status: 429 });
     }
