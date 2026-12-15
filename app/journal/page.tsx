@@ -1,267 +1,531 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Plus, Calendar, TrendingUp, TrendingDown, Tag, MessageSquare, Download, Cloud } from 'lucide-react';
+import {
+  AlertTriangle,
+  Brain,
+  Calendar,
+  Cloud,
+  Download,
+  Laptop,
+  MessageSquare,
+  Plus,
+  Sparkles,
+  Tag,
+  TrendingDown,
+  TrendingUp,
+} from 'lucide-react';
 import { subscribeAuthState, syncFirebaseSession } from '@/lib/firebase/client';
+import {
+  EMOTION_OPTIONS,
+  analyzeTraderBehavior,
+  coachSingleTrade,
+  decodeTradeNotes,
+  encodeTradeNotes,
+  type PaperTradeLike,
+  type TraderEmotion,
+} from '@/lib/trading/coach';
+import { DEFAULT_VIRTUAL_CAPITAL } from '@/lib/trading/instruments';
 
-interface JournalEntry {
-  id: string | number;
-  date: string;
-  symbol: string;
-  type: 'BUY' | 'SELL';
-  entry: number;
-  exit: number;
-  qty: number;
-  pnl: number;
-  pnlPct: number;
-  tags: string[];
-  notes: string;
-  emotion: string;
-  rating: number;
-}
+const LOCAL_STORAGE_KEY = 'paperpe_demo_trades_v1';
 
-const sampleJournalEntries: JournalEntry[] = [
-  { id: 1, date: '02 Mar 2026', symbol: 'NIFTY 22400 CE', type: 'BUY', entry: 145, exit: 198, qty: 50, pnl: 2650, pnlPct: 36.5, tags: ['Breakout', 'ORB'], notes: 'Clean breakout above 22350. Entered on retest. Target hit in 45 mins.', emotion: 'confident', rating: 5 },
-  { id: 2, date: '02 Mar 2026', symbol: 'BANKNIFTY 47800 PE', type: 'SELL', entry: 220, exit: 185, qty: 25, pnl: 875, pnlPct: 15.9, tags: ['Mean Reversion'], notes: 'Sold premium expecting theta decay. Worked well.', emotion: 'calm', rating: 4 },
-  { id: 3, date: '01 Mar 2026', symbol: 'RELIANCE', type: 'BUY', entry: 2845, exit: 2812, qty: 10, pnl: -330, pnlPct: -1.2, tags: ['Swing', 'Support'], notes: 'Support broke. Should have waited for confirmation. Lesson learned.', emotion: 'frustrated', rating: 2 },
-  { id: 4, date: '01 Mar 2026', symbol: 'TATASTEEL', type: 'BUY', entry: 142, exit: 156, qty: 100, pnl: 1400, pnlPct: 9.8, tags: ['Momentum', 'Sector'], notes: 'Metal sector strong. Followed sector momentum.', emotion: 'confident', rating: 4 },
-  { id: 5, date: '28 Feb 2026', symbol: 'NIFTY 22200 PE', type: 'BUY', entry: 95, exit: 78, qty: 75, pnl: -1275, pnlPct: -17.8, tags: ['Reversal'], notes: 'Tried to catch falling knife. Wait for confirmation next time.', emotion: 'anxious', rating: 1 },
+const SAMPLE_PREVIEW_TRADES: PaperTradeLike[] = [
+  {
+    id: 'sample-1',
+    symbol: 'NIFTY FUT',
+    instrument_type: 'FUTURES',
+    direction: 'LONG',
+    quantity: 65,
+    lot_size: 65,
+    entry_price: 25680,
+    exit_price: 25765,
+    stop_loss: 25630,
+    target: 25765,
+    status: 'CLOSED',
+    pnl: 5412,
+    created_at: '2026-12-10T04:45:00Z', // 10:15 IST Thu
+    closed_at: '2026-12-10T05:35:00Z',
+    notes: encodeTradeNotes({
+      note: 'Liquidity sweep hammer above VWAP.',
+      setup: 'Liquidity Sweep Reversal',
+      candlePattern: 'Liquidity Sweep Wick',
+      emotion: 'calm',
+      simulatedTimeIst: '10:15',
+    }),
+  },
+  {
+    id: 'sample-2',
+    symbol: 'BANKNIFTY FUT',
+    instrument_type: 'FUTURES',
+    direction: 'SHORT',
+    quantity: 30,
+    lot_size: 30,
+    entry_price: 63920,
+    exit_price: 63790,
+    stop_loss: 63990,
+    target: 63780,
+    status: 'CLOSED',
+    pnl: 3810,
+    created_at: '2026-12-11T05:10:00Z', // 10:40 IST Fri
+    closed_at: '2026-12-11T06:00:00Z',
+    notes: encodeTradeNotes({
+      note: 'Clean VWAP rejection below round number.',
+      setup: 'VWAP Pullback',
+      candlePattern: 'Shooting Star Rejection',
+      emotion: 'confident',
+      simulatedTimeIst: '10:40',
+    }),
+  },
+  {
+    id: 'sample-3',
+    symbol: 'NIFTY FUT',
+    instrument_type: 'FUTURES',
+    direction: 'LONG',
+    quantity: 65,
+    lot_size: 65,
+    entry_price: 25890,
+    exit_price: 25835,
+    stop_loss: null,
+    target: 25920,
+    status: 'CLOSED',
+    pnl: -3680,
+    created_at: '2026-12-14T03:48:00Z', // 09:18 IST Mon (early chop)
+    closed_at: '2026-12-14T04:02:00Z',
+    notes: encodeTradeNotes({
+      note: 'Chased opening spike without stop loss.',
+      setup: 'Impulse Scalp',
+      candlePattern: 'Extended Chase Candle',
+      emotion: 'fomo',
+      simulatedTimeIst: '09:18',
+    }),
+  },
+  {
+    id: 'sample-4',
+    symbol: 'NIFTY FUT',
+    instrument_type: 'FUTURES',
+    direction: 'SHORT',
+    quantity: 130,
+    lot_size: 65,
+    entry_price: 25825,
+    exit_price: 25860,
+    stop_loss: 25905,
+    target: 25805,
+    status: 'CLOSED',
+    pnl: -4690,
+    created_at: '2026-12-14T04:10:00Z', // 8 min after loss -> revenge!
+    closed_at: '2026-12-14T04:24:00Z',
+    notes: encodeTradeNotes({
+      note: 'Doubled size right after opening loss.',
+      setup: 'Impulse Scalp',
+      candlePattern: 'Extended Chase Candle',
+      emotion: 'angry',
+      simulatedTimeIst: '09:40',
+    }),
+  },
 ];
 
-const emotionEmoji: Record<string, string> = {
-  confident: '😎',
-  calm: '😌',
-  anxious: '😰',
-  frustrated: '😤',
-  neutral: '😐',
-};
-
 export default function JournalPage() {
-  const [entries, setEntries] = useState<JournalEntry[]>(sampleJournalEntries);
-  const [syncedFromAccount, setSyncedFromAccount] = useState(false);
-  const [filter, setFilter] = useState<'all' | 'winners' | 'losers'>('all');
+  const [trades, setTrades] = useState<PaperTradeLike[]>(SAMPLE_PREVIEW_TRADES);
+  const [sourceMode, setSourceMode] = useState<'cloud' | 'local' | 'sample'>('sample');
+  const [filter, setFilter] = useState<'all' | 'winners' | 'losers' | 'mistakes'>('all');
+  const [fbUserToken, setFbUserToken] = useState<string | null>(null);
+
+  const loadLocalOrSample = useCallback(() => {
+    try {
+      const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setTrades(parsed);
+          setSourceMode('local');
+          return;
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    setTrades(SAMPLE_PREVIEW_TRADES);
+    setSourceMode('sample');
+  }, []);
 
   useEffect(() => {
     const unsub = subscribeAuthState(async (user) => {
       if (!user) {
-        setEntries(sampleJournalEntries);
-        setSyncedFromAccount(false);
+        setFbUserToken(null);
+        loadLocalOrSample();
         return;
       }
       try {
         const token = await syncFirebaseSession(user);
+        setFbUserToken(token);
         const res = await fetch('/api/trade', { headers: { Authorization: `Bearer ${token}` } });
-        if (!res.ok) return;
+        if (!res.ok) {
+          loadLocalOrSample();
+          return;
+        }
         const data = await res.json();
-        const closed = (data.trades || []).filter((t: any) => t.status === 'CLOSED');
-        if (closed.length > 0) {
-          const mapped: JournalEntry[] = closed.map((t: any) => {
-            const entryPrice = Number(t.entry_price || 0);
-            const exitPrice = Number(t.exit_price || entryPrice);
-            const qty = Number(t.quantity || 1);
-            const pnl = Number(t.pnl || 0);
-            const notional = Math.max(1, entryPrice * qty);
-            return {
-              id: t.id,
-              date: new Date(t.closed_at || t.created_at).toLocaleDateString('en-IN', {
-                day: '2-digit',
-                month: 'short',
-                year: 'numeric',
-              }),
-              symbol: String(t.symbol),
-              type: t.direction === 'SHORT' ? 'SELL' : 'BUY',
-              entry: entryPrice,
-              exit: exitPrice,
-              qty,
-              pnl,
-              pnlPct: Number(((pnl / notional) * 100).toFixed(2)),
-              tags: [String(t.instrument_type || 'FUTURES')],
-              notes: String(t.notes || 'Executed on PaperPe ₹10L Virtual Desk'),
-              emotion: pnl >= 0 ? 'confident' : 'calm',
-              rating: pnl >= 0 ? 4 : 3,
-            };
-          });
-          setEntries(mapped);
-          setSyncedFromAccount(true);
+        if (Array.isArray(data.trades) && data.trades.length > 0) {
+          setTrades(data.trades);
+          setSourceMode('cloud');
+        } else {
+          loadLocalOrSample();
         }
       } catch {
-        // fallback cleanly to sample preview
+        loadLocalOrSample();
       }
     });
     return () => unsub();
-  }, []);
+  }, [loadLocalOrSample]);
+
+  const report = useMemo(() => analyzeTraderBehavior(trades, DEFAULT_VIRTUAL_CAPITAL), [trades]);
+
+  const updateEmotion = async (trade: PaperTradeLike, emotion: TraderEmotion) => {
+    if (sourceMode === 'sample') return;
+    if (sourceMode === 'cloud' && fbUserToken) {
+      const res = await fetch('/api/trade', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${fbUserToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ action: 'UPDATE_EMOTION', tradeId: trade.id, emotion }),
+      });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.trades)) {
+        setTrades(data.trades);
+      }
+    } else if (sourceMode === 'local') {
+      const updated = trades.map((t) => {
+        if (t.id !== trade.id) return t;
+        const meta = decodeTradeNotes(t.notes);
+        return { ...t, notes: encodeTradeNotes({ ...meta, emotion }) };
+      });
+      setTrades(updated);
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updated));
+      } catch {
+        // ignore
+      }
+    }
+  };
+
+  const visibleTrades = useMemo(() => {
+    const closedOrOpen = trades;
+    return closedOrOpen.filter((t) => {
+      const pnl = Number(t.pnl || 0);
+      const mistakes = coachSingleTrade(t, trades, DEFAULT_VIRTUAL_CAPITAL).mistakes;
+      if (filter === 'winners') return t.status === 'CLOSED' && pnl > 0;
+      if (filter === 'losers') return t.status === 'CLOSED' && pnl < 0;
+      if (filter === 'mistakes') return mistakes.length > 0;
+      return true;
+    });
+  }, [trades, filter]);
 
   const exportCsv = () => {
-    const header = ['Date', 'Symbol', 'Side', 'Entry', 'Exit', 'Qty', 'NetPnL', 'ReturnPct', 'Notes'];
-    const rows = entries.map((e) => [
-      e.date,
-      e.symbol,
-      e.type,
-      e.entry,
-      e.exit,
-      e.qty,
-      e.pnl,
-      e.pnlPct,
-      `"${String(e.notes).replace(/"/g, '""')}"`,
-    ]);
+    const header = ['Date', 'Symbol', 'Side', 'Entry', 'Exit', 'Qty', 'Status', 'NetPnL', 'Setup', 'Pattern', 'Emotion', 'Notes'];
+    const rows = trades.map((t) => {
+      const m = decodeTradeNotes(t.notes);
+      return [
+        new Date(t.created_at).toLocaleDateString('en-IN'),
+        t.symbol,
+        t.direction,
+        t.entry_price,
+        t.exit_price ?? '',
+        t.quantity,
+        t.status,
+        t.pnl ?? '',
+        m.setup || '',
+        m.candlePattern || '',
+        m.emotion || '',
+        `"${m.note.replace(/"/g, '""')}"`,
+      ];
+    });
     const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'paperpe-trade-journal.csv';
+    a.download = 'paperpe-fitbit-journal.csv';
     a.click();
     URL.revokeObjectURL(url);
   };
 
-  const visibleEntries = entries.filter((e) => {
-    if (filter === 'winners') return e.pnl > 0;
-    if (filter === 'losers') return e.pnl < 0;
-    return true;
-  });
-
-  const totalPnl = entries.reduce((sum, e) => sum + e.pnl, 0);
-  const winRate = entries.length > 0 ? ((entries.filter((e) => e.pnl > 0).length / entries.length) * 100).toFixed(0) : '0';
-
   return (
     <div className="min-h-screen bg-theme-soft text-theme-ink">
-      <section className="border-b border-theme-border bg-theme-bg px-6 py-12">
+      <section className="border-b border-theme-border bg-theme-bg px-6 py-11">
         <div className="mx-auto flex max-w-6xl flex-col justify-between gap-6 md:flex-row md:items-end">
           <div>
-            <p className="rh-kicker">Execution Ledger</p>
-            <h1 className="rh-serif mt-2 text-4xl font-normal">Trade Journal</h1>
-            <p className="mt-2 text-sm text-theme-muted">
-              {syncedFromAccount
-                ? 'Synced live from your PaperPe ₹10L virtual trading desk.'
-                : 'Preview ledger below — execute and close trades on /trade to populate your personal synced history.'}
+            <p className="rh-kicker">Fitbit for Traders · AI Behavioral Ledger</p>
+            <h1 className="rh-serif mt-2 text-4xl font-normal">Trade Journal That Teaches</h1>
+            <p className="mt-2 max-w-2xl text-sm text-theme-muted">
+              {sourceMode === 'cloud'
+                ? 'Synced live with your PaperPe ₹10L cloud account — diagnosing weekdays, setups, candle leaks & emotions.'
+                : sourceMode === 'local'
+                  ? 'Loaded from your local browser practice desk — sign in to sync across devices.'
+                  : 'Sample diagnostic preview below — place trades on /trade to unlock your personal AI behavior audit.'}
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            {syncedFromAccount && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00C805]/40 bg-[#00C805]/10 px-3.5 py-2 text-xs font-medium text-[#008f04] dark:text-[#CCFF00]">
-                <Cloud className="h-3.5 w-3.5" /> Account Synced
-              </span>
-            )}
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-theme-border bg-theme-card px-3.5 py-2 text-xs font-medium">
+              {sourceMode === 'cloud' ? <Cloud className="h-3.5 w-3.5 text-[#00C805]" /> : <Laptop className="h-3.5 w-3.5" />}
+              {sourceMode === 'cloud' ? 'Cloud Synced' : sourceMode === 'local' ? 'Browser Demo' : 'Sample Preview'}
+            </span>
             <button type="button" onClick={exportCsv} className="rh-pill-outline-light text-xs">
               <Download className="h-3.5 w-3.5" /> Export CSV
             </button>
             <Link href="/trade" className="rh-pill-dark text-xs">
-              <Plus className="h-4 w-4" /> New Trade on Desk
+              <Plus className="h-4 w-4" /> Trade &amp; Replay
             </Link>
           </div>
         </div>
       </section>
 
-      <main className="mx-auto max-w-6xl px-6 py-10">
-        <div className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-4">
-          <div className="rh-surface-panel p-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-theme-muted">Total P&amp;L</p>
-            <p className={`rh-mono mt-2 text-2xl font-semibold ${totalPnl >= 0 ? 'text-[#009E04] dark:text-[#00C805]' : 'text-[#e04400] dark:text-[#FF5000]'}`}>
-              {totalPnl >= 0 ? '+' : ''}₹{totalPnl.toLocaleString('en-IN')}
+      <main className="mx-auto max-w-6xl px-6 py-9">
+        {/* Top Fitbit KPIs */}
+        <div className="mb-7 grid grid-cols-2 gap-4 md:grid-cols-6">
+          <div className="rh-surface-panel p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-theme-muted">Net P&amp;L</p>
+            <p className={`rh-mono mt-1.5 text-xl font-semibold ${report.totalPnl >= 0 ? 'text-[#009E04] dark:text-[#00C805]' : 'text-[#e04400] dark:text-[#FF5000]'}`}>
+              {report.totalPnl >= 0 ? '+' : '-'}₹{Math.abs(Math.round(report.totalPnl)).toLocaleString('en-IN')}
             </p>
           </div>
-          <div className="rh-surface-panel p-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-theme-muted">Win Rate</p>
-            <p className="rh-mono mt-2 text-2xl font-semibold">{winRate}%</p>
+          <div className="rh-surface-panel p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-theme-muted">Win Rate</p>
+            <p className="rh-mono mt-1.5 text-xl font-semibold">{report.winRate}%</p>
           </div>
-          <div className="rh-surface-panel p-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-theme-muted">Logged Trades</p>
-            <p className="rh-mono mt-2 text-2xl font-semibold">{entries.length}</p>
-          </div>
-          <div className="rh-surface-panel p-5">
-            <p className="rh-kicker">Avg Discipline</p>
-            <p className="rh-mono mt-2 text-2xl font-semibold">
-              {(entries.reduce((s, e) => s + e.rating, 0) / entries.length).toFixed(1)} / 5
+          <div className="rh-surface-panel p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-theme-muted">Discipline</p>
+            <p className="rh-mono mt-1.5 text-xl font-semibold text-[#008f04] dark:text-[#CCFF00]">
+              {report.disciplineScore}/100
             </p>
+          </div>
+          <div className="rh-surface-panel p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-theme-muted">Max Drawdown</p>
+            <p className="rh-mono mt-1.5 text-xl font-semibold text-[#FF5000]">
+              {report.maxDrawdownPct}%
+            </p>
+          </div>
+          <div className="rh-surface-panel p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-theme-muted">Avg Hold Time</p>
+            <p className="rh-mono mt-1.5 text-xl font-semibold">{report.avgHoldMinutes}m</p>
+          </div>
+          <div className="rh-surface-panel p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-theme-muted">Revenge Trades</p>
+            <p className="rh-mono mt-1.5 text-xl font-semibold text-[#FF5000]">{report.revengeTradesCount}</p>
           </div>
         </div>
 
-        <div className="mb-6 flex flex-wrap gap-2">
-          {(['all', 'winners', 'losers'] as const).map((f) => (
+        {/* AI Trading Coach Personalized Diagnosis */}
+        <div className="mb-8 rounded-3xl border border-[#CCFF00]/30 bg-theme-card p-6">
+          <div className="mb-3 flex items-center gap-2">
+            <Brain className="h-5 w-5 text-[#008f04] dark:text-[#CCFF00]" />
+            <h2 className="text-base font-semibold">AI Coach Pattern Diagnosis</h2>
+          </div>
+          {report.personalizedInsights.length === 0 ? (
+            <p className="text-sm text-theme-muted">Close more trades and log emotions to unlock personalized edge discoveries.</p>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {report.personalizedInsights.map((ins, i) => (
+                <div key={i} className="flex items-start gap-2.5 rounded-2xl border border-theme-border bg-theme-soft p-3.5 text-sm">
+                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#008f04] dark:text-[#CCFF00]" />
+                  <span>{ins}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* 3 Diagnostic Grids: Weekday + Setup/Candle + Emotion */}
+        <div className="mb-8 grid gap-6 lg:grid-cols-3">
+          {/* Weekday Breakdown */}
+          <div className="rh-surface-panel p-5">
+            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider">Weekday Edge</h3>
+            <div className="space-y-2.5 text-xs">
+              {report.weekdayStats.length === 0 ? (
+                <p className="text-theme-muted">No closed trades yet.</p>
+              ) : (
+                report.weekdayStats.map((w) => (
+                  <div key={w.day} className="flex items-center justify-between rounded-xl bg-theme-soft px-3 py-2">
+                    <span className="font-semibold">{w.day} ({w.trades})</span>
+                    <span className="rh-mono text-theme-muted">{w.winRate}% win</span>
+                    <span className={`rh-mono font-semibold ${w.pnl >= 0 ? 'text-[#00C805]' : 'text-[#FF5000]'}`}>
+                      {w.pnl >= 0 ? '+' : '-'}₹{Math.abs(w.pnl).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Setup & Candle Performance */}
+          <div className="rh-surface-panel p-5">
+            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider">Setup &amp; Candle Win Rates</h3>
+            <div className="space-y-2.5 text-xs">
+              {report.setupStats.slice(0, 3).map((s) => (
+                <div key={s.setup} className="flex items-center justify-between rounded-xl bg-theme-soft px-3 py-2">
+                  <span className="truncate font-semibold">{s.setup}</span>
+                  <span className={`rh-mono font-semibold ${s.pnl >= 0 ? 'text-[#00C805]' : 'text-[#FF5000]'}`}>
+                    {s.winRate}% ({s.trades})
+                  </span>
+                </div>
+              ))}
+              {report.candleStats.slice(0, 2).map((c) => (
+                <div key={c.pattern} className="flex items-center justify-between rounded-xl border border-theme-border px-3 py-2">
+                  <span className="truncate text-theme-muted">Candle: {c.pattern}</span>
+                  <span className="rh-mono font-semibold">{c.winRate}%</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Emotion Correlation */}
+          <div className="rh-surface-panel p-5">
+            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider">Emotion vs P&amp;L</h3>
+            <div className="space-y-2 text-xs">
+              {report.emotionStats.map((em) => (
+                <div key={em.emotion} className="flex items-center justify-between rounded-xl bg-theme-soft px-3 py-2">
+                  <span>
+                    {em.emoji} <strong>{em.label}</strong> ({em.trades})
+                  </span>
+                  <span className="rh-mono text-theme-muted">{em.winRate}%</span>
+                  <span className={`rh-mono font-semibold ${em.pnl >= 0 ? 'text-[#00C805]' : 'text-[#FF5000]'}`}>
+                    {em.pnl >= 0 ? '+' : '-'}₹{Math.abs(em.pnl).toLocaleString('en-IN')}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Filters */}
+        <div className="mb-5 flex flex-wrap gap-2">
+          {(['all', 'winners', 'losers', 'mistakes'] as const).map((f) => (
             <button
               key={f}
+              type="button"
               onClick={() => setFilter(f)}
-              className={`rounded-full px-4 py-2 text-xs font-semibold capitalize transition-all ${
+              className={`rounded-full px-4 py-2 text-xs font-semibold capitalize transition ${
                 filter === f
                   ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
                   : 'border border-theme-border bg-theme-card text-theme-muted'
               }`}
             >
-              {f}
+              {f === 'mistakes' ? 'With Mistakes' : f}
             </button>
           ))}
         </div>
 
+        {/* Trade Ledger Cards */}
         <div className="space-y-4">
-          {visibleEntries.map((entry) => (
-            <div key={entry.id} className="rh-surface-panel p-6">
-              <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  <div
-                    className={`flex h-12 w-12 items-center justify-center rounded-2xl ${
-                      entry.pnl >= 0
-                        ? 'bg-[#00C805]/15 text-[#009E04] dark:text-[#00C805]'
-                        : 'bg-[#FF5000]/15 text-[#e04400] dark:text-[#FF5000]'
-                    }`}
-                  >
-                    {entry.pnl >= 0 ? <TrendingUp className="h-5 w-5" /> : <TrendingDown className="h-5 w-5" />}
-                  </div>
-                  <div>
-                    <p className="text-lg font-semibold">{entry.symbol}</p>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-3 text-xs text-theme-muted">
-                      <span className="flex items-center gap-1">
-                        <Calendar className="h-3 w-3" /> {entry.date}
-                      </span>
-                      <span className={`font-semibold ${entry.type === 'BUY' ? 'text-[#009E04] dark:text-[#00C805]' : 'text-[#e04400] dark:text-[#FF5000]'}`}>
-                        {entry.type}
-                      </span>
-                      <span className="rh-mono">Qty: {entry.qty}</span>
+          {visibleTrades.map((trade) => {
+            const meta = decodeTradeNotes(trade.notes);
+            const coach = coachSingleTrade(trade, trades, DEFAULT_VIRTUAL_CAPITAL);
+            const pnl = Number(trade.pnl || 0);
+            const emObj = EMOTION_OPTIONS.find((e) => e.id === meta.emotion);
+
+            return (
+              <div key={trade.id} className="rh-surface-panel p-6">
+                <div className="mb-3 flex flex-wrap items-start justify-between gap-4">
+                  <div className="flex items-center gap-4">
+                    <div
+                      className={`flex h-11 w-11 items-center justify-center rounded-2xl ${
+                        pnl >= 0
+                          ? 'bg-[#00C805]/15 text-[#009E04] dark:text-[#00C805]'
+                          : 'bg-[#FF5000]/15 text-[#e04400] dark:text-[#FF5000]'
+                      }`}
+                    >
+                      {pnl >= 0 ? <TrendingUp className="h-5 w-5" /> : <TrendingDown className="h-5 w-5" />}
+                    </div>
+                    <div>
+                      <p className="text-lg font-semibold">{trade.symbol}</p>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-3 text-xs text-theme-muted">
+                        <span className="flex items-center gap-1">
+                          <Calendar className="h-3 w-3" /> {new Date(trade.created_at).toLocaleDateString('en-IN')}
+                        </span>
+                        <span className="font-semibold">{trade.direction}</span>
+                        <span className="rh-mono">Qty: {trade.quantity}</span>
+                        {meta.mode === 'REPLAY' && (
+                          <span className="rounded bg-[#CCFF00]/15 px-2 py-0.5 text-[10px] font-semibold text-[#008f04] dark:text-[#CCFF00]">
+                            REPLAY
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-                <div className="text-right">
-                  <p className={`rh-mono text-xl font-semibold ${entry.pnl >= 0 ? 'text-[#009E04] dark:text-[#00C805]' : 'text-[#e04400] dark:text-[#FF5000]'}`}>
-                    {entry.pnl >= 0 ? '+' : ''}₹{entry.pnl.toLocaleString('en-IN')}
-                  </p>
-                  <p className={`rh-mono text-xs ${entry.pnl >= 0 ? 'text-[#009E04] dark:text-[#00C805]' : 'text-[#e04400] dark:text-[#FF5000]'}`}>
-                    {entry.pnl >= 0 ? '+' : ''}
-                    {entry.pnlPct}%
-                  </p>
-                </div>
-              </div>
 
-              <div className="mb-4 flex flex-wrap items-center gap-3 text-xs text-theme-muted">
-                <span className="rh-mono rounded-full bg-theme-soft px-3 py-1">Entry ₹{entry.entry}</span>
-                <span>→</span>
-                <span className="rh-mono rounded-full bg-theme-soft px-3 py-1">Exit ₹{entry.exit}</span>
-                <span className="text-lg">{emotionEmoji[entry.emotion]}</span>
-                <div className="ml-auto flex gap-0.5 text-sm">
-                  {[1, 2, 3, 4, 5].map((s) => (
-                    <span key={s} className={s <= entry.rating ? 'text-[#009E04] dark:text-[#CCFF00]' : 'text-theme-border'}>
-                      ★
+                  <div className="text-right">
+                    {trade.status === 'CLOSED' ? (
+                      <p className={`rh-mono text-xl font-semibold ${pnl >= 0 ? 'text-[#009E04] dark:text-[#00C805]' : 'text-[#e04400] dark:text-[#FF5000]'}`}>
+                        {pnl >= 0 ? '+' : '-'}₹{Math.abs(Math.round(pnl)).toLocaleString('en-IN')}
+                      </p>
+                    ) : (
+                      <span className="rounded-full bg-[#CCFF00]/15 px-3 py-1 text-xs font-semibold text-[#008f04] dark:text-[#CCFF00]">
+                        OPEN POSITION
+                      </span>
+                    )}
+                    <p className="rh-mono mt-0.5 text-xs text-theme-muted">Coach Score: {coach.score}/100</p>
+                  </div>
+                </div>
+
+                <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+                  <span className="rh-mono rounded-full bg-theme-soft px-3 py-1">Entry ₹{trade.entry_price}</span>
+                  {trade.exit_price && <span className="rh-mono rounded-full bg-theme-soft px-3 py-1">Exit ₹{trade.exit_price}</span>}
+                  {meta.setup && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#0d0f0d] px-3 py-1 text-[11px] font-medium text-[#CCFF00] dark:bg-[#CCFF00]/15">
+                      <Tag className="h-3 w-3" /> {meta.setup}
                     </span>
-                  ))}
+                  )}
+                  {meta.candlePattern && (
+                    <span className="rounded-full border border-theme-border px-3 py-1 text-[11px] text-theme-muted">
+                      {meta.candlePattern}
+                    </span>
+                  )}
+                  {emObj && <span className="rounded-full bg-theme-soft px-3 py-1">{emObj.emoji} {emObj.label}</span>}
                 </div>
-              </div>
 
-              <div className="mb-3 flex flex-wrap gap-2">
-                {entry.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="inline-flex items-center gap-1 rounded-full bg-[#0d0f0d] px-3 py-1 text-[11px] font-medium text-[#CCFF00] dark:bg-[#CCFF00]/15"
-                  >
-                    <Tag className="h-3 w-3" /> {tag}
-                  </span>
-                ))}
-              </div>
+                {meta.note && (
+                  <div className="mb-3 flex items-start gap-2 rounded-2xl bg-theme-soft p-3 text-xs text-theme-muted">
+                    <MessageSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-theme-ink" />
+                    <span>{meta.note}</span>
+                  </div>
+                )}
 
-              <div className="flex items-start gap-2 rounded-2xl bg-theme-soft p-3.5 text-sm text-theme-muted">
-                <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-theme-ink" />
-                {entry.notes}
+                {coach.mistakes.length > 0 && (
+                  <div className="mb-3 space-y-1 rounded-2xl border border-[#FF5000]/30 bg-[#FF5000]/10 p-3 text-xs">
+                    {coach.mistakes.map((m) => (
+                      <p key={m.code} className="flex items-start gap-1.5 text-[#e04400] dark:text-[#FF5000]">
+                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <span>
+                          <strong>{m.title}:</strong> {m.recommendation}
+                        </span>
+                      </p>
+                    ))}
+                  </div>
+                )}
+
+                {sourceMode !== 'sample' && (
+                  <div className="flex flex-wrap items-center gap-1.5 border-t border-theme-border pt-3 text-[11px]">
+                    <span className="mr-1 text-theme-muted">Emotion:</span>
+                    {EMOTION_OPTIONS.map((em) => (
+                      <button
+                        key={em.id}
+                        type="button"
+                        onClick={() => updateEmotion(trade, em.id)}
+                        className={`rounded-full px-2.5 py-1 transition ${
+                          meta.emotion === em.id
+                            ? 'bg-[#CCFF00] font-semibold text-black'
+                            : 'bg-theme-soft text-theme-muted hover:text-theme-ink'
+                        }`}
+                      >
+                        {em.emoji} {em.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </main>
     </div>

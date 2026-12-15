@@ -1,5 +1,6 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { TRADE_INSTRUMENTS } from '@/lib/trading/instruments';
+import { REPLAY_SESSIONS, type CandleBar } from '@/lib/trading/replay-sessions';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,7 +41,80 @@ async function fetchYahooMeta(yahooSymbol: string): Promise<{ price: number; pre
   }
 }
 
-export async function GET() {
+async function fetchYahooIntradayCandles(instId: string): Promise<{ candles: CandleBar[]; sourceLabel: string }> {
+  const inst = TRADE_INSTRUMENTS.find((i) => i.id === instId) || TRADE_INSTRUMENTS[0];
+  try {
+    const [chartRes, fxRes] = await Promise.all([
+      fetch(
+        `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(inst.yahooSymbol)}?interval=5m&range=1d`,
+        { headers: { 'User-Agent': 'Mozilla/5.0' }, cache: 'no-store' }
+      ),
+      inst.fxAdjusted
+        ? fetch('https://query1.finance.yahoo.com/v8/finance/chart/USDINR=X?interval=1d&range=1d', {
+            headers: { 'User-Agent': 'Mozilla/5.0' },
+            cache: 'no-store',
+          })
+        : Promise.resolve(null),
+    ]);
+
+    let fxMultiplier = 1;
+    if (inst.fxAdjusted && fxRes?.ok) {
+      const fxJson = await fxRes.json();
+      const fx = Number(fxJson?.chart?.result?.[0]?.meta?.regularMarketPrice || 84.5);
+      fxMultiplier = inst.fxAdjusted === 'GOLDM_10G' ? (fx / 31.1034768) * 10 : fx;
+    }
+
+    if (chartRes.ok) {
+      const json = await chartRes.json();
+      const result = json?.chart?.result?.[0];
+      const timestamps: number[] = result?.timestamp || [];
+      const q = result?.indicators?.quote?.[0] || {};
+      const bars: CandleBar[] = [];
+
+      for (let i = 0; i < timestamps.length; i++) {
+        const o = Number(q.open?.[i]);
+        const h = Number(q.high?.[i]);
+        const l = Number(q.low?.[i]);
+        const c = Number(q.close?.[i]);
+        if (!o || !h || !l || !c || Number.isNaN(c)) continue;
+        const t = new Date(timestamps[i] * 1000).toLocaleTimeString('en-GB', {
+          timeZone: 'Asia/Kolkata',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        });
+        const scale = (v: number) =>
+          inst.tickSize >= 1 ? Math.round(v * fxMultiplier) : Number((v * fxMultiplier).toFixed(2));
+        bars.push({
+          time: t,
+          open: scale(o),
+          high: scale(h),
+          low: scale(l),
+          close: scale(c),
+          volume: Math.max(1000, Math.round(Number(q.volume?.[i] || 15000))),
+        });
+      }
+
+      if (bars.length >= 10) {
+        return { candles: bars.slice(-60), sourceLabel: 'Live 5m Intraday Feed' };
+      }
+    }
+  } catch {
+    // Fall back cleanly to reference replay candles when intraday feed unavailable
+  }
+
+  const matchedSession =
+    REPLAY_SESSIONS.find((s) => s.symbol === inst.symbol) || REPLAY_SESSIONS[0];
+  return { candles: matchedSession.candles, sourceLabel: 'Reference Session Structure' };
+}
+
+export async function GET(req: NextRequest) {
+  const candleInstId = req.nextUrl.searchParams.get('candles');
+  if (candleInstId) {
+    const data = await fetchYahooIntradayCandles(candleInstId);
+    return NextResponse.json({ instId: candleInstId, ...data });
+  }
+
   if (CACHE.ts > 0 && Date.now() - CACHE.ts < CACHE_TTL_MS && Object.keys(CACHE.payload.quotes).length > 0) {
     return NextResponse.json({ ...CACHE.payload, cached: true });
   }
@@ -63,7 +137,6 @@ export async function GET() {
       let sourceLabel = 'Yahoo Live Spot';
 
       if (inst.fxAdjusted === 'GOLDM_10G') {
-        // Global COMEX gold USD/oz converted to INR per 10g parity estimate
         price = (raw.price * fxRate / 31.1034768) * 10;
         prev = (raw.previousClose * fxPrev / 31.1034768) * 10;
         sourceLabel = 'COMEX/INR Parity';

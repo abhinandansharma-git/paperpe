@@ -11,6 +11,12 @@ import {
   inferExchangeFromSymbol,
   type InstrumentType,
 } from '@/lib/trading/instruments';
+import {
+  coachSingleTrade,
+  decodeTradeNotes,
+  encodeTradeNotes,
+  type TraderEmotion,
+} from '@/lib/trading/coach';
 
 export const dynamic = 'force-dynamic';
 
@@ -76,7 +82,7 @@ async function reconcileAccountAndFetchTrades(supabaseAdmin: any, userId: string
     .select('*')
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
-    .limit(100);
+    .limit(120);
 
   if (error) {
     throw new Error(error.message);
@@ -120,7 +126,7 @@ export async function GET(req: NextRequest) {
       .select('*')
       .eq('user_id', profile.id)
       .order('created_at', { ascending: false })
-      .limit(100);
+      .limit(120);
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
@@ -164,11 +170,8 @@ export async function POST(req: NextRequest) {
       const entryPrice = Number(body.entry_price || 0);
       const stopLoss = body.stop_loss ? Number(body.stop_loss) : null;
       const target = body.target ? Number(body.target) : null;
-      const notes = typeof body.notes === 'string' ? body.notes.trim().slice(0, 400) : null;
 
-      if (!symbol) {
-        return NextResponse.json({ error: 'Symbol is required' }, { status: 400 });
-      }
+      if (!symbol) return NextResponse.json({ error: 'Symbol is required' }, { status: 400 });
       if (direction !== 'LONG' && direction !== 'SHORT') {
         return NextResponse.json({ error: 'Direction must be LONG or SHORT' }, { status: 400 });
       }
@@ -178,6 +181,17 @@ export async function POST(req: NextRequest) {
       if (!Number.isFinite(entryPrice) || entryPrice <= 0) {
         return NextResponse.json({ error: 'Entry price must be positive' }, { status: 400 });
       }
+
+      const encodedNotes = encodeTradeNotes({
+        note: typeof body.notes === 'string' ? body.notes : '',
+        setup: typeof body.setup === 'string' ? body.setup : undefined,
+        emotion: typeof body.emotion === 'string' ? (body.emotion as TraderEmotion) : undefined,
+        candlePattern: typeof body.candlePattern === 'string' ? body.candlePattern : undefined,
+        mode: body.mode === 'REPLAY' ? 'REPLAY' : 'LIVE',
+        replaySessionId: typeof body.replaySessionId === 'string' ? body.replaySessionId : undefined,
+        challengeId: typeof body.challengeId === 'string' ? body.challengeId : undefined,
+        simulatedTimeIst: typeof body.simulatedTimeIst === 'string' ? body.simulatedTimeIst : undefined,
+      });
 
       const { data: trade, error } = await supabaseAdmin
         .from('paper_trades')
@@ -192,7 +206,7 @@ export async function POST(req: NextRequest) {
           stop_loss: stopLoss && Number.isFinite(stopLoss) ? Number(stopLoss.toFixed(2)) : null,
           target: target && Number.isFinite(target) ? Number(target.toFixed(2)) : null,
           status: 'OPEN',
-          notes,
+          notes: encodedNotes || null,
         })
         .select('*')
         .single();
@@ -202,13 +216,15 @@ export async function POST(req: NextRequest) {
       }
 
       const synced = await reconcileAccountAndFetchTrades(supabaseAdmin, profile.id);
-      return NextResponse.json({ success: true, trade, ...synced });
+      const coach = coachSingleTrade(trade, synced.trades, Number(synced.account?.virtual_balance || DEFAULT_VIRTUAL_CAPITAL));
+      return NextResponse.json({ success: true, trade, coach, ...synced });
     }
 
     if (action === 'CLOSE') {
       const tradeId = String(body.tradeId || '').trim();
       const exitPrice = Number(body.exit_price || 0);
       const closeReason = typeof body.closeReason === 'string' ? body.closeReason.trim().slice(0, 40) : 'MANUAL';
+      const postEmotion = typeof body.emotion === 'string' ? (body.emotion as TraderEmotion) : undefined;
 
       if (!tradeId || !Number.isFinite(exitPrice) || exitPrice <= 0) {
         return NextResponse.json({ error: 'Valid tradeId and positive exit_price required' }, { status: 400 });
@@ -241,8 +257,12 @@ export async function POST(req: NextRequest) {
       });
 
       const netPnl = Number((grossPnl - charges.total).toFixed(2));
-      const baseNote = openTrade.notes ? `${openTrade.notes} · ` : '';
-      const updatedNotes = `${baseNote}Closed (${closeReason}) · Gross ₹${grossPnl.toFixed(0)} · Charges ₹${charges.total.toFixed(2)}`.slice(0, 480);
+      const existingMeta = decodeTradeNotes(openTrade.notes);
+      const updatedNotes = encodeTradeNotes({
+        ...existingMeta,
+        emotion: postEmotion || existingMeta.emotion,
+        chargesText: `Closed (${closeReason}) · Gross ₹${grossPnl.toFixed(0)} · Charges ₹${charges.total.toFixed(2)}`,
+      });
 
       const { data: closedTrade, error: updateErr } = await supabaseAdmin
         .from('paper_trades')
@@ -263,7 +283,49 @@ export async function POST(req: NextRequest) {
       }
 
       const synced = await reconcileAccountAndFetchTrades(supabaseAdmin, profile.id);
-      return NextResponse.json({ success: true, trade: closedTrade, charges, ...synced });
+      const coach = coachSingleTrade(closedTrade, synced.trades, Number(synced.account?.virtual_balance || DEFAULT_VIRTUAL_CAPITAL));
+      return NextResponse.json({ success: true, trade: closedTrade, charges, coach, ...synced });
+    }
+
+    if (action === 'UPDATE_EMOTION') {
+      const tradeId = String(body.tradeId || '').trim();
+      const emotion = String(body.emotion || '').trim() as TraderEmotion;
+      if (!tradeId || !emotion) {
+        return NextResponse.json({ error: 'tradeId and emotion required' }, { status: 400 });
+      }
+
+      const { data: tradeRow, error: fetchErr } = await supabaseAdmin
+        .from('paper_trades')
+        .select('*')
+        .eq('id', tradeId)
+        .eq('user_id', profile.id)
+        .single();
+
+      if (fetchErr || !tradeRow) {
+        return NextResponse.json({ error: 'Trade not found' }, { status: 404 });
+      }
+
+      const existingMeta = decodeTradeNotes(tradeRow.notes);
+      const nextNotes = encodeTradeNotes({
+        ...existingMeta,
+        emotion,
+        note: typeof body.note === 'string' ? body.note : existingMeta.note,
+      });
+
+      const { data: updated, error: updateErr } = await supabaseAdmin
+        .from('paper_trades')
+        .update({ notes: nextNotes })
+        .eq('id', tradeId)
+        .eq('user_id', profile.id)
+        .select('*')
+        .single();
+
+      if (updateErr) {
+        return NextResponse.json({ error: updateErr.message }, { status: 500 });
+      }
+
+      const synced = await reconcileAccountAndFetchTrades(supabaseAdmin, profile.id);
+      return NextResponse.json({ success: true, trade: updated, ...synced });
     }
 
     if (action === 'RESET') {

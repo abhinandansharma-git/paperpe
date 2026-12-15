@@ -1,67 +1,140 @@
 'use client';
 
-import { BarChart3, TrendingUp, Target, Clock, PieChart, Activity, Award, Zap } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { BarChart3, TrendingUp, Target, Clock, PieChart, Activity, Award, Zap, Sparkles } from 'lucide-react';
+import { subscribeAuthState, syncFirebaseSession } from '@/lib/firebase/client';
+import { analyzeTraderBehavior, type PaperTradeLike } from '@/lib/trading/coach';
+import { DEFAULT_VIRTUAL_CAPITAL } from '@/lib/trading/instruments';
 
-const monthlyData = [12, 8, -5, 15, 22, -3, 18, 25, 10, -8, 30, 28];
-const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const LOCAL_STORAGE_KEY = 'paperpe_demo_trades_v1';
 
-const tradesByInstrument = [
-  { name: 'NIFTY', trades: 45, winRate: 67, pnl: 23400 },
-  { name: 'BANKNIFTY', trades: 32, winRate: 72, pnl: 18500 },
-  { name: 'FINNIFTY', trades: 18, winRate: 55, pnl: 5200 },
-  { name: 'Stocks', trades: 23, winRate: 61, pnl: 8900 },
-];
-
-const tradesByTime = [
-  { time: '09:15–10:00', trades: 34, winRate: 58 },
-  { time: '10:00–11:00', trades: 28, winRate: 71 },
-  { time: '11:00–12:00', trades: 15, winRate: 60 },
-  { time: '12:00–14:00', trades: 12, winRate: 50 },
-  { time: '14:00–15:00', trades: 22, winRate: 68 },
-  { time: '15:00–15:30', trades: 7, winRate: 43 },
-];
-
-const achievements = [
-  { name: 'First Trade', icon: '🎯', earned: true },
-  { name: '10 Trades', icon: '📊', earned: true },
-  { name: '50% Win Rate', icon: '⚖️', earned: true },
-  { name: '5 Day Streak', icon: '🔥', earned: true },
-  { name: '100 Trades', icon: '💯', earned: false },
-  { name: '70% Win Rate', icon: '🏆', earned: false },
-  { name: '₹50K Profit', icon: '💰', earned: false },
-  { name: '30 Day Streak', icon: '⭐', earned: false },
+const FALLBACK_WINDOWS = [
+  { window: '09:15–09:30', trades: 12, winRate: 33, pnl: -6400 },
+  { window: '09:30–11:30', trades: 28, winRate: 71, pnl: 22400 },
+  { window: '11:30–14:00', trades: 15, winRate: 53, pnl: 3200 },
+  { window: '14:00–15:30', trades: 22, winRate: 68, pnl: 18500 },
 ];
 
 export default function AnalyticsPage() {
-  const maxPnl = Math.max(...monthlyData.map(Math.abs));
+  const [trades, setTrades] = useState<PaperTradeLike[]>([]);
+  const [sourceMode, setSourceMode] = useState<'cloud' | 'local' | 'sample'>('sample');
+
+  useEffect(() => {
+    const loadLocal = () => {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setTrades(parsed);
+            setSourceMode('local');
+            return;
+          }
+        }
+      } catch {
+        // ignore
+      }
+      setSourceMode('sample');
+    };
+
+    const unsub = subscribeAuthState(async (user) => {
+      if (!user) {
+        loadLocal();
+        return;
+      }
+      try {
+        const token = await syncFirebaseSession(user);
+        const res = await fetch('/api/trade', { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) {
+          loadLocal();
+          return;
+        }
+        const data = await res.json();
+        if (Array.isArray(data.trades) && data.trades.length > 0) {
+          setTrades(data.trades);
+          setSourceMode('cloud');
+        } else {
+          loadLocal();
+        }
+      } catch {
+        loadLocal();
+      }
+    });
+    return () => unsub();
+  }, []);
+
+  const report = useMemo(() => analyzeTraderBehavior(trades, DEFAULT_VIRTUAL_CAPITAL), [trades]);
+  const windows = report.timeWindowStats.length > 0 ? report.timeWindowStats : FALLBACK_WINDOWS;
+
+  const instrumentMap = useMemo(() => {
+    const map = new Map<string, { name: string; trades: number; wins: number; pnl: number }>();
+    for (const t of trades.filter((x) => x.status === 'CLOSED')) {
+      const prev = map.get(t.symbol) || { name: t.symbol, trades: 0, wins: 0, pnl: 0 };
+      const pnl = Number(t.pnl || 0);
+      map.set(t.symbol, {
+        name: t.symbol,
+        trades: prev.trades + 1,
+        wins: prev.wins + (pnl > 0 ? 1 : 0),
+        pnl: prev.pnl + pnl,
+      });
+    }
+    const list = Array.from(map.values()).map((i) => ({
+      ...i,
+      winRate: Math.round((i.wins / i.trades) * 100),
+      pnl: Math.round(i.pnl),
+    }));
+    return list.length > 0
+      ? list
+      : [
+          { name: 'NIFTY FUT', trades: 24, winRate: 67, pnl: 18400 },
+          { name: 'BANKNIFTY FUT', trades: 18, winRate: 72, pnl: 14500 },
+          { name: 'GOLDM MCX FUT', trades: 9, winRate: 56, pnl: 4200 },
+        ];
+  }, [trades]);
+
+  const milestones = [
+    { name: 'First Trade', icon: '🎯', earned: report.totalTrades >= 1 },
+    { name: '100% SL Rule', icon: '🛡️', earned: report.totalTrades >= 3 && report.noSlCount === 0 },
+    { name: '0 Revenge Day', icon: '🧘', earned: report.totalTrades >= 3 && report.revengeTradesCount === 0 },
+    { name: '55%+ Win Rate', icon: '⚖️', earned: report.closedTrades >= 4 && report.winRate >= 55 },
+    { name: '10 Trades', icon: '📊', earned: report.closedTrades >= 10 },
+    { name: 'Score ≥ 85', icon: '⚡', earned: report.totalTrades >= 3 && report.disciplineScore >= 85 },
+    { name: '₹25K Net P&L', icon: '💰', earned: report.totalPnl >= 25000 },
+    { name: '25 Trades', icon: '🏆', earned: report.closedTrades >= 25 },
+  ];
 
   return (
     <div className="min-h-screen bg-theme-soft text-theme-ink">
-      <section className="border-b border-theme-border bg-theme-bg px-6 py-12">
+      <section className="border-b border-theme-border bg-theme-bg px-6 py-11">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
-            <p className="rh-kicker">Performance Breakdown</p>
-            <h1 className="rh-serif mt-2 text-4xl font-normal">Trading Analytics</h1>
+            <p className="rh-kicker">Performance &amp; Behavioral Breakdown</p>
+            <h1 className="rh-serif mt-2 text-4xl font-normal">Trading Edge Analytics</h1>
             <p className="mt-1 text-sm text-theme-muted">
-              Audit win rate by instrument, session window, and monthly equity variance.
+              {sourceMode === 'sample'
+                ? 'Showing sample edge metrics — trade on /trade to measure your live session windows & emotions.'
+                : `Computed directly from your ${report.totalTrades} recorded paper trades (${sourceMode === 'cloud' ? 'Cloud Synced' : 'Browser Demo'}).`}
             </p>
           </div>
-          <select className="rounded-full border border-theme-border bg-theme-soft px-5 py-2.5 text-sm font-medium text-theme-ink focus:border-theme-ink focus:outline-none">
-            <option>Last 30 Days</option>
-            <option>Last 90 Days</option>
-            <option>This Year</option>
-            <option>All Time</option>
-          </select>
+          <Link href="/trade" className="rh-pill-dark text-xs">
+            Open Live &amp; Replay Desk →
+          </Link>
         </div>
       </section>
 
       <main className="mx-auto max-w-7xl px-6 py-10">
         <div className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-4">
           {[
-            { icon: TrendingUp, label: 'Total P&L', value: '+₹56,000', accent: 'text-[#009E04] dark:text-[#00C805]' },
-            { icon: Target, label: 'Win Rate', value: '64.5%', accent: 'text-theme-ink' },
-            { icon: Activity, label: 'Total Trades', value: '118', accent: 'text-theme-ink' },
-            { icon: Zap, label: 'Best Streak', value: '12 days', accent: 'text-[#009E04] dark:text-[#00C805]' },
+            {
+              icon: TrendingUp,
+              label: 'Realized Net P&L',
+              value: `${report.totalPnl >= 0 ? '+' : '-'}₹${Math.abs(Math.round(report.totalPnl)).toLocaleString('en-IN')}`,
+              accent: report.totalPnl >= 0 ? 'text-[#009E04] dark:text-[#00C805]' : 'text-[#FF5000]',
+            },
+            { icon: Target, label: 'Win Rate', value: `${report.winRate}%`, accent: 'text-theme-ink' },
+            { icon: Activity, label: 'Discipline Score', value: `${report.disciplineScore}/100`, accent: 'text-[#008f04] dark:text-[#CCFF00]' },
+            { icon: Zap, label: 'Max Drawdown', value: `${report.maxDrawdownPct}%`, accent: 'text-[#FF5000]' },
           ].map((stat) => (
             <div key={stat.label} className="rh-surface-panel p-6">
               <stat.icon className="mb-3 h-5 w-5 text-[#009E04] dark:text-[#CCFF00]" />
@@ -71,21 +144,27 @@ export default function AnalyticsPage() {
           ))}
         </div>
 
-        <div className="mb-8 grid gap-6 lg:grid-cols-3">
-          <div className="rh-surface-panel p-6 lg:col-span-2">
-            <h2 className="mb-6 flex items-center gap-2 font-semibold">
-              <BarChart3 className="h-4 w-4 text-[#009E04] dark:text-[#CCFF00]" /> Monthly P&amp;L Variance
+        <div className="mb-8 grid gap-6 lg:grid-cols-2">
+          <div className="rh-surface-panel p-6">
+            <h2 className="mb-5 flex items-center gap-2 font-semibold">
+              <Clock className="h-4 w-4 text-[#009E04] dark:text-[#CCFF00]" /> Performance by IST Session Window
             </h2>
-            <div className="flex h-48 items-end justify-between gap-2">
-              {monthlyData.map((pnl, i) => (
-                <div key={months[i]} className="flex flex-1 flex-col items-center">
-                  <div className="flex h-40 w-full flex-col justify-end">
+            <div className="space-y-3">
+              {windows.map((item) => (
+                <div key={item.window} className="flex items-center gap-4">
+                  <span className="rh-mono w-28 text-xs text-theme-muted">{item.window}</span>
+                  <div className="relative h-7 flex-1 overflow-hidden rounded-full bg-theme-soft">
                     <div
-                      className={`w-full rounded-t-xl ${pnl >= 0 ? 'bg-[#00C805]' : 'bg-[#FF5000]'}`}
-                      style={{ height: `${(Math.abs(pnl) / maxPnl) * 100}%` }}
+                      className={`h-full rounded-full ${
+                        item.winRate >= 60 ? 'bg-[#00C805]/30' : item.winRate >= 50 ? 'bg-amber-400/40' : 'bg-[#FF5000]/30'
+                      }`}
+                      style={{ width: `${Math.max(8, item.winRate)}%` }}
                     />
+                    <span className="rh-mono absolute inset-0 flex items-center justify-between px-3 text-xs font-medium">
+                      <span>{item.winRate}% ({item.trades} trades)</span>
+                      <span>{item.pnl >= 0 ? '+' : '-'}₹{Math.abs(item.pnl).toLocaleString('en-IN')}</span>
+                    </span>
                   </div>
-                  <span className="mt-2 text-xs text-theme-muted">{months[i]}</span>
                 </div>
               ))}
             </div>
@@ -93,15 +172,15 @@ export default function AnalyticsPage() {
 
           <div className="rh-surface-panel p-6">
             <h2 className="mb-5 flex items-center gap-2 font-semibold">
-              <PieChart className="h-4 w-4 text-[#009E04] dark:text-[#CCFF00]" /> By Instrument
+              <PieChart className="h-4 w-4 text-[#009E04] dark:text-[#CCFF00]" /> By Contract
             </h2>
             <div className="space-y-4">
-              {tradesByInstrument.map((item) => (
+              {instrumentMap.map((item) => (
                 <div key={item.name}>
                   <div className="mb-1.5 flex items-center justify-between text-sm">
                     <span className="font-semibold">{item.name}</span>
-                    <span className="rh-mono font-semibold text-[#009E04] dark:text-[#00C805]">
-                      +₹{item.pnl.toLocaleString('en-IN')}
+                    <span className={`rh-mono font-semibold ${item.pnl >= 0 ? 'text-[#009E04] dark:text-[#00C805]' : 'text-[#FF5000]'}`}>
+                      {item.pnl >= 0 ? '+' : '-'}₹{Math.abs(item.pnl).toLocaleString('en-IN')}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -118,35 +197,31 @@ export default function AnalyticsPage() {
 
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="rh-surface-panel p-6">
-            <h2 className="mb-5 flex items-center gap-2 font-semibold">
-              <Clock className="h-4 w-4 text-[#009E04] dark:text-[#CCFF00]" /> Performance by Session Hour
+            <h2 className="mb-4 flex items-center gap-2 font-semibold">
+              <BarChart3 className="h-4 w-4 text-[#009E04] dark:text-[#CCFF00]" /> Emotion &amp; AI Coach Readout
             </h2>
-            <div className="space-y-3">
-              {tradesByTime.map((item) => (
-                <div key={item.time} className="flex items-center gap-4">
-                  <span className="rh-mono w-28 text-xs text-theme-muted">{item.time}</span>
-                  <div className="relative h-7 flex-1 overflow-hidden rounded-full bg-theme-soft">
-                    <div
-                      className={`h-full rounded-full ${
-                        item.winRate >= 60 ? 'bg-[#00C805]/30' : item.winRate >= 50 ? 'bg-amber-400/40' : 'bg-[#FF5000]/30'
-                      }`}
-                      style={{ width: `${item.winRate}%` }}
-                    />
-                    <span className="rh-mono absolute inset-0 flex items-center px-3 text-xs font-medium">
-                      {item.winRate}% ({item.trades} trades)
-                    </span>
+            <div className="space-y-2.5 text-xs">
+              {report.personalizedInsights.length > 0 ? (
+                report.personalizedInsights.map((line, i) => (
+                  <div key={i} className="flex items-start gap-2 rounded-xl bg-theme-soft p-3">
+                    <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#008f04] dark:text-[#CCFF00]" />
+                    <span>{line}</span>
                   </div>
-                </div>
-              ))}
+                ))
+              ) : (
+                <p className="text-theme-muted">
+                  Complete trades on /trade and tag your post-trade emotion to correlate Calm vs FOMO P&amp;L.
+                </p>
+              )}
             </div>
           </div>
 
           <div className="rh-surface-panel p-6">
-            <h2 className="mb-5 flex items-center gap-2 font-semibold">
-              <Award className="h-4 w-4 text-[#009E04] dark:text-[#CCFF00]" /> Milestones (4/8)
+            <h2 className="mb-4 flex items-center gap-2 font-semibold">
+              <Award className="h-4 w-4 text-[#009E04] dark:text-[#CCFF00]" /> Discipline Milestones ({milestones.filter((m) => m.earned).length}/8)
             </h2>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {achievements.map((ach) => (
+              {milestones.map((ach) => (
                 <div
                   key={ach.name}
                   className={`rounded-2xl border p-4 text-center ${
