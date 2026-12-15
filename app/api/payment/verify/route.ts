@@ -1,18 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { sendTransactionalEmail } from '@/lib/email/resend';
-import { purchaseEmail } from '@/lib/email/templates';
-import { getProductCatalogEntry } from '@/lib/commerce/catalog.js';
-import { buildVerifiedOrderInsert } from '@/lib/commerce/checkout.js';
-import {
-  getSupabaseAdmin,
-  resolveSupabaseProfile,
-  verifyRequestUser,
-} from '@/lib/firebase/server';
+import { finalizePaidOrder } from '@/lib/commerce/orders';
+import { resolveSupabaseProfile, verifyRequestUser } from '@/lib/firebase/server';
 
 export async function POST(req: NextRequest) {
   try {
-    const supabaseAdmin = getSupabaseAdmin();
     const {
       razorpay_order_id,
       razorpay_payment_id,
@@ -34,17 +26,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Missing payment verification fields' }, { status: 400 });
     }
 
-    if (!process.env.RAZORPAY_KEY_SECRET) {
+    const keySecret = process.env.RAZORPAY_KEY_SECRET?.replace(/[\uFEFF\r\n]/g, '').trim();
+    if (!keySecret) {
       return NextResponse.json({ error: 'Payment secret unavailable' }, { status: 503 });
     }
 
-    const catalogProduct = getProductCatalogEntry(productId);
-    const canonicalProductId = catalogProduct?.canonicalId || productId;
-
     // Constant-time HMAC verification against Razorpay secret
-    const body = `${razorpay_order_id}|${razorpay_payment_id}`;
+    const body = `${razorpay_order_id.trim()}|${razorpay_payment_id.trim()}`;
     const expectedSignature = crypto
-      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+      .createHmac('sha256', keySecret)
       .update(body)
       .digest('hex');
 
@@ -58,43 +48,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
     }
 
-    const { data: existingOrder } = await supabaseAdmin
-      .from('orders')
-      .select('id')
-      .eq('razorpay_payment_id', razorpay_payment_id)
-      .maybeSingle();
-
-    if (existingOrder) {
-      return NextResponse.json({
-        success: true,
-        message: 'Payment already verified.',
-        paymentId: razorpay_payment_id,
-        orderId: existingOrder.id,
-      });
-    }
-
-    // Find product in DB
-    const { data: product } = await supabaseAdmin
-      .from('products')
-      .select('id, name, price')
-      .eq('slug', canonicalProductId)
-      .single();
-
-    // Always resolve order amount from server-side catalog/DB, never trust client body amount
-    const resolvedAmount =
-      typeof catalogProduct?.price === 'number' && catalogProduct.price > 0
-        ? catalogProduct.price
-        : typeof product?.price === 'number'
-          ? product.price
-          : 0;
-    const normalizedEmail = typeof email === 'string'
-      ? email.trim().toLowerCase()
-      : undefined;
-    const normalizedPhone = typeof phone === 'string'
-      ? phone.trim()
-      : undefined;
-
-    // Derive user ownership exclusively from verified Firebase auth token
+    // Derive user ownership exclusively from verified Firebase auth token (with email profile fallback in finalizePaidOrder)
     let resolvedUserId: string | undefined;
     const fbUser = await verifyRequestUser(req);
     if (fbUser) {
@@ -106,53 +60,34 @@ export async function POST(req: NextRequest) {
       resolvedUserId = profile?.id;
     }
 
-    // Save order to DB
-    const { data: order, error: orderError } = await supabaseAdmin
-      .from('orders')
-      .insert(buildVerifiedOrderInsert({
-        userId: resolvedUserId,
-        productId: product?.id,
-        amount: resolvedAmount,
-        razorpayOrderId: razorpay_order_id,
-        razorpayPaymentId: razorpay_payment_id,
-        email: normalizedEmail,
-        phone: normalizedPhone,
-      }))
-      .select()
-      .single();
+    const result = await finalizePaidOrder({
+      razorpayOrderId: razorpay_order_id,
+      razorpayPaymentId: razorpay_payment_id,
+      productId: typeof productId === 'string' ? productId : undefined,
+      productName: typeof productName === 'string' ? productName : undefined,
+      email: typeof email === 'string' ? email : fbUser?.email,
+      phone: typeof phone === 'string' ? phone : undefined,
+      userId: resolvedUserId,
+    });
 
-    if (orderError) {
-      console.error('Order save error:', orderError);
-    }
-
-    // Send purchase confirmation email
-    if (normalizedEmail && process.env.RESEND_API_KEY) {
-      try {
-        const template = purchaseEmail({
-          name: normalizedEmail.split('@')[0],
-          productName: product?.name || catalogProduct?.name || productName,
-          amount: resolvedAmount,
-          orderId: order?.id || razorpay_order_id,
-        });
-        await sendTransactionalEmail({
-          to: normalizedEmail,
-          subject: template.subject,
-          html: template.html,
-        });
-      } catch (emailErr) {
-        console.error('Purchase email failed (non-critical):', emailErr);
-      }
+    if (result.alreadyRecorded) {
+      return NextResponse.json({
+        success: true,
+        message: 'Payment already verified.',
+        paymentId: razorpay_payment_id,
+        orderId: result.orderId,
+      });
     }
 
     return NextResponse.json({
       success: true,
+      orderSaved: result.orderSaved,
       message: 'Payment successful! Check your email and dashboard.',
       paymentId: razorpay_payment_id,
-      orderId: order?.id,
+      orderId: result.orderId,
     });
   } catch (error) {
     console.error('Payment verify error:', error);
-    // Never leak internal errors to client
     return NextResponse.json({ error: 'Payment verification failed. Contact hello@paperpe.in' }, { status: 500 });
   }
 }

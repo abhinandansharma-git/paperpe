@@ -14,7 +14,7 @@ function sanitize(str: string): string {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { productId, email, name } = body;
+    const { productId, email, name, phone } = body;
 
     // ── Validate productId ──
     if (!productId || typeof productId !== 'string') {
@@ -36,17 +36,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Name required (min 2 chars)' }, { status: 400 });
     }
 
-    if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+    const keyId = process.env.RAZORPAY_KEY_ID?.replace(/[\uFEFF\r\n]/g, '').trim();
+    const keySecret = process.env.RAZORPAY_KEY_SECRET?.replace(/[\uFEFF\r\n]/g, '').trim();
+
+    if (!keyId || !keySecret) {
       return NextResponse.json({ error: 'Payment not configured' }, { status: 503 });
     }
 
     const razorpay = new Razorpay({
-      key_id: process.env.RAZORPAY_KEY_ID,
-      key_secret: process.env.RAZORPAY_KEY_SECRET,
+      key_id: keyId,
+      key_secret: keySecret,
     });
 
     const sanitizedName = sanitize(name);
     const sanitizedEmail = email.trim().toLowerCase();
+    const sanitizedPhone = typeof phone === 'string' ? sanitize(phone).slice(0, 24) : '';
 
     const order = await razorpay.orders.create({
       amount: product.price * 100, // Price from server-side catalog only — never trust client
@@ -57,6 +61,7 @@ export async function POST(req: NextRequest) {
         productName: product.name,
         customerEmail: sanitizedEmail,
         customerName: sanitizedName,
+        ...(sanitizedPhone ? { customerPhone: sanitizedPhone } : {}),
       },
     });
 
@@ -64,7 +69,7 @@ export async function POST(req: NextRequest) {
       orderId: order.id,
       amount: order.amount,
       currency: order.currency,
-      keyId: process.env.RAZORPAY_KEY_ID,
+      keyId,
       productId: product.canonicalId,
       productName: product.name,
     });

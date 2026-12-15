@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Check, Zap, Target, Shield, X, LogIn, UserPlus, ArrowUpRight, Sparkles } from 'lucide-react';
 import {
@@ -110,8 +110,11 @@ export default function IndicatorsPage() {
   const [selectedProduct, setSelectedProduct] = useState<{ id: string; name: string; price: number } | null>(null);
   const [formData, setFormData] = useState({ name: '', email: '', phone: '' });
   const [loading, setLoading] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [user, setUser] = useState<any>(null);
   const [authLoading, setAuthLoading] = useState(false);
+  const selectedProductRef = useRef(selectedProduct);
+  selectedProductRef.current = selectedProduct;
 
   const syncCheckoutToUser = (nextUser: any, product: { id: string; name: string; price: number } | null) => {
     if (!nextUser || !product) return;
@@ -150,10 +153,13 @@ export default function IndicatorsPage() {
         await syncFirebaseSession(fbUser);
       }
       if (restorePendingCheckout(fbUser)) return;
-      if (fbUser && selectedProduct) syncCheckoutToUser(fbUser, selectedProduct);
+      if (fbUser && selectedProductRef.current) {
+        syncCheckoutToUser(fbUser, selectedProductRef.current);
+      }
     });
     return () => unsub();
-  }, [selectedProduct]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const loadRazorpay = (): Promise<boolean> => {
     return new Promise((resolve) => {
@@ -198,8 +204,9 @@ export default function IndicatorsPage() {
   };
 
   const handlePayment = async () => {
-    if (!formData.name || !formData.email || !formData.phone) {
-      alert('Please fill all fields');
+    setCheckoutError(null);
+    if (!formData.name.trim() || !formData.email.trim() || !formData.phone.trim()) {
+      setCheckoutError('Please enter your name, email address, and WhatsApp number.');
       return;
     }
     if (!selectedProduct) return;
@@ -208,7 +215,7 @@ export default function IndicatorsPage() {
 
     const loaded = await loadRazorpay();
     if (!loaded) {
-      alert('Failed to load payment gateway');
+      setCheckoutError('Unable to load Razorpay Checkout. Check network/ad-blocker and retry.');
       setLoading(false);
       return;
     }
@@ -219,13 +226,14 @@ export default function IndicatorsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           productId: selectedProduct.id,
-          email: formData.email,
-          name: formData.name,
+          email: formData.email.trim(),
+          name: formData.name.trim(),
+          phone: formData.phone.trim(),
         }),
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+      if (!res.ok) throw new Error(data.error || 'Could not initiate order');
 
       const options = {
         key: data.keyId,
@@ -235,52 +243,66 @@ export default function IndicatorsPage() {
         description: data.productName,
         order_id: data.orderId,
         prefill: {
-          name: formData.name,
-          email: formData.email,
-          contact: formData.phone,
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          contact: formData.phone.trim(),
         },
-        theme: { color: '#00C805' },
+        modal: {
+          ondismiss: () => setLoading(false),
+        },
+        theme: { color: '#CCFF00' },
         handler: async (response: any) => {
-          const idToken = await getFirebaseAuth()?.currentUser?.getIdToken().catch(() => undefined);
-          const verifyRes = await fetch('/api/payment/verify', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
-            },
-            body: JSON.stringify(
-              buildPaymentVerifyPayload({
-                response,
-                email: formData.email,
-                phone: formData.phone,
-                productId: data.productId || selectedProduct.id,
-                productName: data.productName,
-                userId: undefined,
-                amount: selectedProduct.price,
-              })
-            ),
-          });
+          try {
+            const idToken = await getFirebaseAuth()?.currentUser?.getIdToken().catch(() => undefined);
+            const verifyRes = await fetch('/api/payment/verify', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
+              },
+              body: JSON.stringify(
+                buildPaymentVerifyPayload({
+                  response,
+                  email: formData.email.trim(),
+                  phone: formData.phone.trim(),
+                  productId: data.productId || selectedProduct.id,
+                  productName: data.productName,
+                  userId: undefined,
+                  amount: selectedProduct.price,
+                })
+              ),
+            });
 
-          const verifyData = await verifyRes.json();
-          if (verifyData.success) {
-            if (typeof window !== 'undefined') {
-              window.sessionStorage.removeItem(PENDING_PRODUCT_STORAGE_KEY);
+            const verifyData = await verifyRes.json();
+            if (verifyData.success) {
+              if (typeof window !== 'undefined') {
+                window.sessionStorage.removeItem(PENDING_PRODUCT_STORAGE_KEY);
+              }
+              setShowModal(false);
+              setFormData({ name: '', email: '', phone: '' });
+              window.location.assign('/dashboard?payment=success');
+            } else {
+              setCheckoutError(
+                `Payment captured (${response?.razorpay_payment_id || ''}), but verification returned an error. Contact ${SUPPORT_EMAIL} with your payment ID.`
+              );
+              setLoading(false);
             }
-            setShowModal(false);
-            setFormData({ name: '', email: '', phone: '' });
-            window.location.assign('/dashboard?payment=success');
-          } else {
-            alert(`Payment received! Email ${SUPPORT_EMAIL} with your payment details for delivery.`);
+          } catch {
+            setCheckoutError(`Network error verifying payment. Contact ${SUPPORT_EMAIL} if debited.`);
+            setLoading(false);
           }
         },
       };
 
       const rzp = new window.Razorpay(options);
+      rzp.on('payment.failed', (resp: any) => {
+        setCheckoutError(resp?.error?.description || 'Payment failed in Razorpay. Please retry or use UPI.');
+        setLoading(false);
+      });
       rzp.open();
     } catch (error: any) {
       console.error(error);
-      alert(error.message || 'Payment failed. Please try again.');
-    } finally {
+      setCheckoutError(error.message || 'Payment failed. Please try again.');
       setLoading(false);
     }
   };
@@ -544,6 +566,12 @@ export default function IndicatorsPage() {
                 className="rh-input"
               />
             </div>
+
+            {checkoutError && (
+              <div className="mt-4 rounded-xl border border-[#FF5000]/40 bg-[#FF5000]/10 px-3.5 py-2.5 text-xs font-medium text-[#e04400] dark:text-[#FF5000]">
+                {checkoutError}
+              </div>
+            )}
 
             <div className="mt-6 flex gap-3">
               <button
