@@ -693,8 +693,8 @@ export default function OrganicVisibilityPanel({ authHeaders }: Props) {
 
           <div className="p-3.5 rounded-xl bg-theme-soft border border-theme-border space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-theme-ink">X ({channels.x.handle}) via IFTTT RSS</span>
-              <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#00C805]/15 text-[#009E04] dark:text-[#CCFF00]">Active Feed</span>
+              <span className="text-xs font-semibold text-theme-ink">X ({channels.x.handle}) RSS Feed</span>
+              <span className="text-[11px] px-2 py-0.5 rounded-full bg-theme-bg border border-theme-border text-theme-muted">RSS Ready</span>
             </div>
             <p className="text-[11px] text-theme-muted">{channels.x.note}</p>
             <div className="flex gap-3 pt-1 text-[11px]">

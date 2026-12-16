@@ -746,7 +746,7 @@ export async function collectOrganicVisibility(): Promise<VisibilityReport> {
         handle: '@paperpe_in',
         rssPostsFeed: '/api/social/rss?type=posts',
         rssReelsFeed: '/api/social/rss?type=reels',
-        note: 'Automated via IFTTT RSS feeds (X read metrics require paid X API tier).',
+        note: 'Public RSS feeds ready (IFTTT disconnected; add X API keys or manual share for @paperpe_in).',
       },
       searchConsole: {
         configured: gscConfigured,

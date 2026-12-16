@@ -178,7 +178,7 @@ export async function GET(req: NextRequest) {
     const reelMeta = SCHEDULED_REELS.find((r) => r.slug === slug);
     const ytId = findMatchingYoutubeId(slug, row.posted_at, ytRows);
     const mp4Url = reelMeta ? getReelPublicUrl(reelMeta.storageKey) : undefined;
-    // Skip items without a direct MP4 when serving ?type=reels so IFTTT "Post a tweet with video" always gets a valid .mp4 URL
+    // Skip items without a direct MP4 when serving ?type=reels so video RSS feeds always provide a valid .mp4 URL
     if (feedType === 'reels' && !mp4Url) continue;
 
     const link =
