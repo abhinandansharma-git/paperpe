@@ -29,7 +29,7 @@ When you buy a **Call option**, you're betting the NIFTY will go UP. When you bu
 
 **Expiry:** NIFTY options expire every Thursday. Weekly expiry (nearest Thursday) and monthly expiry (last Thursday of the month). Most retail traders focus on weekly options.
 
-**Premium:** The price you pay per unit. Since NIFTY lot size is 75, your total premium cost = premium × 75. If a 22,500 CE costs ₹150, you pay ₹150 × 75 = ₹11,250.
+**Premium:** The price you pay per unit. Since NIFTY lot size is 65, your total premium cost = premium × 65. If a 22,500 CE costs ₹150, you pay ₹150 × 65 = ₹9,750.
 
 **ITM / ATM / OTM:**
 - **ITM (In The Money):** Strike price already crossed (22,400 CE when NIFTY is at 22,500)
@@ -38,21 +38,21 @@ When you buy a **Call option**, you're betting the NIFTY will go UP. When you bu
 
 ## How NIFTY Options Work in Practice
 
-Let's say NIFTY is at 22,500 on Monday morning. You expect a 150-point rally by Thursday expiry. You buy:
+Let's say NIFTY is at 22,500 on Monday morning. You expect a 150-point rally by weekly expiry. You buy:
 
 - 1 lot of 22,600 CE (Call option) at ₹80 premium
-- Total cost: ₹80 × 75 = ₹6,000
+- Total cost: ₹80 × 65 = ₹5,200
 
-**Scenario 1:** NIFTY closes at 22,800 on Thursday
+**Scenario 1:** NIFTY closes at 22,800 at expiry
 - Your option is now worth ~₹200 (intrinsic value: 22,800 - 22,600 = ₹200)
-- Profit: (₹200 - ₹80) × 75 = ₹9,000 profit on ₹6,000 invested
+- Profit: (₹200 - ₹80) × 65 = ₹7,800 profit on ₹5,200 invested
 
-**Scenario 2:** NIFTY closes at 22,550 on Thursday
+**Scenario 2:** NIFTY closes at 22,550 at expiry
 - Your 22,600 CE is still OTM, worth maybe ₹10 (time value only)
-- Loss: (₹80 - ₹10) × 75 = ₹5,250 loss
+- Loss: (₹80 - ₹10) × 65 = ₹4,550 loss
 
 **Scenario 3:** NIFTY crashes to 22,200
-- Your call expires worthless. Max loss = ₹6,000 (your premium paid)
+- Your call expires worthless. Max loss = ₹5,200 (your premium paid)
 
 ## Margin Requirements and Capital
 
@@ -96,7 +96,7 @@ Key rules:
 2. Go to the F&O section and search "NIFTY"
 3. Select the expiry (nearest Thursday for weekly)
 4. Choose your strike and option type (CE or PE)
-5. Check the premium and calculate total cost (premium × 75)
+5. Check the premium and calculate total cost (premium × 65)
 6. Place the order as "Market" or "Limit"
 
 Start small. Trade 1 lot. Your maximum loss is always capped at the premium you paid when buying options. Learn the patterns, understand how Greeks work, and gradually build your edge.
@@ -483,9 +483,9 @@ Both are index options, but they're very different animals. Choosing the right o
 NIFTY 50 tracks India's 50 largest publicly listed companies across sectors: IT (Infosys, TCS, Wipro), energy (Reliance), financials (HDFC Bank, ICICI), consumer (HUL, Nestle), and more.
 
 **Key specs:**
-- Lot size: 75 units
+- Lot size: 65 units
 - Typical ATM premium: ₹100–₹200 (weekly)
-- Weekly + monthly expiry (Thursday)
+- Weekly + monthly index expiry
 - Average daily range: 100–200 points
 
 Because it tracks 50 companies across diverse sectors, NIFTY is more balanced. No single sector's news can swing NIFTY dramatically. A bad TCS result gets cushioned by the other 49 stocks.
@@ -495,9 +495,9 @@ Because it tracks 50 companies across diverse sectors, NIFTY is more balanced. N
 BANKNIFTY tracks India's 12 most liquid banking stocks: HDFC Bank, ICICI Bank, Kotak Mahindra Bank, Axis Bank, SBI, IndusInd Bank, and others.
 
 **Key specs:**
-- Lot size: 35 units (reduced from 25 a few years ago)  
-- Typical ATM premium: ₹150–₹350 (weekly)
-- Weekly expiry (Wednesday), monthly expiry (last Wednesday)
+- Lot size: 30 units
+- Typical ATM premium: ₹150–₹350 (monthly)
+- Monthly expiry contracts
 - Average daily range: 200–500 points
 
 BANKNIFTY is more volatile because:
@@ -517,15 +517,15 @@ NIFTY is more measured. 150-200 point daily swings are typical. Extreme days (gl
 **BANKNIFTY is expensive but offers more leverage per rupee moved.**
 
 Example (approximate):
-- BANKNIFTY ATM CE: ₹250 × 35 lots = ₹8,750 total
-- NIFTY ATM CE: ₹150 × 75 lots = ₹11,250 total
+- BANKNIFTY ATM CE: ₹250 × 30 units = ₹7,500 total
+- NIFTY ATM CE: ₹150 × 65 units = ₹9,750 total
 
 But BANKNIFTY might move 500 points vs NIFTY's 200 points — offering 2.5x more movement per invested rupee.
 
 ### Profit Potential
-A 200-point NIFTY move on a 0.5 delta ATM option = ~₹100 gain × 75 = ₹7,500 per lot.
+A 200-point NIFTY move on a 0.5 delta ATM option = ~₹100 gain × 65 = ₹6,500 per lot.
 
-A 500-point BANKNIFTY move on a 0.5 delta ATM option = ~₹250 gain × 35 = ₹8,750 per lot.
+A 500-point BANKNIFTY move on a 0.5 delta ATM option = ~₹250 gain × 30 = ₹7,500 per lot.
 
 Roughly similar absolute profit, but BANKNIFTY's larger raw point moves require better timing.
 
@@ -620,9 +620,9 @@ The 2% rule states: **Never risk more than 2% of your total trading capital on a
 Example with ₹5 lakh account:
 - 2% of ₹5,00,000 = ₹10,000 maximum risk per trade
 
-If you're buying NIFTY 22,600 CE at ₹80 (lot size: 75):
-- Cost per lot: ₹80 × 75 = ₹6,000
-- Maximum lots you should buy: ₹10,000 ÷ ₹6,000 = 1 lot (round down)
+If you're buying NIFTY 22,600 CE at ₹80 (lot size: 65):
+- Cost per lot: ₹80 × 65 = ₹5,200
+- Maximum lots you should buy: ₹10,000 ÷ ₹5,200 = 1 lot (round down)
 
 Wait — you can afford 5+ lots with ₹5 lakh. But you should buy only 1? Yes. Here's why.
 
@@ -650,7 +650,7 @@ Example:
 - Account: ₹3 lakhs
 - 2% rule: ₹6,000 maximum risk per trade
 - NIFTY PE buying at ₹75 per unit
-- Lots to buy: ₹6,000 ÷ (₹75 × 75) = ₹6,000 ÷ ₹5,625 = 1 lot
+- Lots to buy: ₹6,000 ÷ (₹75 × 65) = ₹6,000 ÷ ₹4,875 = 1 lot
 
 **For option selling:**
 Option selling requires margin but your loss can exceed that margin. Use stop-losses aggressively:
@@ -1331,7 +1331,7 @@ Beyond brokerage, these costs eat your profits:
 
 **DP charges:** ₹13.5+GST per scrip per day for delivery selling. Zerodha and Upstox same.
 
-**The math:** For a ₹10 lot NIFTY options trade (premium ₹100, lot size 75 = ₹7,500 trade value), your all-in cost is approximately ₹25-35 per round trip regardless of broker. Focus on fewer, higher-quality trades.
+**The math:** For a 1-lot NIFTY options trade (premium ₹100, lot size 65 = ₹6,500 trade value), your all-in brokerage + taxes come to approximately ₹50–₹60 per round trip regardless of broker. Focus on fewer, higher-quality trades.
 
 ## Our Honest Recommendation
 
@@ -1533,7 +1533,7 @@ For a NIFTY options buy and sell (1 lot, premium ₹100):
 | SEBI charges | ~₹0.50 |
 | **Total round-trip cost** | **~₹52-62** |
 
-On a ₹7,500 position (100 premium × 75 lots), this represents ~0.7-0.8% cost just to enter and exit. Factor this into your breakeven calculation.
+On a ₹6,500 position (₹100 premium × 65 units), this represents ~0.8-0.9% cost just to enter and exit. Factor this into your breakeven calculation.
 
 ## Practical Capital Planning
 
@@ -1541,13 +1541,13 @@ For a trader starting with ₹50,000:
 
 - Max per trade (2% rule): ₹1,000
 - This means: buy options where your maximum loss is ₹1,000 per trade
-- If ATM option costs ₹100/lot = ₹7,500 per lot — this is TOO large for the account
-- Solution: Use OTM options at ₹10-15 each = ₹750-1,125 per lot exposure
+- If ATM option costs ₹100/unit = ₹6,500 per lot — this is TOO large for the account
+- Solution: Use OTM options at ₹10-15 each = ₹650-₹975 per lot exposure
 
 For a trader starting with ₹2,00,000:
 
 - Max per trade (2% rule): ₹4,000
-- Can buy 1 lot ATM options (₹80-100 premium = ₹6,000-7,500) with reasonable risk
+- Can buy 1 lot ATM options (₹80-100 premium = ₹5,200-₹6,500) with reasonable risk
 - Enough to explore simple spreads
 
 Practice position sizing and margin management on PaperPe before putting real money at risk. Understanding how margin works in paper trading prevents expensive real-money mistakes.
@@ -1592,11 +1592,11 @@ You set up:
 **Net credit received:**
 - Calls: ₹40 - ₹20 = ₹20
 - Puts: ₹45 - ₹22 = ₹23
-- **Total credit: ₹43 per unit × 75 lots = ₹3,225**
+- **Total credit: ₹43 per unit × 65 units = ₹2,795**
 
 **Maximum loss:**
 - Either spread is 200 points wide
-- Max loss on each side = ₹200 - ₹43 = ₹157 per unit × 75 = ₹11,775
+- Max loss on each side = ₹200 - ₹43 = ₹157 per unit × 65 = ₹10,205
 - (Plus whatever the other side credit helps offset)
 
 **Breakeven points:**
@@ -2218,11 +2218,11 @@ NIFTY is at 22,500. You think it won't fall below 22,000 this week.
 - **Sell** 22,000 PE at ₹60
 - **Buy** 21,800 PE at ₹35
 - **Net credit:** ₹60 - ₹35 = ₹25 per unit
-- **Per lot (75 units):** ₹1,875 collected upfront
+- **Per lot (65 units):** ₹1,625 collected upfront
 
-**Maximum profit:** ₹25 × 75 = ₹1,875 (if NIFTY closes above 22,000 at expiry)
+**Maximum profit:** ₹25 × 65 = ₹1,625 (if NIFTY closes above 22,000 at expiry)
 
-**Maximum loss:** (200 - 25) × 75 = ₹13,125 (if NIFTY closes below 21,800 at expiry)
+**Maximum loss:** (200 - 25) × 65 = ₹11,375 (if NIFTY closes below 21,800 at expiry)
 
 **Breakeven:** 22,000 - 25 = 21,975 (NIFTY must close above this)
 
@@ -2241,11 +2241,11 @@ NIFTY is at 22,500. You think it won't break above 23,000 this week.
 - **Sell** 23,000 CE at ₹55
 - **Buy** 23,200 CE at ₹30
 - **Net credit:** ₹55 - ₹30 = ₹25 per unit
-- **Per lot (75 units):** ₹1,875 collected upfront
+- **Per lot (65 units):** ₹1,625 collected upfront
 
-**Maximum profit:** ₹1,875 (if NIFTY stays below 23,000 at expiry)
+**Maximum profit:** ₹1,625 (if NIFTY stays below 23,000 at expiry)
 
-**Maximum loss:** (200 - 25) × 75 = ₹13,125 (if NIFTY closes above 23,200)
+**Maximum loss:** (200 - 25) × 65 = ₹11,375 (if NIFTY closes above 23,200)
 
 **Breakeven:** 23,000 + 25 = 23,025
 
@@ -2255,8 +2255,8 @@ NIFTY is at 22,500. You think it won't break above 23,000 this week.
 
 | Factor | Naked Put Sell | Bull Put Spread |
 |--------|---------------|-----------------|
-| Credit collected | ₹60 × 75 = ₹4,500 | ₹25 × 75 = ₹1,875 |
-| Max loss | Theoretically huge | ₹13,125 (defined) |
+| Credit collected | ₹60 × 65 = ₹3,900 | ₹25 × 65 = ₹1,625 |
+| Max loss | Theoretically huge | ₹11,375 (defined) |
 | Margin required | ₹90,000-1,20,000 | ₹10,000-18,000 |
 | Capital efficiency | Low | High |
 | Risk | Catastrophic without stop | Fully defined |
@@ -2534,11 +2534,11 @@ Budget 2024 का दिन था।
 
 ## Lot Size — यह गलती मत करना
 
-NIFTY का 1 lot = **75 units**।
+NIFTY का 1 lot = **65 units**।
 
-अगर premium ₹100 है, तो cost है ₹100 × 75 = **₹7,500**।
+अगर premium ₹100 है, तो cost है ₹100 × 65 = **₹6,500**।
 
-बहुत से नए लोग सोचते हैं — "₹100 की option है, cheap है।" नहीं है। 75 से multiply होता है।
+बहुत से नए लोग सोचते हैं — "₹100 की option है, cheap है।" नहीं है। 65 से multiply होता है।
 
 ---
 
@@ -2560,13 +2560,13 @@ NIFTY अभी 22,500 पर है। Strike price वो level है जि�
 
 सोमवार को NIFTY 22,500 पर है। आपको लगता है गुरुवार तक ऊपर जाएगा।
 
-आप लेते हो: **22,600 CE @ ₹80**। Cost: ₹80 × 75 = **₹6,000**।
+आप लेते हो: **22,600 CE @ ₹80**। Cost: ₹80 × 65 = **₹5,200**।
 
-**NIFTY गुरुवार को 22,800 पर:** Option worth ₹200। Profit = (200-80) × 75 = **₹9,000** ✅
+**NIFTY expiry पर 22,800 पर:** Option worth ₹200। Profit = (200-80) × 65 = **₹7,800** ✅
 
-**NIFTY 22,550 पर रहा:** Option worth ₹10। Loss = (80-10) × 75 = **₹5,250** ❌
+**NIFTY 22,550 पर रहा:** Option worth ₹10। Loss = (80-10) × 65 = **₹4,550** ❌
 
-**NIFTY 22,200 पर गिरा:** CE expire worthless। Max loss = **₹6,000** ❌
+**NIFTY 22,200 पर गिरा:** CE expire worthless। Max loss = **₹5,200** ❌
 
 देखो — गलत भी निकले तो loss सिर्फ premium तक। यही options buying का logic है।
 
@@ -2637,7 +2637,7 @@ Trade लेने से पहले लिखो: अगर ₹80 का opti
 
 नहीं होगी। 97% expiry trades उस time zero पर expire होते हैं। यह data है।
 
-₹5 × 75 lots = ₹375 गई। Lottery ticket खरीदी। Prize नहीं निकला। फिर next week।
+₹5 × 65 units = ₹325 गई। Lottery ticket खरीदी। Prize नहीं निकला। फिर next week।
 
 यह habit बनाना सबसे महँगा है।
 

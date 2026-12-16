@@ -168,6 +168,197 @@ export function buildBreadcrumbSchema(items: { name: string; url: string }[]) {
   };
 }
 
+export const TOOL_AND_INTEL_FAQS: Record<string, { q: string; a: string }[]> = {
+  '/tools/vix-range': [
+    {
+      q: 'How is the 1-SD expected NIFTY daily move calculated from India VIX?',
+      a: 'Daily Expected Move (%) = India VIX ÷ √252 (≈ 15.87). For example, if India VIX is 14.44 and NIFTY is at 25,000, the 1-SD daily band is ±0.91% (around ±227 points).',
+    },
+    {
+      q: 'What does a 1-SD India VIX range mean for weekly option buyers?',
+      a: 'Statistically, closing prices stay inside ±1 standard deviation roughly 68% of the time; buying far-OTM options outside the weekly VIX range lowers probability unless volatility expands.',
+    },
+  ],
+  '/tools/brokerage': [
+    {
+      q: 'What charges apply to an NSE F&O options trade besides the ₹20 flat brokerage?',
+      a: 'Alongside ₹20 per executed order, Indian brokers pass through sell-side STT, NSE transaction charges, SEBI turnover fees (₹10/crore), 18% GST on brokerage + exchange fees, and buy-side Maharashtra stamp duty.',
+    },
+    {
+      q: 'How many points must a NIFTY option move just to break even after brokerage and taxes?',
+      a: 'Even on ₹20/order discount brokers, a 1-lot (65 qty) round trip typically requires ~₹50–₹65 in total brokerage + statutory taxes (~0.8 to 1.0 NIFTY points) depending on premium value.',
+    },
+  ],
+  '/tools/margin': [
+    {
+      q: 'What is the difference between option buying capital and option selling margin in India?',
+      a: 'Option buyers only pay option premium × lot size (e.g., 65 for NIFTY, 30 for BANKNIFTY), whereas futures and short option writers must maintain full SEBI SPAN + Exposure margin upfront.',
+    },
+    {
+      q: 'How can traders reduce SEBI SPAN margin when selling NIFTY or BANKNIFTY options?',
+      a: 'Hedging a short leg with a protective OTM option wing (Bull Put Spread, Bear Call Spread, or Iron Condor) caps maximum risk and substantially lowers required SPAN + Exposure margin.',
+    },
+  ],
+  '/tools/mcx-tick': [
+    {
+      q: 'What is the tick size and rupee value per ₹1 move in MCX GOLDM and CRUDEOILM?',
+      a: 'GOLDM (Gold Mini 100g, quoted per 10g) moves ₹10 per ₹1 price change (tick size ₹1), while CRUDEOILM (Crude Oil Mini 10 barrels) also moves ₹10 per ₹1 move (tick size ₹1).',
+    },
+    {
+      q: 'When are MCX commodities most active for Indian retail traders?',
+      a: 'MCX trades from 9:00 AM to 11:30/11:55 PM IST, with sharpest liquidity and volatility between 5:30 PM and 10:30 PM IST when US COMEX/NYMEX sessions and US macro/EIA data release.',
+    },
+  ],
+  '/tools/position-size': [
+    {
+      q: 'How do you calculate the right F&O lot size using the 1%–2% risk rule?',
+      a: 'Position Size (Lots) = Max Risk in Rupees (Capital × Risk %) ÷ (Stop-Loss Points × Lot Size). Never size a trade purely on available margin without fixing the stop-loss first.',
+    },
+    {
+      q: 'Why does risking 2% or less per trade prevent account blowups?',
+      a: 'Even across a realistic 8-loss streak, a 2% fixed risk budget keeps ~85% of your capital intact, whereas risking 15%–20% per trade can wipe over 65% in 5 bad trades.',
+    },
+  ],
+  '/tools/pivots': [
+    {
+      q: 'How are Classic Floor Pivot levels (P, R1, S1) calculated?',
+      a: 'Pivot P = (Previous High + Low + Close) ÷ 3; R1 = 2×P − Low; S1 = 2×P − High. Traders pair Central Pivot Range (CPR) width with opening price structure to spot trending vs sideways sessions.',
+    },
+    {
+      q: 'What is the difference between Classic, Camarilla, and Fibonacci pivots?',
+      a: 'Classic pivots emphasize equal range symmetry around (H+L+C)/3, Camarilla tightens R3/S3 breakout vs reversal zones around the close, and Fibonacci applies 38.2%, 61.8%, and 100% multipliers.',
+    },
+  ],
+  '/tools/tax-turnover': [
+    {
+      q: 'How is F&O turnover calculated for Income Tax audit in India?',
+      a: 'Under Indian Income Tax norms (non-speculative business income for F&O), turnover equals the sum of absolute profits and absolute losses across closed trades (plus option sale proceeds where applicable under ICAI guidance).',
+    },
+    {
+      q: 'Why should F&O traders check tax turnover before March 31?',
+      a: 'Tracking F&O turnover and profit/loss helps determine whether ITR-3 reporting or a Section 44AB tax audit applies, and preserves carry-forward eligibility for verified trading losses.',
+    },
+  ],
+  '/tools/drawdown-risk': [
+    {
+      q: 'How much gain does it take to recover from a 50% trading drawdown?',
+      a: 'Drawdown recovery is mathematically asymmetric: a 20% loss requires a +25% gain to break even, while a 50% loss requires a full +100% return just to return to starting capital.',
+    },
+    {
+      q: 'What is risk-of-ruin in trading?',
+      a: 'Risk of ruin measures the probability of losing a defined threshold of account equity given your win rate, average win-to-loss ratio (payoff), and percentage capital risked per trade.',
+    },
+  ],
+  '/tools/expectancy': [
+    {
+      q: 'What is the Expectancy formula for evaluating a trading strategy?',
+      a: 'Expectancy (R) = (Win Rate × Average Win) − (Loss Rate × Average Loss). A system with a 40% win rate still makes money over time if average winners are 2.5× average losers.',
+    },
+    {
+      q: 'Why do PaperPe traders often use Half-Kelly instead of Full Kelly sizing?',
+      a: 'Full Kelly maximizes theoretical geometric growth but causes severe equity volatility; Half-Kelly keeps ~75% of the growth rate while cutting drawdown swings roughly in half.',
+    },
+  ],
+  '/tools/averaging': [
+    {
+      q: 'How is the weighted average buy price calculated after adding to a stock position?',
+      a: 'Average Price = Total Rupees Invested across all tranches ÷ Total Shares Held. You can test averaging scenarios cleanly at averaging.paperpe.in before deploying capital.',
+    },
+    {
+      q: 'Why is averaging down dangerous in expiring F&O options compared to delivery equities?',
+      a: 'Equities have no expiry date, whereas weekly F&O options bleed Theta every day — averaging losing OTM calls/puts accelerates total capital wipeout unless backed by a strict pre-defined stop.',
+    },
+  ],
+  '/tools/mtf': [
+    {
+      q: 'How does MTF (Margin Trading Facility) interest affect swing stock returns?',
+      a: 'Brokers typically charge ~12%–18% annualized daily interest on funded MTF portions plus pledge/unpledge DP fees. Holding a flat position in MTF steadily erodes net ROI.',
+    },
+    {
+      q: 'When should traders check breakeven holding days on MTF?',
+      a: 'Calculate your exact daily interest cost per ₹1 lakh borrowed before entering a swing trade so your expected price target meaningfully beats carry cost and brokerage.',
+    },
+  ],
+  '/tools/sip': [
+    {
+      q: 'How much faster does a 10% annual Step-Up SIP grow corpus vs a flat SIP?',
+      a: 'Increasing your monthly SIP by 10% every year (Step-Up SIP) typically finishes with 40%–65% larger wealth over 15–20 years at the same CAGR compared to a static monthly amount.',
+    },
+    {
+      q: 'Can PaperPe traders combine active skill practice with long-term SIP planning?',
+      a: 'Yes — PaperPe pairs zero-risk F&O practice on /trade with transparent wealth calculators (SIP, Step-Up SIP, CAGR/XIRR, SWP, FD/PPF) so risk capital stays separated from core savings.',
+    },
+  ],
+  '/tools/cagr-xirr': [
+    {
+      q: 'When should Indian investors use XIRR instead of CAGR?',
+      a: 'Use CAGR for a single lump-sum investment from start date to end date, and XIRR for recurring SIP cashflows or irregular deposits/withdrawals across exact calendar dates.',
+    },
+    {
+      q: 'Why is absolute return misleading without measuring CAGR?',
+      a: 'A +100% gain looks identical on a screenshot whether earned in 1 year (100% CAGR) or 10 years (7.2% CAGR — barely above FD returns).',
+    },
+  ],
+  '/tools/swp': [
+    {
+      q: 'How does a Systematic Withdrawal Plan (SWP) work for monthly retirement income?',
+      a: 'An SWP withdraws a fixed monthly rupee sum from an invested mutual fund/debt corpus while the remaining balance continues compounding, extending longevity when withdrawal rate stays below portfolio return.',
+    },
+  ],
+  '/tools/fd-rd-ppf': [
+    {
+      q: 'How do FD, RD, and PPF compare for conservative Indian savings?',
+      a: 'Bank FDs and RDs lock fixed rates with taxable interest (EEE-exempt only for 5-year tax-saver locks on principal), whereas PPF offers sovereign-backed compounding with EEE tax-free maturity over 15 years.',
+    },
+  ],
+  '/tools/emi': [
+    {
+      q: 'How do extra annual prepayments reduce home loan EMI tenure and total interest?',
+      a: 'Because interest is computed on reducing principal, paying even one extra EMI per year directly trims principal and can shave years off a 20-year housing loan.',
+    },
+  ],
+  '/tools/interest': [
+    {
+      q: 'What is the difference between simple interest and monthly/quarterly compounding?',
+      a: 'Simple interest calculates returns solely on initial principal (P × R × T), whereas compound interest earns interest on previously accrued interest — accelerating long-term growth curves.',
+    },
+  ],
+  '/today': [
+    {
+      q: 'How does PaperPe’s "Should I Trade Today?" market regime checklist work?',
+      a: 'It scores India VIX volatility regime, trend clarity, opening range behavior, and upcoming RBI/FOMC/NSE expiry catalysts so traders reduce size or stand aside on choppy no-edge days.',
+    },
+  ],
+  '/mood': [
+    {
+      q: 'What signals drive the PaperPe India Market Mood Meter?',
+      a: 'It combines India VIX level/direction, NIFTY Put-Call Ratio (PCR), market breadth, and FII/DII flow bias into a quick Extreme Fear to Extreme Greed gauge.',
+    },
+  ],
+  '/news': [
+    {
+      q: 'What macro events move NSE NIFTY and MCX prices most sharply?',
+      a: 'RBI MPC rate decisions, Union Budget announcements, India CPI/GDP prints, US FOMC rate guidance, US CPI/NFP releases, and weekly EIA crude inventory reports.',
+    },
+  ],
+  '/events': [
+    {
+      q: 'Why track NSE expiry dates alongside RBI MPC and US FOMC meetings?',
+      a: 'Major macro events spike Implied Volatility (IV) beforehand and trigger sharp IV crush afterward, dramatically altering option pricing for both CE/PE buyers and Iron Condor sellers.',
+    },
+  ],
+  '/insider': [
+    {
+      q: 'Why do Indian F&O traders compare FII flows against DII flows?',
+      a: 'Tracking net FII vs DII daily cash and derivatives positioning helps gauge whether domestic mutual fund/institutional buying is absorbing foreign outflows rather than reacting to single headlines.',
+    },
+  ],
+};
+
+export function getRouteFaqs(routePath: string): { q: string; a: string }[] {
+  return TOOL_AND_INTEL_FAQS[routePath] || [];
+}
+
 export function buildRouteSpecificSchemas(entry: SchemaRouteEntry, canonicalUrl: string): Record<string, unknown>[] {
   const schemas: Record<string, unknown>[] = [];
   const label = entry.title.replace(/\s*\|\s*PaperPe.*$/i, '');
@@ -399,6 +590,24 @@ export function buildRouteSpecificSchemas(entry: SchemaRouteEntry, canonicalUrl:
         },
       ])
     );
+  } else if (entry.path === '/today' || entry.path === '/mood' || entry.path === '/news' || entry.path === '/events' || entry.path === '/insider') {
+    schemas.push({
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: label,
+      applicationCategory: 'FinanceApplication',
+      operatingSystem: 'Web Browser',
+      inLanguage: 'en-IN',
+      url: canonicalUrl,
+      isAccessibleForFree: true,
+      description: entry.description,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+    });
+  }
+
+  const routeFaqs = TOOL_AND_INTEL_FAQS[entry.path];
+  if (routeFaqs && routeFaqs.length > 0) {
+    schemas.push(buildFaqSchema(routeFaqs));
   }
 
   return schemas;
