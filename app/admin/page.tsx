@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
 import BrandLogo from '@/components/BrandLogo';
+import { ADMIN_FROM_OPTIONS, type AdminFromKey } from '@/lib/email/addresses';
 
 const ADMIN_EMAIL = 'data.abhinandan73@gmail.com';
 
@@ -68,7 +69,8 @@ export default function AdminPage() {
 
   // Manual email (Resend)
   const [emailTo, setEmailTo] = useState('');
-  const [emailFrom, setEmailFrom] = useState<'support' | 'hello' | 'office'>('support');
+  const [emailFrom, setEmailFrom] = useState<AdminFromKey>('support');
+  const [emailTemplate, setEmailTemplate] = useState<'branded' | 'newsletter' | 'promo' | 'websiteUpdate'>('branded');
   const [emailSubject, setEmailSubject] = useState('');
   const [emailMessage, setEmailMessage] = useState('');
   const [emailSending, setEmailSending] = useState(false);
@@ -106,8 +108,12 @@ export default function AdminPage() {
   const authHeaders = () => ({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' });
 
   const sendAdminEmail = async () => {
-    if (!emailTo.trim() || !emailSubject.trim() || !emailMessage.trim()) {
-      showToast('To, subject, and message are required', 'err');
+    if (!emailTo.trim()) {
+      showToast('Recipient email is required', 'err');
+      return;
+    }
+    if (emailTemplate !== 'websiteUpdate' && (!emailSubject.trim() || !emailMessage.trim())) {
+      showToast('Subject and message are required for this template', 'err');
       return;
     }
     setEmailSending(true);
@@ -118,6 +124,7 @@ export default function AdminPage() {
         body: JSON.stringify({
           to: emailTo.trim(),
           from: emailFrom,
+          templateType: emailTemplate,
           subject: emailSubject.trim(),
           message: emailMessage.trim(),
         }),
@@ -559,20 +566,37 @@ export default function AdminPage() {
               <h2 className="font-semibold text-theme-ink text-lg">Send email (Resend)</h2>
             </div>
             <p className="text-theme-muted text-sm mb-6">
-              Sends in PaperPe&apos;s obsidian branded template via Resend, with Reply-To matching your chosen sender address.
+              Every outgoing email from any @paperpe.in address automatically carries the PaperPe Obsidian header, logo mark, and footer via Resend, with Reply-To matching your chosen role inbox.
             </p>
             <div className="space-y-4">
-              <div>
-                <label className="text-xs text-theme-muted block mb-1.5">From</label>
-                <select
-                  value={emailFrom}
-                  onChange={(e) => setEmailFrom(e.target.value as 'support' | 'hello' | 'office')}
-                  className="rh-input w-full rounded-xl px-4 py-2.5 text-sm"
-                >
-                  <option value="support">PaperPe &lt;support@paperpe.in&gt;</option>
-                  <option value="hello">PaperPe &lt;hello@paperpe.in&gt;</option>
-                  <option value="office">PaperPe &lt;office@paperpe.in&gt;</option>
-                </select>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="text-xs text-theme-muted block mb-1.5">From (@paperpe.in)</label>
+                  <select
+                    value={emailFrom}
+                    onChange={(e) => setEmailFrom(e.target.value as AdminFromKey)}
+                    className="rh-input w-full rounded-xl px-4 py-2.5 text-sm"
+                  >
+                    {(Object.entries(ADMIN_FROM_OPTIONS) as [AdminFromKey, string][]).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs text-theme-muted block mb-1.5">Branded Template</label>
+                  <select
+                    value={emailTemplate}
+                    onChange={(e) => setEmailTemplate(e.target.value as 'branded' | 'newsletter' | 'promo' | 'websiteUpdate')}
+                    className="rh-input w-full rounded-xl px-4 py-2.5 text-sm"
+                  >
+                    <option value="branded">Direct Branded Message</option>
+                    <option value="newsletter">Market Brief / Newsletter</option>
+                    <option value="promo">Indicator Promo Offer</option>
+                    <option value="websiteUpdate">New PaperPe Feature Update (Auto)</option>
+                  </select>
+                </div>
               </div>
               <div>
                 <label className="text-xs text-theme-muted block mb-1.5">To</label>
@@ -584,23 +608,27 @@ export default function AdminPage() {
                   className="rh-input w-full rounded-xl px-4 py-2.5 text-sm"
                 />
               </div>
-              <div>
-                <label className="text-xs text-theme-muted block mb-1.5">Subject</label>
-                <input
-                  value={emailSubject}
-                  onChange={(e) => setEmailSubject(e.target.value)}
-                  className="rh-input w-full rounded-xl px-4 py-2.5 text-sm"
-                />
-              </div>
-              <div>
-                <label className="text-xs text-theme-muted block mb-1.5">Message</label>
-                <textarea
-                  value={emailMessage}
-                  onChange={(e) => setEmailMessage(e.target.value)}
-                  rows={8}
-                  className="rh-input w-full rounded-xl px-4 py-2.5 text-sm resize-y min-h-[120px]"
-                />
-              </div>
+              {emailTemplate !== 'websiteUpdate' && (
+                <>
+                  <div>
+                    <label className="text-xs text-theme-muted block mb-1.5">Subject</label>
+                    <input
+                      value={emailSubject}
+                      onChange={(e) => setEmailSubject(e.target.value)}
+                      className="rh-input w-full rounded-xl px-4 py-2.5 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-theme-muted block mb-1.5">Message</label>
+                    <textarea
+                      value={emailMessage}
+                      onChange={(e) => setEmailMessage(e.target.value)}
+                      rows={8}
+                      className="rh-input w-full rounded-xl px-4 py-2.5 text-sm resize-y min-h-[120px]"
+                    />
+                  </div>
+                </>
+              )}
               <button
                 type="button"
                 onClick={sendAdminEmail}

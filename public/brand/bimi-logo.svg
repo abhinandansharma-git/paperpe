@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny-ps" viewBox="0 0 512 512" width="512" height="512">
+  <title>PaperPe</title>
+  <rect x="0" y="0" width="512" height="512" rx="96" ry="96" fill="#0B0D0B"/>
+  <rect x="112" y="252" width="44" height="148" rx="12" fill="#00C805"/>
+  <rect x="130" y="218" width="8" height="216" fill="#00C805"/>
+  <rect x="196" y="196" width="44" height="204" rx="12" fill="#CCFF00"/>
+  <rect x="214" y="162" width="8" height="272" fill="#CCFF00"/>
+  <rect x="280" y="144" width="44" height="256" rx="12" fill="#00C805"/>
+  <rect x="298" y="110" width="8" height="324" fill="#00C805"/>
+  <path d="M356 122 H408 C428 122 440 136 440 156 C440 176 428 190 408 190 H374 V232 H356 Z M374 140 V172 H404 C414 172 420 166 420 156 C420 146 414 140 404 140 Z" fill="#CCFF00"/>
+</svg>

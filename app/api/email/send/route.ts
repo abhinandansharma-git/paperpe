@@ -1,7 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
+import { ADMIN_FROM_OPTIONS, EMAIL, type AdminFromKey } from '@/lib/email/addresses';
 import { sendTransactionalEmail } from '@/lib/email/resend';
-import { welcomeEmail, purchaseEmail, newsletterEmail, promoEmail } from '@/lib/email/templates';
+import {
+  brandedMessageEmail,
+  contestBadgeEmail,
+  newsletterEmail,
+  orderDeliveredEmail,
+  paymentFailedEmail,
+  promoEmail,
+  purchaseEmail,
+  supportTicketReplyEmail,
+  waitlistConfirmationEmail,
+  websiteUpdateEmail,
+  welcomeEmail,
+} from '@/lib/email/templates';
 import { verifyAdminUser } from '@/lib/firebase/server';
 
 function timingSafeEqualString(a: string, b: string): boolean {
@@ -29,7 +42,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { type, to, data } = body;
+    const { type, to, data = {}, from } = body;
 
     if (!type || !to) {
       return NextResponse.json({ error: 'Missing type or to' }, { status: 400 });
@@ -40,31 +53,74 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, skipped: true });
     }
 
-    let template;
+    let template: { subject: string; html: string };
+    let defaultFrom: AdminFromKey = 'noreply';
     switch (type) {
       case 'welcome':
         template = welcomeEmail(data);
         break;
       case 'purchase':
         template = purchaseEmail(data);
+        defaultFrom = 'billing';
+        break;
+      case 'delivered':
+        template = orderDeliveredEmail(data);
+        defaultFrom = 'support';
+        break;
+      case 'paymentFailed':
+        template = paymentFailedEmail(data);
+        defaultFrom = 'billing';
+        break;
+      case 'waitlist':
+        template = waitlistConfirmationEmail({ email: String(data?.email || to) });
+        defaultFrom = 'hello';
+        break;
+      case 'support':
+        template = supportTicketReplyEmail(data);
+        defaultFrom = 'support';
+        break;
+      case 'contest':
+        template = contestBadgeEmail(data);
+        defaultFrom = 'hello';
         break;
       case 'newsletter':
         template = newsletterEmail(data);
+        defaultFrom = 'hello';
         break;
       case 'promo':
         template = promoEmail(data);
+        defaultFrom = 'hello';
+        break;
+      case 'websiteUpdate':
+        template = websiteUpdateEmail(data);
+        defaultFrom = 'hello';
+        break;
+      case 'custom':
+        template = brandedMessageEmail({
+          subject: String(data?.subject || 'Message from PaperPe'),
+          message: String(data?.message || ''),
+          replyEmail: from && from in EMAIL ? EMAIL[from as AdminFromKey] : EMAIL.support,
+        });
+        defaultFrom = 'hello';
         break;
       default:
         return NextResponse.json({ error: 'Unknown email type' }, { status: 400 });
     }
 
+    const chosenKey: AdminFromKey =
+      typeof from === 'string' && from in ADMIN_FROM_OPTIONS ? (from as AdminFromKey) : defaultFrom;
+    const replyTarget =
+      chosenKey === 'noreply' ? EMAIL.support : EMAIL[chosenKey];
+
     const result = await sendTransactionalEmail({
+      from: ADMIN_FROM_OPTIONS[chosenKey],
       to,
       subject: template.subject,
       html: template.html,
+      replyTo: replyTarget,
     });
 
-    return NextResponse.json({ success: true, id: result?.data?.id });
+    return NextResponse.json({ success: true, id: result?.data?.id, from: ADMIN_FROM_OPTIONS[chosenKey] });
   } catch (error: any) {
     console.error('Email send error:', error);
     return NextResponse.json({ error: 'Failed to send email' }, { status: 500 });

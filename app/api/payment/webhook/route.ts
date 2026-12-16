@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { finalizePaidOrder } from '@/lib/commerce/orders';
 import { fetchAndVerifyRazorpayPayment } from '@/lib/commerce/razorpay';
+import { ADMIN_FROM_OPTIONS, EMAIL } from '@/lib/email/addresses';
+import { sendTransactionalEmail } from '@/lib/email/resend';
+import { paymentFailedEmail } from '@/lib/email/templates';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -48,6 +51,40 @@ export async function POST(req: NextRequest) {
   }
 
   const eventName = String(event?.event || '');
+  if (eventName === 'payment.failed') {
+    const failedPayment = event?.payload?.payment?.entity;
+    const failedEmail =
+      (typeof failedPayment?.notes?.customerEmail === 'string' && failedPayment.notes.customerEmail) ||
+      (typeof failedPayment?.email === 'string' && failedPayment.email) ||
+      '';
+    if (failedEmail && process.env.RESEND_API_KEY) {
+      try {
+        const tpl = paymentFailedEmail({
+          name: failedEmail.split('@')[0],
+          productName:
+            typeof failedPayment?.notes?.productName === 'string'
+              ? failedPayment.notes.productName
+              : undefined,
+          amount: Number(failedPayment?.amount || 0) / 100,
+          reason:
+            typeof failedPayment?.error_description === 'string'
+              ? failedPayment.error_description
+              : undefined,
+        });
+        await sendTransactionalEmail({
+          from: ADMIN_FROM_OPTIONS.billing,
+          to: failedEmail,
+          subject: tpl.subject,
+          html: tpl.html,
+          replyTo: EMAIL.billing,
+        });
+      } catch {
+        // Non-critical recovery email
+      }
+    }
+    return NextResponse.json({ received: true, handled: 'payment.failed' });
+  }
+
   if (eventName !== 'payment.captured' && eventName !== 'order.paid') {
     return NextResponse.json({ received: true, ignored: eventName });
   }

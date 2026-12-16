@@ -5,7 +5,12 @@ import {
   EMAIL,
 } from '@/lib/email/addresses';
 import { sendTransactionalEmail } from '@/lib/email/resend';
-import { brandedMessageEmail } from '@/lib/email/templates';
+import {
+  brandedMessageEmail,
+  newsletterEmail,
+  promoEmail,
+  websiteUpdateEmail,
+} from '@/lib/email/templates';
 import { verifyAdminUser } from '@/lib/firebase/server';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -25,6 +30,7 @@ export async function POST(req: NextRequest) {
     subject?: string;
     message?: string;
     from?: string;
+    templateType?: 'branded' | 'newsletter' | 'promo' | 'websiteUpdate';
   };
   try {
     body = await req.json();
@@ -36,32 +42,55 @@ export async function POST(req: NextRequest) {
   const subject = body.subject?.trim();
   const message = body.message?.trim();
   const fromKey = (body.from || 'support') as AdminFromKey;
+  const templateType = body.templateType || 'branded';
 
   if (!to || !EMAIL_RE.test(to)) {
     return NextResponse.json({ error: 'Valid recipient email required' }, { status: 400 });
   }
-  if (!subject || subject.length > 200) {
-    return NextResponse.json({ error: 'Subject required (max 200 chars)' }, { status: 400 });
-  }
-  if (!message || message.length > 20_000) {
-    return NextResponse.json({ error: 'Message required (max 20000 chars)' }, { status: 400 });
-  }
   if (!(fromKey in ADMIN_FROM_OPTIONS)) {
     return NextResponse.json({ error: 'Invalid from address' }, { status: 400 });
   }
+  if (templateType !== 'websiteUpdate') {
+    if (!subject || subject.length > 200) {
+      return NextResponse.json({ error: 'Subject required (max 200 chars)' }, { status: 400 });
+    }
+    if (!message || message.length > 20_000) {
+      return NextResponse.json({ error: 'Message required (max 20000 chars)' }, { status: 400 });
+    }
+  }
 
-  const replyEmail = EMAIL[fromKey];
-  const { html } = brandedMessageEmail({
-    subject,
-    message,
-    replyEmail,
-  });
+  const replyEmail = fromKey === 'noreply' ? EMAIL.support : EMAIL[fromKey];
+  const recipientName = to.split('@')[0];
+
+  let rendered: { subject: string; html: string };
+  if (templateType === 'websiteUpdate') {
+    rendered = websiteUpdateEmail({ name: recipientName });
+  } else if (templateType === 'newsletter') {
+    rendered = newsletterEmail({
+      subject: subject!,
+      headline: subject!,
+      body: message!,
+    });
+  } else if (templateType === 'promo') {
+    rendered = promoEmail({
+      name: recipientName,
+      promoTitle: subject!,
+      promoBody: message!,
+      ctaUrl: 'https://paperpe.in/indicators',
+    });
+  } else {
+    rendered = brandedMessageEmail({
+      subject: subject!,
+      message: message!,
+      replyEmail,
+    });
+  }
 
   const { data, error } = (await sendTransactionalEmail({
     from: ADMIN_FROM_OPTIONS[fromKey],
     to,
-    subject,
-    html,
+    subject: rendered.subject,
+    html: rendered.html,
     replyTo: replyEmail,
   })) ?? { data: null, error: { message: 'Resend not configured' } };
 
@@ -72,5 +101,5 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  return NextResponse.json({ success: true, id: data.id });
+  return NextResponse.json({ success: true, id: data.id, from: ADMIN_FROM_OPTIONS[fromKey] });
 }

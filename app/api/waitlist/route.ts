@@ -1,5 +1,8 @@
-﻿import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { ADMIN_FROM_OPTIONS, EMAIL } from '@/lib/email/addresses';
+import { sendTransactionalEmail } from '@/lib/email/resend';
+import { waitlistConfirmationEmail } from '@/lib/email/templates';
 
 // Simple in-memory rate limiter (use Redis in production)
 const rateLimit = new Map<string, { count: number; resetTime: number }>();
@@ -93,6 +96,21 @@ export async function POST(request: NextRequest) {
         { error: 'Failed to join waitlist. Please try again.' },
         { status: 500 }
       );
+    }
+
+    if (process.env.RESEND_API_KEY) {
+      try {
+        const tpl = waitlistConfirmationEmail({ email });
+        await sendTransactionalEmail({
+          from: ADMIN_FROM_OPTIONS.hello,
+          to: email,
+          subject: tpl.subject,
+          html: tpl.html,
+          replyTo: EMAIL.hello,
+        });
+      } catch {
+        // Non-critical — never block waitlist response
+      }
     }
 
     return NextResponse.json(

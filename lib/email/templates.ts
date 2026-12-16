@@ -351,6 +351,143 @@ export function passwordResetEmail({
   };
 }
 
+function wrapBrandEmailLayout({
+  title,
+  subtitle = 'PaperPe Desk',
+  badge = 'PaperPe',
+  eyebrow,
+  heading,
+  lead,
+  bodyHtml,
+  ctaLabel,
+  ctaUrl,
+  replyEmail = 'support@paperpe.in',
+  unsubscribe = false,
+}: {
+  title: string;
+  subtitle?: string;
+  badge?: string;
+  eyebrow: string;
+  heading: string;
+  lead?: string;
+  bodyHtml: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+  replyEmail?: string;
+  unsubscribe?: boolean;
+}) {
+  const safeTitle = escapeHtml(title);
+  const safeSubtitle = escapeHtml(subtitle);
+  const safeBadge = escapeHtml(badge);
+  const safeEyebrow = escapeHtml(eyebrow);
+  const safeHeading = escapeHtml(heading);
+  const safeReplyEmail = escapeHtml(replyEmail);
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${safeTitle}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#000000;color:#f7f8f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#000000;padding:36px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background-color:#0b0d0b;border:1px solid #262b25;border-radius:20px;overflow:hidden;">
+
+          <!-- Top Obsidian Brand Bar with PaperPe Logo -->
+          <tr>
+            <td style="background-color:#000000;padding:24px 32px;border-bottom:1px solid #1e231d;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td align="left" valign="middle">
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                      <tr>
+                        <td valign="middle" style="padding-right:12px;">
+                          <img src="https://paperpe.in/brand/logo-mark.png" width="48" height="48" alt="PaperPe" style="display:block;border-radius:12px;" />
+                        </td>
+                        <td valign="middle">
+                          <span style="display:block;font-size:18px;font-weight:700;color:#f7f8f5;letter-spacing:-0.3px;">PaperPe</span>
+                          <span style="display:block;font-size:12px;color:#8e968c;">${safeSubtitle}</span>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td align="right" valign="middle">
+                    <span style="display:inline-block;padding:6px 12px;border-radius:9999px;background-color:#141714;border:1px solid #262b25;color:#CCFF00;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;">
+                      ${safeBadge}
+                    </span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Editorial Hero -->
+          <tr>
+            <td style="padding:36px 32px 20px 32px;">
+              <p style="margin:0 0 10px 0;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#CCFF00;">
+                ${safeEyebrow}
+              </p>
+              <h1 style="margin:0 0 14px 0;font-family:Georgia,'Times New Roman',serif;font-size:30px;font-weight:400;line-height:1.15;letter-spacing:-0.5px;color:#ffffff;">
+                ${safeHeading}
+              </h1>
+              ${lead ? `<p style="margin:0;font-size:15px;line-height:1.65;color:#b2b9b0;">${lead}</p>` : ''}
+            </td>
+          </tr>
+
+          <!-- Body Content -->
+          <tr>
+            <td style="padding:0 32px 28px 32px;">
+              ${bodyHtml}
+            </td>
+          </tr>
+
+          ${
+            ctaLabel && ctaUrl
+              ? `<tr>
+            <td align="center" style="padding:0 32px 36px 32px;">
+              <a href="${escapeHtml(ctaUrl)}" style="display:inline-block;background-color:#CCFF00;color:#000000;font-size:15px;font-weight:700;text-decoration:none;padding:15px 34px;border-radius:9999px;letter-spacing:-0.2px;">
+                ${escapeHtml(ctaLabel)}
+              </a>
+            </td>
+          </tr>`
+              : ''
+          }
+
+          <!-- Footer -->
+          <tr>
+            <td style="background-color:#080a08;border-top:1px solid #1e231d;padding:24px 32px;text-align:center;">
+              <p style="margin:0 0 8px 0;font-size:13px;color:#b2b9b0;">
+                Need help? Reply to this email or write to
+                <a href="mailto:${safeReplyEmail}" style="color:#CCFF00;text-decoration:none;">${safeReplyEmail}</a>
+              </p>
+              <p style="margin:0 0 10px 0;font-size:12px;color:#8e968c;">
+                <a href="https://t.me/paperpe_in" style="color:#8e968c;text-decoration:none;">Telegram</a>
+                &nbsp;·&nbsp;
+                <a href="https://www.instagram.com/paperpe.in/" style="color:#8e968c;text-decoration:none;">Instagram</a>
+                &nbsp;·&nbsp;
+                <a href="https://www.youtube.com/@PaperPe_in" style="color:#8e968c;text-decoration:none;">YouTube</a>
+                &nbsp;·&nbsp;
+                <a href="https://www.facebook.com/1542569392265528" style="color:#8e968c;text-decoration:none;">Facebook</a>
+                &nbsp;·&nbsp;
+                <a href="https://x.com/paperpe_in" style="color:#8e968c;text-decoration:none;">X</a>
+              </p>
+              <p style="margin:0;font-size:11px;color:#626a60;">
+                ${unsubscribe ? '<a href="https://paperpe.in/unsubscribe" style="color:#8e968c;text-decoration:none;">Unsubscribe</a> &nbsp;·&nbsp; ' : ''}PaperPe · Built for Indian Traders · <a href="https://paperpe.in" style="color:#CCFF00;text-decoration:none;">paperpe.in</a>
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
 // ─── Purchase Confirmation ───────────────────────────────────────────────────
 export function purchaseEmail({
   name,
@@ -363,55 +500,55 @@ export function purchaseEmail({
   amount: number;
   orderId: string;
 }) {
+  const safeName = escapeHtml((name || 'Trader').trim() || 'Trader');
+  const safeProduct = escapeHtml(productName || 'PaperPe Indicator');
+  const safeOrderId = escapeHtml(orderId || '');
+  const amountText = Number(amount || 0).toLocaleString('en-IN');
+
+  const bodyHtml = `
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#121512;border:1px solid #262b25;border-radius:16px;padding:20px 22px;margin-bottom:20px;">
+      <tr>
+        <td style="padding:8px 0;font-size:13px;color:#8e968c;border-bottom:1px solid #1e231d;">Product</td>
+        <td align="right" style="padding:8px 0;font-size:14px;font-weight:700;color:#ffffff;border-bottom:1px solid #1e231d;">${safeProduct}</td>
+      </tr>
+      <tr>
+        <td style="padding:10px 0;font-size:13px;color:#8e968c;border-bottom:1px solid #1e231d;">Amount Paid</td>
+        <td align="right" style="padding:10px 0;font-size:15px;font-weight:700;color:#CCFF00;border-bottom:1px solid #1e231d;">₹${amountText}</td>
+      </tr>
+      <tr>
+        <td style="padding:10px 0 4px 0;font-size:13px;color:#8e968c;">Order ID</td>
+        <td align="right" style="padding:10px 0 4px 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#d6dcd4;">${safeOrderId}</td>
+      </tr>
+    </table>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#121512;border:1px solid #262b25;border-left:3px solid #00C805;border-radius:12px;margin-bottom:18px;">
+      <tr>
+        <td style="padding:14px 18px;font-size:13px;line-height:1.6;color:#d6dcd4;">
+          <strong style="color:#00C805;">Instant Download Ready:</strong> Sign in to your PaperPe dashboard with this email to download your <strong style="color:#ffffff;">.zip package</strong> (Pine Script source + TradingView setup guide) anytime — works on TradingView Free accounts.
+        </td>
+      </tr>
+    </table>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#1a0d0a;border:1px solid #5c1f16;border-radius:12px;">
+      <tr>
+        <td style="padding:14px 18px;font-size:12px;line-height:1.6;color:#fca5a5;">
+          <strong style="color:#FF7B5C;">Personal License Notice:</strong> Licensed strictly for your personal TradingView use under <a href="https://paperpe.in/legal/terms" style="color:#FF9F87;text-decoration:underline;">PaperPe Terms</a>.
+        </td>
+      </tr>
+    </table>`;
+
   return {
-    subject: `✅ Purchase Confirmed — ${productName}`,
-    html: `
-<div style="${baseStyle}">
-  <div style="${cardStyle}">
-    <div style="${headerStyle}">
-      <img src="https://paperpe.in/brand/logo-mark.png" width="52" height="52" alt="PaperPe" style="display:inline-block;border-radius:12px;margin-bottom:12px;" />
-      <h1 style="margin:0;color:white;font-size:22px;">Payment Successful!</h1>
-    </div>
-    <div style="${bodyStyle}">
-      <p style="color:#D1D5DB;font-size:16px;">Hey ${name},</p>
-      <p style="color:#D1D5DB;font-size:15px;line-height:1.6;">
-        Your purchase is confirmed. Here are your order details:
-      </p>
-      <div style="background:#0D1117;border-radius:12px;padding:20px;margin:20px 0;border:1px solid #21262D;">
-        <table style="width:100%;color:#9CA3AF;font-size:14px;">
-          <tr><td>Product</td><td style="text-align:right;color:#fff;font-weight:600;">${productName}</td></tr>
-          <tr><td style="padding-top:10px;">Amount Paid</td><td style="text-align:right;color:#00C076;font-weight:700;padding-top:10px;">₹${amount}</td></tr>
-          <tr><td style="padding-top:10px;">Order ID</td><td style="text-align:right;color:#6B7280;padding-top:10px;font-size:12px;">${orderId}</td></tr>
-        </table>
-      </div>
-      <p style="color:#D1D5DB;font-size:15px;">Your payment is confirmed and your order is now in our manual delivery queue.</p>
-      <div style="text-align:center;margin:28px 0;">
-        <a href="https://paperpe.in/dashboard" style="${btnStyle}">Track Order Status →</a>
-      </div>
-      <p style="color:#9CA3AF;font-size:14px;line-height:1.7;">
-        We will share your indicator access on your registered WhatsApp number or email. Your dashboard will reflect the delivery status.
-      </p>
-      <div style="background:#1a0a0a;border:1px solid #7f1d1d;border-radius:12px;padding:20px;margin:24px 0;">
-        <p style="color:#f87171;font-weight:700;font-size:14px;margin:0 0 8px;">⚠️ IMPORTANT — Please Read</p>
-        <p style="color:#fca5a5;font-size:13px;line-height:1.6;margin:0;">
-          This Pine Script is licensed for your <strong>personal use only</strong>. 
-          Sharing, redistributing, or forwarding this script to anyone is a violation of our 
-          <a href="https://paperpe.in/legal/terms" style="color:#f87171;">Terms of Service</a> 
-          and Indian Copyright Law. <strong>Violators will be identified and face legal action 
-          including civil damages up to ₹10,00,000.</strong> Each script contains a unique 
-          identifier linked to your account.
-        </p>
-      </div>
-      <p style="color:#6B7280;font-size:13px;">
-        Need help setting up the indicator? Reply to this email or contact
-        <a href="mailto:support@paperpe.in" style="color:#00C076;">support@paperpe.in</a>
-      </p>
-    </div>
-    <div style="${footerStyle}">
-      <p>PaperPe — <a href="https://paperpe.in" style="color:#00C076;">paperpe.in</a></p>
-    </div>
-  </div>
-</div>`,
+    subject: `Purchase Confirmed — ${productName}`,
+    html: wrapBrandEmailLayout({
+      title: `Purchase Confirmed — ${productName}`,
+      subtitle: 'Billing & Fulfillment',
+      badge: 'Order Confirmed',
+      eyebrow: 'Payment Received',
+      heading: `Your indicator package is unlocked, ${safeName}.`,
+      lead: `Thank you for purchasing <strong style="color:#f7f8f5;">${safeProduct}</strong>. Your one-time lifetime package is linked to your PaperPe account.`,
+      bodyHtml,
+      ctaLabel: 'Download from Dashboard →',
+      ctaUrl: 'https://paperpe.in/dashboard',
+      replyEmail: 'support@paperpe.in',
+    }),
   };
 }
 
@@ -420,7 +557,7 @@ export function newsletterEmail({
   subject,
   headline,
   body,
-  ctaText = 'Read More',
+  ctaText = 'Read Full Brief →',
   ctaUrl = 'https://paperpe.in/blog',
 }: {
   subject: string;
@@ -429,29 +566,21 @@ export function newsletterEmail({
   ctaText?: string;
   ctaUrl?: string;
 }) {
+  const safeBody = body.includes('<') ? body : `<p style="margin:0;font-size:15px;line-height:1.7;color:#d6dcd4;">${renderParagraphHtml(body)}</p>`;
   return {
     subject,
-    html: `
-<div style="${baseStyle}">
-  <div style="${cardStyle}">
-    <div style="${headerStyle}">
-      <img src="https://paperpe.in/brand/logo-mark.png" width="48" height="48" alt="PaperPe" style="display:inline-block;border-radius:12px;margin-bottom:10px;" />
-      <p style="margin:0;color:rgba(255,255,255,0.7);font-size:13px;letter-spacing:2px;text-transform:uppercase;">PaperPe Weekly</p>
-      <h1 style="margin:12px 0 0;color:white;font-size:22px;line-height:1.3;">${headline}</h1>
-    </div>
-    <div style="${bodyStyle}">
-      <div style="color:#D1D5DB;font-size:15px;line-height:1.8;">${body}</div>
-      <div style="text-align:center;margin:32px 0;">
-        <a href="${ctaUrl}" style="${btnStyle}">${ctaText}</a>
-      </div>
-    </div>
-    <div style="${footerStyle}">
-      <p>You're receiving this because you signed up at PaperPe.</p>
-      <p><a href="https://paperpe.in/unsubscribe" style="color:#6B7280;">Unsubscribe</a> &nbsp;·&nbsp;
-      <a href="https://paperpe.in" style="color:#00C076;">paperpe.in</a></p>
-    </div>
-  </div>
-</div>`,
+    html: wrapBrandEmailLayout({
+      title: subject,
+      subtitle: 'Market Brief & Research',
+      badge: 'PaperPe Brief',
+      eyebrow: 'Weekly Dispatch',
+      heading: headline,
+      bodyHtml: `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#121512;border:1px solid #262b25;border-radius:16px;padding:22px 24px;"><tr><td style="font-size:15px;line-height:1.7;color:#d6dcd4;">${safeBody}</td></tr></table>`,
+      ctaLabel: ctaText,
+      ctaUrl,
+      replyEmail: 'hello@paperpe.in',
+      unsubscribe: true,
+    }),
   };
 }
 
@@ -814,35 +943,198 @@ export function promoEmail({
   promoTitle,
   promoBody,
   discount,
-  ctaUrl,
+  ctaUrl = 'https://paperpe.in/indicators',
 }: {
   name: string;
   promoTitle: string;
   promoBody: string;
   discount?: string;
-  ctaUrl: string;
+  ctaUrl?: string;
 }) {
+  const safeName = escapeHtml((name || 'Trader').trim() || 'Trader');
+  const safeBody = promoBody.includes('<') ? promoBody : renderParagraphHtml(promoBody);
+  const badgeText = discount ? `${discount} Off` : 'Limited Offer';
+
   return {
-    subject: `🔥 ${promoTitle} — PaperPe`,
-    html: `
-<div style="${baseStyle}">
-  <div style="${cardStyle}">
-    <div style="background:linear-gradient(135deg,#f59e0b,#ef4444);padding:32px 40px;text-align:center;">
-      ${discount ? `<div style="background:rgba(0,0,0,0.2);display:inline-block;padding:6px 16px;border-radius:20px;color:white;font-weight:700;font-size:14px;margin-bottom:12px;">🔥 ${discount} OFF</div>` : ''}
-      <h1 style="margin:0;color:white;font-size:22px;">${promoTitle}</h1>
-    </div>
-    <div style="${bodyStyle}">
-      <p style="color:#D1D5DB;font-size:16px;">Hey ${name},</p>
-      <div style="color:#D1D5DB;font-size:15px;line-height:1.8;">${promoBody}</div>
-      <div style="text-align:center;margin:32px 0;">
-        <a href="${ctaUrl}" style="${btnStyle.replace('#00C076', '#f59e0b')}">Grab the Deal →</a>
-      </div>
-    </div>
-    <div style="${footerStyle}">
-      <p><a href="https://paperpe.in/unsubscribe" style="color:#6B7280;">Unsubscribe</a> &nbsp;·&nbsp;
-      <a href="https://paperpe.in" style="color:#00C076;">paperpe.in</a></p>
-    </div>
-  </div>
-</div>`,
+    subject: `${promoTitle} — PaperPe`,
+    html: wrapBrandEmailLayout({
+      title: `${promoTitle} — PaperPe`,
+      subtitle: 'PaperPe Indicators',
+      badge: badgeText,
+      eyebrow: 'Special Access',
+      heading: promoTitle,
+      lead: `Hey ${safeName}, here is your update on PaperPe's one-time TradingView indicator packages.`,
+      bodyHtml: `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#121512;border:1px solid #262b25;border-radius:16px;padding:22px 24px;"><tr><td style="font-size:15px;line-height:1.7;color:#d6dcd4;">${safeBody}</td></tr></table>`,
+      ctaLabel: 'View Indicator Packages →',
+      ctaUrl,
+      replyEmail: 'hello@paperpe.in',
+      unsubscribe: true,
+    }),
+  };
+}
+
+// ─── Order Delivered Notification ───────────────────────────────────────────
+export function orderDeliveredEmail({
+  name,
+  productName,
+  orderId,
+}: {
+  name?: string;
+  productName: string;
+  orderId: string;
+}) {
+  const safeName = escapeHtml((name || 'Trader').trim() || 'Trader');
+  const safeProduct = escapeHtml(productName || 'PaperPe Indicator');
+  const safeOrderId = escapeHtml(orderId || '');
+
+  return {
+    subject: `Delivered: Your ${productName} package is ready — PaperPe`,
+    html: wrapBrandEmailLayout({
+      title: `Delivered: ${productName}`,
+      subtitle: 'Order Fulfillment',
+      badge: 'Delivered',
+      eyebrow: 'Ready to Install',
+      heading: `Your ${safeProduct} files are live, ${safeName}.`,
+      lead: `Order <strong style="color:#f7f8f5;">${safeOrderId}</strong> has been marked delivered. Access your package anytime from your PaperPe dashboard:`,
+      bodyHtml: `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#121512;border:1px solid #262b25;border-radius:16px;padding:20px 24px;">
+        <tr><td style="font-size:14px;line-height:1.7;color:#d6dcd4;">
+          <strong style="color:#CCFF00;">3-Step TradingView Setup:</strong><br/>
+          1. Open <a href="https://paperpe.in/dashboard" style="color:#CCFF00;text-decoration:underline;">paperpe.in/dashboard</a> and download your .zip archive.<br/>
+          2. Open TradingView &rarr; Pine Editor &rarr; paste the <code>.pine</code> script.<br/>
+          3. Click <strong>Save</strong> and <strong>Add to chart</strong> (works on free TradingView plans).
+        </td></tr>
+      </table>`,
+      ctaLabel: 'Download Package Now →',
+      ctaUrl: 'https://paperpe.in/dashboard',
+      replyEmail: 'support@paperpe.in',
+    }),
+  };
+}
+
+// ─── Payment Failed Recovery Email ──────────────────────────────────────────
+export function paymentFailedEmail({
+  name,
+  productName,
+  amount,
+  reason,
+}: {
+  name?: string;
+  productName?: string;
+  amount?: number;
+  reason?: string;
+}) {
+  const safeName = escapeHtml((name || 'Trader').trim() || 'Trader');
+  const safeProduct = escapeHtml(productName || 'PaperPe Indicator');
+  const safeReason = escapeHtml(reason || 'Bank or UPI confirmation did not finish');
+  const amountLine = amount && amount > 0 ? ` (₹${Number(amount).toLocaleString('en-IN')})` : '';
+
+  return {
+    subject: `Payment incomplete for ${productName || 'PaperPe Indicator'} — Retry cleanly`,
+    html: wrapBrandEmailLayout({
+      title: 'Payment Incomplete — PaperPe Billing',
+      subtitle: 'Billing Assistance',
+      badge: 'Action Needed',
+      eyebrow: 'Checkout Status',
+      heading: `No worries, ${safeName} — you were not billed by PaperPe.`,
+      lead: `Your recent attempt for <strong style="color:#f7f8f5;">${safeProduct}${amountLine}</strong> did not complete.`,
+      bodyHtml: `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#121512;border:1px solid #262b25;border-radius:16px;padding:20px 24px;">
+        <tr><td style="font-size:14px;line-height:1.7;color:#d6dcd4;">
+          <strong style="color:#f7f8f5;">Status:</strong> ${safeReason}<br/>
+          If money was debited by your bank during an interrupted UPI attempt, Razorpay auto-refunds uncaptured funds within 5–7 business days.
+        </td></tr>
+      </table>`,
+      ctaLabel: 'Return to Indicators Store →',
+      ctaUrl: 'https://paperpe.in/indicators',
+      replyEmail: 'billing@paperpe.in',
+    }),
+  };
+}
+
+// ─── Waitlist / Early Access Welcome ────────────────────────────────────────
+export function waitlistConfirmationEmail({ email }: { email: string }) {
+  const safeName = escapeHtml((email.split('@')[0] || 'Trader').trim());
+  return {
+    subject: 'You’re on the PaperPe list — Start with ₹10L virtual capital free',
+    html: wrapBrandEmailLayout({
+      title: 'Welcome to PaperPe Updates',
+      subtitle: 'India’s Paper Trading Platform',
+      badge: 'Confirmed',
+      eyebrow: 'Confirmed Subscriber',
+      heading: `You’re in, ${safeName}.`,
+      lead: 'You don’t have to wait — PaperPe’s ₹10,00,000 virtual desk, AI Coach, 18-lesson Academy, and all 22 F&O & MCX calculators are free to use right now.',
+      bodyHtml: `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#121512;border:1px solid #262b25;border-radius:16px;padding:18px 22px;">
+        <tr><td style="font-size:14px;line-height:1.7;color:#d6dcd4;">
+          &bull; <a href="https://paperpe.in/trade" style="color:#CCFF00;text-decoration:none;font-weight:600;">Virtual Practice Desk</a> — NIFTY, BANKNIFTY &amp; MCX Gold/Crude<br/>
+          &bull; <a href="https://paperpe.in/learn" style="color:#CCFF00;text-decoration:none;font-weight:600;">Trading Academy</a> — 6 Tracks + Live Options Sandboxes<br/>
+          &bull; <a href="https://calculators.paperpe.in" style="color:#CCFF00;text-decoration:none;font-weight:600;">22 Free Calculators</a> — VIX Range, Brokerage, Max Pain &amp; PCR
+        </td></tr>
+      </table>`,
+      ctaLabel: 'Open Free ₹10L Virtual Desk →',
+      ctaUrl: 'https://paperpe.in/trade',
+      replyEmail: 'hello@paperpe.in',
+      unsubscribe: true,
+    }),
+  };
+}
+
+// ─── Support Ticket / Inquiry Confirmation ──────────────────────────────────
+export function supportTicketReplyEmail({
+  name,
+  ticketId,
+  subject,
+  message,
+}: {
+  name?: string;
+  ticketId?: string;
+  subject: string;
+  message: string;
+}) {
+  const safeName = escapeHtml((name || 'Trader').trim() || 'Trader');
+  const safeTicket = escapeHtml(ticketId || 'Support Request');
+  return brandedMessageEmail({
+    subject: ticketId ? `[${ticketId}] ${subject}` : subject,
+    message: `Hi ${safeName},\n\n${message}`,
+    senderSubtitle: 'Customer Support',
+    badge: safeTicket,
+    eyebrow: 'Support Desk',
+    replyEmail: 'support@paperpe.in',
+    ctaLabel: 'Open Dashboard →',
+    ctaUrl: 'https://paperpe.in/dashboard',
+  });
+}
+
+// ─── Contest / Campus Room Milestone ────────────────────────────────────────
+export function contestBadgeEmail({
+  name,
+  contestName,
+  roomCode,
+  highlight,
+}: {
+  name?: string;
+  contestName: string;
+  roomCode?: string;
+  highlight: string;
+}) {
+  const safeName = escapeHtml((name || 'Trader').trim() || 'Trader');
+  const safeContest = escapeHtml(contestName || 'Weekly Discipline Battle');
+  const safeHighlight = escapeHtml(highlight);
+  const url = roomCode
+    ? `https://paperpe.in/contests?room=${encodeURIComponent(roomCode)}`
+    : 'https://paperpe.in/contests';
+
+  return {
+    subject: `${contestName} Standings Update — PaperPe`,
+    html: wrapBrandEmailLayout({
+      title: `${contestName} — PaperPe Contests`,
+      subtitle: 'Community Battles',
+      badge: roomCode ? `Room ${roomCode}` : 'Battle Update',
+      eyebrow: 'Risk-Adjusted Standings',
+      heading: `Keep your streak alive, ${safeName}.`,
+      lead: `<strong style="color:#f7f8f5;">${safeContest}</strong> (equal ₹10,00,000 virtual capital · ₹0 entry fees · educational badges only).`,
+      bodyHtml: `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#121512;border:1px solid #262b25;border-left:3px solid #CCFF00;border-radius:12px;padding:16px 20px;"><tr><td style="font-size:14px;line-height:1.65;color:#d6dcd4;">${safeHighlight}</td></tr></table>`,
+      ctaLabel: 'View Live Leaderboard →',
+      ctaUrl: url,
+      replyEmail: 'hello@paperpe.in',
+    }),
   };
 }
