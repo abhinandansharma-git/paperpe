@@ -17,12 +17,7 @@ export const metadata: Metadata = {
   description:
     'Paper-trade NSE F&O and MCX commodities with ₹10 lakh virtual capital. Professional TradingView indicators, option chain tools, and free calculators.',
   keywords: 'paper trading, virtual trading, stock market simulator, NSE, MCX, F&O, options trading, India',
-  alternates: {
-    canonical: appUrl,
-    types: {
-      'text/plain': `${appUrl}/llms.txt`,
-    },
-  },
+  alternates: { canonical: appUrl },
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
@@ -95,6 +90,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${GeistSans.className} ${GeistMono.variable} dark`}
     >
       <head>
+        <link rel="alternate" type="text/plain" title="PaperPe LLM Context" href={`${appUrl}/llms.txt`} />
+        <link rel="alternate" type="text/plain" title="PaperPe Extended LLM Reference" href={`${appUrl}/llms-full.txt`} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
