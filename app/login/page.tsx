@@ -15,7 +15,7 @@ import {
 import type { User as FirebaseUser } from 'firebase/auth';
 import { Mail, Lock, Loader2, Check, ArrowRight } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
-import OAuthButtons, { type OAuthProviderType } from '@/components/OAuthButtons';
+import OAuthButtons, { isFacebookOAuthEnabled, type OAuthProviderType } from '@/components/OAuthButtons';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -121,7 +121,8 @@ export default function LoginPage() {
 
         <div className="space-y-3 text-sm text-neutral-300">
           <p className="flex items-center gap-2.5">
-            <Check className="h-4 w-4 text-[#CCFF00]" /> Instant Google, Facebook, or email access
+            <Check className="h-4 w-4 text-[#CCFF00]" />{' '}
+            {isFacebookOAuthEnabled ? 'Instant Google, Facebook, or email access' : 'Instant Google OAuth or email access'}
           </p>
           <p className="flex items-center gap-2.5">
             <Check className="h-4 w-4 text-[#CCFF00]" /> Zero KYC or broker linking required
