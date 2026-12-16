@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Clock, ChevronRight, BookOpen } from 'lucide-react';
+import JsonLd from '@/components/JsonLd';
+import { buildBreadcrumbSchema } from '@/lib/seo/schemas';
 
 const posts = [
   { slug: 'why-95-percent-traders-lose-money', title: 'Why 95% of F&O Traders Lose Money — And It Is Not About Intelligence', excerpt: 'We have tracked thousands of paper trades on PaperPe. The thing that strikes us most is not how often traders get direction wrong — it is how often they get it RIGHT and still lose.', category: 'Trading Psychology', readTime: '11 min', date: 'Mar 15, 2026' },
@@ -44,6 +46,12 @@ export default function BlogPage() {
 
   return (
     <div className="min-h-screen bg-theme-soft text-theme-ink transition-colors">
+      <JsonLd
+        data={buildBreadcrumbSchema([
+          { name: 'Home', url: 'https://paperpe.in' },
+          { name: 'Blog', url: 'https://paperpe.in/blog' },
+        ])}
+      />
       <section className="border-b border-theme-border bg-theme-bg px-6 py-16 text-theme-ink">
         <div className="mx-auto max-w-4xl text-center">
           <div className="rh-kicker inline-flex items-center gap-2 rounded-full bg-[#00C805]/10 px-4 py-1.5 dark:bg-[#CCFF00]/15">

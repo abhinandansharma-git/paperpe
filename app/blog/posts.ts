@@ -1459,12 +1459,12 @@ Lot sizes are reviewed quarterly by SEBI. These are the current lot sizes:
 
 | Instrument | Lot Size | Approx. Value per Lot |
 |-----------|----------|----------------------|
-| NIFTY 50 | 75 units | ~₹16-17 lakh (notional) |
-| BANKNIFTY | 35 units | ~₹18-19 lakh (notional) |
-| FINNIFTY | 65 units | ~₹14-15 lakh (notional) |
-| MIDCPNIFTY | 75 units | ~₹8-9 lakh (notional) |
+| NIFTY 50 | 65 units | ~₹15-16 lakh (notional) |
+| BANKNIFTY | 30 units | ~₹15-16 lakh (notional) |
+| FINNIFTY | 60 units | ~₹14-15 lakh (notional) |
+| MIDCPNIFTY | 120 units | ~₹14-15 lakh (notional) |
 
-**SEBI update (Nov 2024):** SEBI increased lot sizes for NIFTY and BANKNIFTY to reduce retail speculation in high-risk weekly options. NIFTY went from 50 to 75 units; BANKNIFTY from 25 to 35 units.
+**SEBI / NSE lot-size schedule:** SEBI and NSE periodically revise index F&O lot sizes so contract notional values stay inside target regulatory bands (65 units for NIFTY 50, 30 units for BANKNIFTY, 60 units for FINNIFTY). Always verify the live contract lot before sizing orders using our [free Margin Calculator](/tools/margin).
 
 ## Capital Required for Options Buying
 
@@ -1472,12 +1472,12 @@ Option buying requires only the **premium amount** — no additional margin.
 
 **Example: NIFTY options buying capital**
 
-| Option type | Typical premium | Capital per lot (NIFTY 75) |
+| Option type | Typical premium | Capital per lot (NIFTY 65) |
 |------------|----------------|---------------------------|
-| ATM option (expiry week) | ₹80-150 | ₹6,000 - ₹11,250 |
-| ATM option (next week) | ₹180-280 | ₹13,500 - ₹21,000 |
-| OTM option (1 strike) | ₹30-70 | ₹2,250 - ₹5,250 |
-| Deep OTM | ₹5-20 | ₹375 - ₹1,500 |
+| ATM option (expiry week) | ₹80-150 | ₹5,200 - ₹9,750 |
+| ATM option (next week) | ₹180-280 | ₹11,700 - ₹18,200 |
+| OTM option (1 strike) | ₹30-70 | ₹1,950 - ₹4,550 |
+| Deep OTM | ₹5-20 | ₹325 - ₹1,300 |
 
 **Minimum capital to start buying NIFTY options: ~₹10,000-15,000** (enough for 1-2 ATM lots with some buffer for losses).
 
@@ -1505,7 +1505,7 @@ BANKNIFTY is more volatile and more expensive:
 | Strategy | Approx margin required |
 |----------|----------------------|
 | Naked BANKNIFTY CE/PE sell (1 lot) | ₹1,00,000 - ₹1,40,000 |
-| ATM option buying (1 lot, 35 units) | ₹4,000 - ₹8,000 |
+| ATM option buying (1 lot, 30 units) | ₹4,500 - ₹9,000 |
 
 ## MCX Commodity Margins
 

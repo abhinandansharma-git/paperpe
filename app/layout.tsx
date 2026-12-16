@@ -17,7 +17,12 @@ export const metadata: Metadata = {
   description:
     'Paper-trade NSE F&O and MCX commodities with ₹10 lakh virtual capital. Professional TradingView indicators, option chain tools, and free calculators.',
   keywords: 'paper trading, virtual trading, stock market simulator, NSE, MCX, F&O, options trading, India',
-  alternates: { canonical: appUrl },
+  alternates: {
+    canonical: appUrl,
+    types: {
+      'text/plain': `${appUrl}/llms.txt`,
+    },
+  },
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },

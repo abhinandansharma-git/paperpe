@@ -286,10 +286,22 @@ export default function BlogPostPage({ params }: PageProps) {
             {post.title}
           </h1>
           <p className="mt-5 text-[18px] leading-7 text-theme-muted">{post.excerpt}</p>
+          <p className="mt-4 text-xs text-theme-muted">
+            By{' '}
+            <Link href="/about" className="font-semibold text-theme-ink underline decoration-theme-border underline-offset-4 hover:text-[#009E04] dark:hover:text-[#CCFF00]">
+              Abhinandan Sharma
+            </Link>{' '}
+            · PaperPe Research Desk · Educational Simulator Guide (Not SEBI investment advice)
+          </p>
         </div>
       </section>
 
       <main className="mx-auto max-w-3xl px-6 py-12">
+        <div className="mb-8 rounded-2xl border border-theme-border bg-theme-card p-5">
+          <p className="rh-kicker">Quick Answer</p>
+          <p className="mt-1.5 text-sm leading-6 text-theme-ink">{post.excerpt}</p>
+        </div>
+
         <div className="mb-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-theme-border bg-theme-soft px-5 py-4">
           <div className="flex items-center gap-2.5 text-sm text-theme-muted">
             <TrendingUp className="h-4 w-4 text-[#009E04] dark:text-[#CCFF00]" />
@@ -325,9 +337,17 @@ export default function BlogPostPage({ params }: PageProps) {
             PaperPe gives you ₹10 Lakh virtual capital for NIFTY, BANKNIFTY, and MCX with zero financial risk.
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <Link href="/signup" className="rh-pill-dark">
-              Start Free Account <ArrowRight className="h-4 w-4" />
+            <Link href="/trade" className="rh-pill-dark">
+              Open Free Paper Desk <ArrowRight className="h-4 w-4" />
             </Link>
+            <a
+              href="https://t.me/paperpe_in"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rh-pill-outline-light"
+            >
+              Join @paperpe_in Telegram
+            </a>
             <Link href="/blog" className="rh-pill-outline-light">
               More Guides
             </Link>
