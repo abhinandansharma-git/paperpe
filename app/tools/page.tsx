@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { CALCULATOR_SUBDOMAINS, ROOT_DOMAIN, getSubdomainForPath } from '@/lib/seo/subdomains';
 import PaperPeProofBand from '@/components/seo/PaperPeProofBand';
+import JsonLd from '@/components/JsonLd';
+import { buildBreadcrumbSchema } from '@/lib/seo/schemas';
 import {
   Calculator,
   TrendingUp,
@@ -276,6 +278,12 @@ export default function ToolsPage() {
 
   return (
     <div className="min-h-screen bg-theme-soft text-theme-ink transition-colors">
+      <JsonLd
+        data={buildBreadcrumbSchema([
+          { name: 'Home', url: 'https://paperpe.in' },
+          { name: 'Tools', url: 'https://paperpe.in/tools' },
+        ])}
+      />
       <section className="border-b border-theme-border bg-theme-bg px-6 py-16">
         <div className="mx-auto max-w-5xl text-center">
           <div className="inline-flex items-center gap-2 rounded-full bg-[#0d0f0d] px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#CCFF00] dark:border dark:border-[#CCFF00]/30 dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]">
