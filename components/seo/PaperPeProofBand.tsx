@@ -191,6 +191,14 @@ export default function PaperPeProofBand({
             PaperPe keeps 100% of core learning, the ₹10L virtual trading practice desk, and 22 Indian market calculators free so beginners test setups honestly before opening a demat broker account. We never publish synthetic star ratings or paid reviews.
           </p>
           <div className="flex flex-wrap gap-3 pt-1">
+            <a
+              href="https://t.me/paperpe_in"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rh-pill-dark px-4 py-2 text-xs"
+            >
+              Join @paperpe_in Telegram →
+            </a>
             <Link href="/contact" className="rh-pill-outline-light px-4 py-2 text-xs">
               Share Your Verified Trader Review →
             </Link>

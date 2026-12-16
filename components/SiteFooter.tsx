@@ -81,6 +81,14 @@ export default function SiteFooter() {
                 Start paper trading
                 <ArrowUpRight className="h-4 w-4" />
               </Link>
+              <a
+                href="https://t.me/paperpe_in"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rh-pill-outline-light text-xs"
+              >
+                Join @paperpe_in Telegram
+              </a>
               <a href="mailto:hello@paperpe.in" className="rh-pill-outline-light text-xs">
                 hello@paperpe.in
               </a>
@@ -133,6 +141,14 @@ export default function SiteFooter() {
           <div className="mt-6 flex flex-col items-start justify-between gap-4 border-t border-[#dde1d7] pt-6 dark:border-white/10 sm:flex-row sm:items-center">
             <p>© {new Date().getFullYear()} PaperPe Technologies. Built in India.</p>
             <div className="flex flex-wrap gap-6 text-[#464c44] dark:text-neutral-400">
+              <a
+                href="https://t.me/paperpe_in"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[#0d0f0d] dark:hover:text-[#CCFF00]"
+              >
+                Telegram
+              </a>
               <a
                 href="https://twitter.com/paperpe_in"
                 target="_blank"

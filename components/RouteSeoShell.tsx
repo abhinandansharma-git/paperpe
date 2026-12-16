@@ -61,6 +61,14 @@ export async function RouteSeoShell({
               <Link href="/learn" className="rh-pill-outline-light px-4 py-2 text-xs">
                 Learn Formulas in PaperPe Academy
               </Link>
+              <a
+                href="https://t.me/paperpe_in"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rh-pill-outline-light px-4 py-2 text-xs"
+              >
+                Join @paperpe_in Telegram
+              </a>
             </div>
           </div>
         </section>

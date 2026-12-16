@@ -1103,6 +1103,14 @@ export default function TradePage() {
               >
                 <RotateCcw className="h-3.5 w-3.5" /> Reset ₹10L
               </button>
+              <a
+                href="https://t.me/paperpe_in"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-full border border-theme-border bg-theme-card px-3 py-1.5 text-xs font-medium text-theme-muted hover:border-[#CCFF00] hover:text-theme-ink"
+              >
+                @paperpe_in Briefs
+              </a>
             </div>
           </div>
 
