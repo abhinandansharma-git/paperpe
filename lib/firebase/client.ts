@@ -4,6 +4,7 @@ import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
+  FacebookAuthProvider,
   signInWithPopup,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -50,6 +51,10 @@ export function getFirebaseAuth(): Auth | null {
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
+export const facebookProvider = new FacebookAuthProvider();
+facebookProvider.addScope('email');
+facebookProvider.setCustomParameters({ display: 'popup' });
+
 export async function syncFirebaseSession(
   user: User,
   opts?: { fullName?: string; isNew?: boolean }
@@ -73,15 +78,23 @@ export async function syncFirebaseSession(
   return token;
 }
 
-export async function signInWithGoogle() {
+async function signInWithOAuthProvider(provider: GoogleAuthProvider | FacebookAuthProvider) {
   const auth = getFirebaseAuth();
   if (!auth) throw new Error('Firebase Auth is not configured.');
-  const cred = await signInWithPopup(auth, googleProvider);
+  const cred = await signInWithPopup(auth, provider);
   const createdTime = cred.user.metadata.creationTime ? new Date(cred.user.metadata.creationTime).getTime() : 0;
   const lastSignIn = cred.user.metadata.lastSignInTime ? new Date(cred.user.metadata.lastSignInTime).getTime() : 0;
   const isNew = Boolean(createdTime && lastSignIn && Math.abs(lastSignIn - createdTime) < 10_000);
   await syncFirebaseSession(cred.user, { fullName: cred.user.displayName || undefined, isNew });
   return cred.user;
+}
+
+export async function signInWithGoogle() {
+  return signInWithOAuthProvider(googleProvider);
+}
+
+export async function signInWithFacebook() {
+  return signInWithOAuthProvider(facebookProvider);
 }
 
 export class AuthFlowError extends Error {
@@ -113,9 +126,11 @@ export function formatFirebaseAuthError(err: any, fallback = 'Authentication fai
       return 'Too many failed attempts. Please wait a few minutes or reset your password.';
     case 'auth/network-request-failed':
       return 'Network error while reaching Firebase Auth. Check your connection and try again.';
+    case 'auth/account-exists-with-different-credential':
+      return 'An account already exists with this email using another sign-in method (such as Google or Email). Please sign in using that method.';
     case 'auth/popup-closed-by-user':
     case 'auth/cancelled-popup-request':
-      return 'Google sign-in popup was closed before completing.';
+      return 'Sign-in popup was closed before completing.';
     default:
       return err?.message || fallback;
   }
