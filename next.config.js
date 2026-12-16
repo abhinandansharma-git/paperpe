@@ -11,10 +11,24 @@ const nextConfig = {
     ];
   },
 
+  async rewrites() {
+    return [
+      {
+        source: '/__/auth/:path*',
+        destination: 'https://paperpe-in.firebaseapp.com/__/auth/:path*',
+      },
+      {
+        source: '/__/firebase/init.json',
+        destination: 'https://paperpe-in.firebaseapp.com/__/firebase/init.json',
+      },
+    ];
+  },
+
   async headers() {
     return [
       {
-        source: '/(.*)',
+        // Exclude /__/auth/* so Firebase Auth's reverse-proxied iframe works on same-origin paperpe.in
+        source: '/((?!__/auth).*)',
         headers: [
           // Prevent clickjacking
           { key: 'X-Frame-Options', value: 'DENY' },

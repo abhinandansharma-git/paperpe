@@ -21,9 +21,23 @@ import {
 
 const cleanEnv = (value?: string) => (value || '').replace(/[\uFEFF\r\n]/g, '').trim();
 
+function resolveFirebaseAuthDomain(): string {
+  const configured = cleanEnv(process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN);
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname.toLowerCase();
+    if (host === 'paperpe.in' || host === 'www.paperpe.in') {
+      return 'paperpe.in';
+    }
+    if (host === 'localhost' || host.endsWith('.vercel.app')) {
+      return 'paperpe-in.firebaseapp.com';
+    }
+  }
+  return configured;
+}
+
 const firebaseConfig = {
   apiKey: cleanEnv(process.env.NEXT_PUBLIC_FIREBASE_API_KEY),
-  authDomain: cleanEnv(process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN),
+  authDomain: resolveFirebaseAuthDomain(),
   projectId: cleanEnv(process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID),
   storageBucket: cleanEnv(process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET),
   messagingSenderId: cleanEnv(process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID),
@@ -40,7 +54,11 @@ let cachedAuth: Auth | null = null;
 export function getFirebaseAuth(): Auth | null {
   if (typeof window === 'undefined' || !isFirebaseConfigured) return null;
   if (!cachedApp) {
-    cachedApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
+    const resolvedConfig = {
+      ...firebaseConfig,
+      authDomain: resolveFirebaseAuthDomain(),
+    };
+    cachedApp = getApps().length ? getApp() : initializeApp(resolvedConfig);
   }
   if (!cachedAuth) {
     cachedAuth = getAuth(cachedApp);
