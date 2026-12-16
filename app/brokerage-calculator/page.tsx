@@ -5,15 +5,15 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 
 const LOTS: Record<string, { lotSize: number; label: string }> = {
-  NIFTY: { lotSize: 75, label: 'NIFTY 50' },
-  BANKNIFTY: { lotSize: 35, label: 'BANKNIFTY' },
-  FINNIFTY: { lotSize: 65, label: 'FINNIFTY' },
-  MIDCPNIFTY: { lotSize: 75, label: 'MIDCPNIFTY' },
+  NIFTY: { lotSize: 65, label: 'NIFTY 50' },
+  BANKNIFTY: { lotSize: 30, label: 'BANKNIFTY' },
+  FINNIFTY: { lotSize: 60, label: 'FINNIFTY' },
+  MIDCPNIFTY: { lotSize: 120, label: 'MIDCPNIFTY' },
   STOCK: { lotSize: 1, label: 'Stock Options' },
 };
 
 function calcBrokerage(instrument: string, type: 'options' | 'futures', buyPrice: number, sellPrice: number, lots: number) {
-  const lotSize = LOTS[instrument]?.lotSize ?? 75;
+  const lotSize = LOTS[instrument]?.lotSize ?? 65;
   const qty = lots * lotSize;
   const buyTurnover = buyPrice * qty;
   const sellTurnover = sellPrice * qty;

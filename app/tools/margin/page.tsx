@@ -5,9 +5,9 @@ import Link from 'next/link';
 import { Shield, ArrowLeft } from 'lucide-react';
 
 const instruments = [
-  { symbol: 'NIFTY', category: 'Index F&O', lotSize: 75, price: 24350, marginPct: 12 },
-  { symbol: 'BANKNIFTY', category: 'Index F&O', lotSize: 35, price: 52180, marginPct: 15 },
-  { symbol: 'FINNIFTY', category: 'Index F&O', lotSize: 65, price: 23640, marginPct: 14 },
+  { symbol: 'NIFTY', category: 'Index F&O', lotSize: 65, price: 24350, marginPct: 14 },
+  { symbol: 'BANKNIFTY', category: 'Index F&O', lotSize: 30, price: 52180, marginPct: 15 },
+  { symbol: 'FINNIFTY', category: 'Index F&O', lotSize: 60, price: 23640, marginPct: 14 },
   { symbol: 'SENSEX', category: 'Index F&O', lotSize: 20, price: 80140, marginPct: 12 },
   { symbol: 'CRUDEOIL', category: 'MCX', lotSize: 100, price: 6890, marginPct: 8 },
   { symbol: 'CRUDEOILM', category: 'MCX', lotSize: 10, price: 6890, marginPct: 8 },

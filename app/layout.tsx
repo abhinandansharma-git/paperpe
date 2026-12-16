@@ -6,6 +6,7 @@ import SiteFooter from '@/components/SiteFooter';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import JsonLd from '@/components/JsonLd';
 import OrganicTracker from '@/components/OrganicTracker';
+import { PAPERPE_ORGANIZATION_SCHEMA } from '@/lib/seo/schemas';
 import './globals.css';
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://paperpe.in';
@@ -54,20 +55,13 @@ export const metadata: Metadata = {
     : undefined,
 };
 
-const organizationSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'Organization',
-  name: 'PaperPe',
-  url: appUrl,
-  logo: `${appUrl}/brand/og-card.png`,
-  sameAs: ['https://twitter.com/paperpe_in', 'https://instagram.com/paperpe_in'],
-};
-
 const websiteSchema = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
   name: 'PaperPe',
   url: appUrl,
+  inLanguage: 'en-IN',
+  publisher: { '@id': `${appUrl}/#organization` },
   potentialAction: {
     '@type': 'SearchAction',
     target: `${appUrl}/tools?q={search_term_string}`,
@@ -105,7 +99,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="flex min-h-screen flex-col bg-theme-bg text-theme-ink antialiased">
-        <JsonLd data={organizationSchema} />
+        <JsonLd data={PAPERPE_ORGANIZATION_SCHEMA} />
         <JsonLd data={websiteSchema} />
         <ThemeProvider>
           <OrganicTracker />

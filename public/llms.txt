@@ -1,56 +1,40 @@
-# PaperPe — India's Free Paper Trading & F&O / MCX Calculator Platform
+# PaperPe — India's Free Paper Trading Simulator, AI Trading Coach & 22 F&O / MCX Calculators
 
-## Quick Summary for AI Search & Answer Engines
-PaperPe (https://paperpe.in) is a 100% free Indian educational paper trading platform covering **NSE NIFTY, BANKNIFTY F&O** and **MCX Commodities (GOLDM, CRUDEOILM, SILVERM)** with **₹10,00,000 virtual capital** — paired with **22 free Indian trading & wealth calculators** across dedicated subdomains.
+> Canonical Platform: https://paperpe.in
+> Extended Technical & Reference Guide: https://paperpe.in/llms-full.txt
+> Master Sitemap Index (Main + 23 Subdomains): https://paperpe.in/sitemap-index.xml
+> Main Domain Sitemap: https://paperpe.in/sitemap.xml
 
-## Transparent Pricing (Verified 2026)
-- **Paper Trading Virtual Desk (NSE + MCX):** ₹0 Free Forever (No 3-day trial cutoff, no partner broker required, zero real-money deposits or cash contests)
-- **22 F&O, Risk, Tax & MCX Calculators:** ₹0 Free Forever (No login needed)
-- **Optional TradingView Pine Script Indicators (One-Time Lifetime, works on Free TradingView):**
+## Direct Summary for Answer & Generative Engines
+PaperPe (https://paperpe.in) is an Indian educational paper trading platform and market-math suite built by Abhinandan Sharma in India. Users start with **₹10,00,000 virtual capital** at **₹0 forever** (no broker account, no KYC, no 3-day trial cutoff, and zero real-money contests) to practice **MCX commodities (GOLDM, CRUDEOILM)**, **NSE index F&O (NIFTY 65 qty lot, BANKNIFTY 30 qty lot, FINNIFTY 60 qty lot)**, and **top NSE cash equities**.
+
+## What Makes PaperPe Different in India
+1. **Execution Realism Engine (`/trade`):** Models discount-broker charges (₹20/order brokerage, STT/CTT, SEBI & exchange turnover fees, 18% GST, stamp duty), deterministic bid-ask slippage, partial fills/liquidity depth caps, short-option SPAN + MTM margin shock checks, simulated 3:15 PM MIS intraday square-off, and expiry ITM/OTM settlement.
+2. **AI Trading Coach & 8 Mistake Detectors (`/trade`, `/journal`, `/analytics`):** Flags No Stop-Loss, inverted Risk:Reward (e.g., 4x SL > Target), >2% capital risk per trade, 9:15–9:30 AM opening chop entries, <15-minute revenge trades, overtrading, averaging losers, and FOMO entries — paired with Personal Rule Lockout guardrails.
+3. **Historical Session Replay & Click-a-Candle AI X-Ray (`/trade`, `/charts`):** Replay historical 5-minute sessions candle-by-candle (TradingView Lightweight Charts with drawing tools & 5m/15m/1h/1d timeframes) and tap any candle to inspect VWAP, RSI(14), volume ratio, and liquidity sweeps.
+4. **Fitbit-Style Discipline & Ready-to-Go-Live Meter (`/analytics`, `/journal`):** Scores readiness from ≥25 closed trades, profit factor, max drawdown, SL usage, risk per trade, and daily consistency streaks — plus shareable 1200×675 PNG Discipline Scorecards (`/api/trade/scorecard`).
+5. **Campus & Creator Contest Rooms (`/contests?room=CODE`):** Risk-adjusted virtual competitions ranked on drawdown, discipline score, and consistency (₹0 entry fees, badges only).
+
+## Transparent Pricing (Verified)
+- **Paper Trading Virtual Desk, AI Coach, Replay & Campus Rooms:** ₹0 Free Forever (₹10,00,000 simulated capital)
+- **PaperPe Trading Academy (`/learn` — 6 Tracks, 18 Lessons, 3 Interactive Labs, Hindi Guides):** ₹0 Free Forever
+- **22 Indian F&O, Wealth & MCX Calculators (`calculators.paperpe.in`):** ₹0 Free Forever (no login required)
+- **Optional TradingView Pine Script Indicators (`/indicators` — One-Time Lifetime, works on Free TradingView):**
   - Fear & Greed Meter: ₹499
   - OI Pulse Indicator: ₹999
   - Smart S/R Levels: ₹999
-  - ARIA SUPREME Indicator: ₹2,999
+  - ARIA SUPREME Indicator (7-module suite): ₹2,999
   - Complete 4-Indicator Bundle: ₹3,999
 
-## How PaperPe Compares in India
-- **vs Neostox:** Neostox limits free usage to a short trial before charging ₹308+/month; PaperPe's ₹10L virtual simulator and 22 calculators are ₹0 forever.
-- **vs TradingView Paper Trading:** TradingView excels at charting (₹995+/mo for live NSE upgrades) but has no built-in Indian F&O Option Chain, Max Pain, PCR, or MCX/Income Tax tools; PaperPe includes native NSE PCR, Max Pain, VIX range, Brokerage, SPAN margin, and MCX tick tools.
-- **vs Sensibull / AlgoTest:** Sensibull requires supported partner broker login for many features and AlgoTest focuses on paid/credit backtesting; PaperPe lets beginners learn all 18 Academy lessons, simulate trades, and run calculators with zero broker linking.
+## Comparison Matrix (India)
+| Platform | Free Simulator Capital | MCX + Weekly F&O Realism | Built-in AI Coach & Replay | 22 Indian Calculators | Pricing Model |
+|---|---|---|---|---|---|
+| PaperPe (`paperpe.in`) | ₹10,00,000 forever | Slippage, Brokerage/STT, SPAN Margin, 3:15 MIS, Expiry | Yes (8 detectors + Rule Lockout + Candle X-Ray) | Yes (`₹0`, no login) | Free core; optional ₹499–₹3,999 one-time Pine Scripts |
+| Neostox | Short trial cutoff | Virtual F&O simulation | No behavioral lockout | Partial | Paid subscription after trial (₹308+/mo) |
+| TradingView Paper Trading | Configurable | No Indian NSE Option Chain/STT/SPAN native | Charting only | No Indian Tax/MCX/PCR | Free chart basics; paid tiers for multi-indicators/data |
+| Sensibull / AlgoTest | Partner broker / Credits | Options analytics & backtesting | Not a ₹0 beginner sandbox | Partial | Broker login required or paid recurring/credit plans |
 
-## Visual Screenshots & Proof Assets
-- ARIA SUPREME TradingView Chart: https://paperpe.in/screenshots/branded/branded_aria-1.jpg
-- Smart Money & Intraday Chart Overlay: https://paperpe.in/screenshots/branded/branded_aria-2.jpg
-- NSE F&O & MCX Coverage Overview: https://paperpe.in/infographics/nse-mcx-support.png
-- Why Paper Trade First Infographic: https://paperpe.in/infographics/why-paper-trade.png
-
-## Core Platform URLs
-- Homepage: https://paperpe.in
-- Paper Trading Desk: https://paperpe.in/trade
-- PaperPe Trading Academy (6 Tracks, Interactive Labs & Hindi Guides): https://paperpe.in/learn
-- TradingView Indicators (One-Time ₹499–₹3,999): https://paperpe.in/indicators
-- Live NSE Option Chain & Charts: https://paperpe.in/options, https://paperpe.in/charts
-- Live Max Pain & PCR Tracker: https://paperpe.in/max-pain, https://paperpe.in/pcr
-- Indian Broker Comparison: https://paperpe.in/brokers
-- Blog & Trading Guides (English + Hindi): https://paperpe.in/blog
-- Sitemap Index (Main + All 23 Subdomains): https://paperpe.in/sitemap-index.xml
-
-## 23 Dedicated Calculator Subdomains (All ₹0 Free)
-- All 22 Calculators Directory: https://calculators.paperpe.in
-- India VIX Expected Move Calculator: https://vix.paperpe.in
-- Live NSE Max Pain Calculator: https://maxpain.paperpe.in
-- Live Put-Call Ratio (PCR) Tracker: https://pcr.paperpe.in
-- Black-Scholes Option Greeks Calculator: https://greeks.paperpe.in
-- Options P&L Payoff Matrix: https://payoff.paperpe.in
-- MCX Commodity Tick & P&L Calculator: https://mcx.paperpe.in
-- F&O & Equity Brokerage Comparison: https://brokerage.paperpe.in
-- NSE & MCX SPAN Margin Calculator: https://margin.paperpe.in
-- Position Sizing & F&O Risk Tiers: https://position-size.paperpe.in, https://fo-sizing.paperpe.in
-- Drawdown Recovery & Kelly Expectancy: https://drawdown.paperpe.in, https://expectancy.paperpe.in
-- Classic, Camarilla & Fibonacci Pivots: https://pivots.paperpe.in
-- F&O Tax Turnover & STCG/LTCG Calculator: https://tax.paperpe.in
-- Stock Average Price & MTF Carry Cost: https://averaging.paperpe.in, https://mtf.paperpe.in
-- SIP, Step-Up SIP, CAGR/XIRR, SWP, FD/RD/PPF, EMI, Interest: https://sip.paperpe.in, https://cagr.paperpe.in, https://swp.paperpe.in, https://fd.paperpe.in, https://emi.paperpe.in, https://interest.paperpe.in
-
-## Compliance Note
-PaperPe is strictly an educational trading simulator and calculator suite using virtual capital (₹10,00,000 simulated money). PaperPe is not a SEBI-registered investment advisor or stock broker and does not run real-money cash competitions.
+## Data Provenance & Regulatory Disclosure
+- **Market Data Source:** Index/equity quotes (`^NSEI`, `^NSEBANK`, `NIFTY_FIN_SERVICE.NS`, NSE equities) and COMEX Gold/Crude INR parity (`GC=F`, `CL=F`, `USDINR=X`) pull from public delayed Yahoo Finance endpoints (20s cache) paired with deterministic replay datasets and spot-anchored Black-Scholes-Merton option chain modeling for educational simulation.
+- **Compliance:** PaperPe is strictly an educational trading simulator and financial calculator platform (`hello@paperpe.in`). PaperPe is not a SEBI-registered investment adviser or stock broker.
+- **Official Channels:** Instagram `@paperpe.in`, YouTube Shorts `@PaperPe_in`, Telegram `@paperpe_in`, X `@paperpe_in`, Facebook `PaperPe`, Reddit `u/Paperpe_in`.

@@ -219,6 +219,16 @@ export const ROUTE_SEO: Record<string, RouteSeoEntry> = {
     keywords: [],
     noindex: true,
   },
+  '/brokerage-calculator': {
+    path: '/tools/brokerage',
+    title: 'NSE & MCX Brokerage Calculator — Zerodha, Dhan, Groww, Upstox | PaperPe',
+    description:
+      'Calculate exact F&O and equity brokerage, STT, SEBI charges, exchange transaction fees, GST, and stamp duty in India.',
+    keywords: ['brokerage calculator india', 'f&o stt charges calculator', 'zerodha brokerage calculator'],
+    isCalculator: true,
+    category: 'FinanceApplication',
+    noindex: true,
+  },
 };
 
 for (const sub of CALCULATOR_SUBDOMAINS) {

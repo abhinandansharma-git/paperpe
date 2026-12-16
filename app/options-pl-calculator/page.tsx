@@ -5,10 +5,10 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 
 const LOT_SIZES: Record<string, number> = {
-  NIFTY: 75,
-  BANKNIFTY: 35,
-  FINNIFTY: 65,
-  MIDCPNIFTY: 75,
+  NIFTY: 65,
+  BANKNIFTY: 30,
+  FINNIFTY: 60,
+  MIDCPNIFTY: 120,
 };
 
 const fmt = (n: number) => {
@@ -25,7 +25,7 @@ export default function OptionsPLCalculator() {
   const [lots, setLots] = useState('1');
   const [currentPrice, setCurrentPrice] = useState('24350');
 
-  const lotSize = LOT_SIZES[instrument] || 75;
+  const lotSize = LOT_SIZES[instrument] || 65;
   const strikeN = parseFloat(strike) || 0;
   const premiumN = parseFloat(premium) || 0;
   const lotsN = parseInt(lots) || 1;

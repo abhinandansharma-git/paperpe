@@ -57,7 +57,7 @@ export default function PositionSizeCalculator() {
   const [riskPercent, setRiskPercent] = useState(2);
   const [entryPrice, setEntryPrice] = useState(24000);
   const [stopLoss, setStopLoss] = useState(23900);
-  const [lotSize, setLotSize] = useState(75);
+  const [lotSize, setLotSize] = useState(65);
 
   const results = useMemo(() => {
     const riskAmount = capital * (riskPercent / 100);
@@ -99,7 +99,7 @@ export default function PositionSizeCalculator() {
             <InputField label="Risk Per Trade (%)" value={riskPercent} onChange={setRiskPercent} step={0.5} hint="Recommended: 1–2% max" />
             <InputField label="Entry Price" value={entryPrice} onChange={setEntryPrice} />
             <InputField label="Stop Loss Price" value={stopLoss} onChange={setStopLoss} />
-            <InputField label="Lot Size" value={lotSize} onChange={setLotSize} hint="NIFTY=75, BANKNIFTY=35, FINNIFTY=65" />
+            <InputField label="Lot Size" value={lotSize} onChange={setLotSize} hint="NIFTY=65, BANKNIFTY=30, FINNIFTY=60" />
           </div>
 
           <div className="space-y-4">

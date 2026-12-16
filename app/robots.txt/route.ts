@@ -26,6 +26,36 @@ export async function GET(req: NextRequest) {
     'Disallow: /journal/',
     'Disallow: /.well-known/',
     '',
+    'User-agent: OAI-SearchBot',
+    'Allow: /',
+    'Disallow: /api/',
+    'Disallow: /admin/',
+    'Disallow: /dashboard/',
+    '',
+    'User-agent: ChatGPT-User',
+    'Allow: /',
+    'Disallow: /api/',
+    'Disallow: /admin/',
+    'Disallow: /dashboard/',
+    '',
+    'User-agent: PerplexityBot',
+    'Allow: /',
+    'Disallow: /api/',
+    'Disallow: /admin/',
+    'Disallow: /dashboard/',
+    '',
+    'User-agent: Google-Extended',
+    'Allow: /',
+    '',
+    'User-agent: ClaudeBot',
+    'Allow: /',
+    'Disallow: /api/',
+    'Disallow: /admin/',
+    'Disallow: /dashboard/',
+    '',
+    'User-agent: Applebot-Extended',
+    'Allow: /',
+    '',
   ];
 
   if (sub) {
@@ -33,6 +63,9 @@ export async function GET(req: NextRequest) {
   } else {
     lines.push(`Sitemap: https://${ROOT_DOMAIN}/sitemap-index.xml`);
     lines.push(`Sitemap: https://${ROOT_DOMAIN}/sitemap.xml`);
+    lines.push(`# AI / LLM Context Files`);
+    lines.push(`# https://${ROOT_DOMAIN}/llms.txt`);
+    lines.push(`# https://${ROOT_DOMAIN}/llms-full.txt`);
   }
 
   return new NextResponse(lines.join('\n'), {

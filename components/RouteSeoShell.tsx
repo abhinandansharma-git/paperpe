@@ -5,6 +5,7 @@ import {
   buildCalculatorSchema,
   getRequestCanonical,
 } from '@/lib/seo/catalog';
+import { buildRouteSpecificSchemas } from '@/lib/seo/schemas';
 
 export async function RouteSeoShell({
   routePath,
@@ -14,16 +15,23 @@ export async function RouteSeoShell({
   children: ReactNode;
 }) {
   const entry = ROUTE_SEO[routePath];
-  if (!entry?.isCalculator) {
+  if (!entry) {
     return <>{children}</>;
   }
 
   const { canonicalUrl } = await getRequestCanonical(routePath);
-  const schema = buildCalculatorSchema(entry, canonicalUrl);
+  const schemas: Record<string, unknown>[] = [];
+
+  if (entry.isCalculator) {
+    schemas.push(buildCalculatorSchema(entry, canonicalUrl));
+  }
+  schemas.push(...buildRouteSpecificSchemas(entry, canonicalUrl));
 
   return (
     <>
-      <JsonLd data={schema} />
+      {schemas.map((schema, idx) => (
+        <JsonLd key={idx} data={schema} />
+      ))}
       {children}
     </>
   );

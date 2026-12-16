@@ -4,6 +4,13 @@ import Link from 'next/link';
 import { motion, useInView, animate, useScroll, AnimatePresence } from 'framer-motion';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowUpRight, Check, ShieldCheck } from 'lucide-react';
+import JsonLd from '@/components/JsonLd';
+import {
+  HOME_COMPARISON_ROWS,
+  HOME_FAQS,
+  buildFaqSchema,
+  buildHomeSoftwareSchema,
+} from '@/lib/seo/schemas';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -141,16 +148,8 @@ const TOOLS = [
 
 const STEPS = [
   { step: '01', title: 'Open a free practice book', desc: 'Sign in with Google or email in 30 seconds. Receive ₹10,00,000 virtual capital instantly — zero KYC, zero PAN required.' },
-  { step: '02', title: 'Trade NSE & MCX contracts', desc: 'Practice NIFTY, BANKNIFTY, GOLDM, SILVERM, and CRUDEOILM alongside live-style charts and option tools.' },
+  { step: '02', title: 'Trade NSE & MCX contracts', desc: 'Practice NIFTY, BANKNIFTY, FINNIFTY, GOLDM, CRUDEOILM, and NSE cash equities alongside live-style charts and option tools.' },
   { step: '03', title: 'Prove your edge on paper', desc: 'Use our calculators, indicators, and trade journal to verify consistency before risking a single real rupee.' },
-];
-
-const FAQS = [
-  { q: 'Is any real money at risk on PaperPe?', a: 'Never. PaperPe simulates trading with ₹10,00,000 in virtual capital. You cannot deposit or withdraw virtual funds, and simulated losses never affect your bank account.' },
-  { q: 'Do I need a demat account, broker, or KYC?', a: 'No. You only need an email or Google sign-in for your practice account. All calculators and market intelligence tools work immediately without login.' },
-  { q: 'Which Indian markets and instruments are covered?', a: 'We cover NSE index derivatives (NIFTY, BANKNIFTY, FINNIFTY) and MCX commodities (GOLDM, SILVERM, CRUDEOILM), plus an Indian stock screener.' },
-  { q: 'How do the TradingView indicators work?', a: 'Our Pine Script indicators (ARIA SUPREME ₹2,999, OI Pulse ₹999, Fear & Greed ₹499, Smart S/R ₹999 — or ₹3,999 for the complete bundle) are one-time purchases that work even on free TradingView plans.' },
-  { q: 'Where can I get support or ask a question?', a: 'Write to hello@paperpe.in anytime. Refunds and delivery policies are clearly documented on our refund page.' },
 ];
 
 function CountUp({ to, className }: { to: number; className?: string }) {
@@ -468,13 +467,14 @@ function FaqList() {
   const [open, setOpen] = useState(0);
   return (
     <div className="divide-y divide-theme-border border-y border-theme-border">
-      {FAQS.map((item, i) => {
+      {HOME_FAQS.map((item, i) => {
         const isOpen = open === i;
         return (
           <button
             key={item.q}
             type="button"
             onClick={() => setOpen(isOpen ? -1 : i)}
+            aria-expanded={isOpen}
             className="block w-full py-6 text-left transition-colors"
           >
             <span className="flex items-center justify-between gap-6 text-lg font-medium text-theme-ink">
@@ -483,11 +483,15 @@ function FaqList() {
                 {isOpen ? '−' : '+'}
               </span>
             </span>
-            {isOpen && (
-              <span className="mt-3 block max-w-2xl text-[15px] leading-7 text-theme-muted">
-                {item.a}
-              </span>
-            )}
+            <span
+              className={
+                isOpen
+                  ? 'mt-3 block max-w-2xl text-[15px] leading-7 text-theme-muted'
+                  : 'sr-only'
+              }
+            >
+              {item.a}
+            </span>
           </button>
         );
       })}
@@ -501,6 +505,8 @@ export default function PaperPeHome() {
 
   return (
     <main className="bg-theme-bg text-theme-ink">
+      <JsonLd data={buildHomeSoftwareSchema()} />
+      <JsonLd data={buildFaqSchema(HOME_FAQS)} />
       {/* Live Market Ticker Tape */}
       <div className="overflow-hidden border-b border-theme-border bg-theme-soft py-2.5 text-xs">
         <motion.div
@@ -943,6 +949,46 @@ export default function PaperPeHome() {
                 </span>
               </Link>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Direct-Answer Comparison Matrix (AEO & GEO Extractable Table) */}
+      <section className="border-t border-theme-border bg-theme-bg py-20 md:py-24">
+        <div className="mx-auto max-w-6xl px-6">
+          <p className="rh-kicker">India Comparison</p>
+          <h2 className="rh-serif mt-3 text-3xl font-normal leading-[1.06] text-theme-ink md:text-5xl">
+            How PaperPe compares for Indian F&amp;O &amp; MCX practice.
+          </h2>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-theme-muted md:text-base">
+            Built for Indian retail beginners who want ₹0 permanent practice across weekly NIFTY options and MCX commodities with realistic brokerage, STT, slippage, and AI coaching before funding a live broker.
+          </p>
+
+          <div className="mt-8 overflow-x-auto rounded-2xl border border-theme-border">
+            <table className="w-full min-w-[760px] text-left text-xs md:text-sm">
+              <thead>
+                <tr className="border-b border-theme-border bg-theme-soft text-[11px] font-semibold uppercase tracking-wider text-theme-muted">
+                  <th className="px-4 py-3.5">Capability</th>
+                  <th className="px-4 py-3.5 text-[#008f04] dark:text-[#CCFF00]">PaperPe</th>
+                  <th className="px-4 py-3.5">Neostox</th>
+                  <th className="px-4 py-3.5">TradingView Paper</th>
+                  <th className="px-4 py-3.5">Sensibull</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-theme-border bg-theme-card">
+                {HOME_COMPARISON_ROWS.map((row) => (
+                  <tr key={row.capability} className="align-top">
+                    <th scope="row" className="px-4 py-3.5 font-semibold text-theme-ink">
+                      {row.capability}
+                    </th>
+                    <td className="px-4 py-3.5 font-medium text-theme-ink">{row.paperpe}</td>
+                    <td className="px-4 py-3.5 text-theme-muted">{row.neostox}</td>
+                    <td className="px-4 py-3.5 text-theme-muted">{row.tradingview}</td>
+                    <td className="px-4 py-3.5 text-theme-muted">{row.sensibull}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
