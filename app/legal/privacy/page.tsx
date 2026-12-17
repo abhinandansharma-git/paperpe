@@ -21,7 +21,7 @@ export default function PrivacyPage() {
               <li><strong className="text-theme-ink">Account information</strong> includes your name, email address and account identifier. If you sign in with Google or Facebook, we receive your account information through Firebase Authentication.</li>
               <li><strong className="text-theme-ink">Virtual Trading &amp; Journal Data:</strong> Simulated paper orders, emotion/setup tags, challenge progress, and optional AI Coach digest preferences</li>
               <li><strong className="text-theme-ink">Payment Information:</strong> Order ID, payment status (processed by Razorpay — we do not store card details)</li>
-              <li><strong className="text-theme-ink">Usage Data:</strong> Pages visited, features used, time spent on platform</li>
+              <li><strong className="text-theme-ink">Usage data</strong> includes pages visited, features used and article button clicks. We use a random click ID in browser session storage to measure whether a new profile is created within 30 minutes of a click. Click records contain no account name or email address.</li>
               <li><strong className="text-theme-ink">Device Information:</strong> Browser type, IP address, operating system</li>
             </ul>
           </section>

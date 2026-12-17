@@ -19,6 +19,7 @@ function load(file, env, dependencies = {}, fetch, extra = "") {
   });
   const exports = {};
   const resolve = name => {
+    if (name === '@/lib/analytics/blog-actions') return load('lib/analytics/blog-actions.ts', env);
     if (name === './public-config' || name === '@/lib/firebase/public-config') {
       return load('lib/firebase/public-config.ts', env);
     }

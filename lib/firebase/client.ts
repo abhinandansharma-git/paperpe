@@ -1,5 +1,6 @@
 'use client';
 
+import { pendingArticleClick, clearArticleClick } from '@/lib/analytics/blog-actions';
 import { publicFirebaseConfig } from './public-config';
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import {
@@ -71,7 +72,9 @@ export async function syncFirebaseSession(
   user: User,
   opts?: { fullName?: string; isNew?: boolean }
 ): Promise<string> {
+  const articleClick = pendingArticleClick();
   const body = JSON.stringify({
+    articleClick,
     fullName: opts?.fullName || user.displayName || undefined,
     isNew: Boolean(opts?.isNew),
   });
@@ -85,7 +88,10 @@ export async function syncFirebaseSession(
         body,
         signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(12000) : undefined,
       });
-      if (res.ok && (await res.json()).profile?.id) return token;
+      if (res.ok && (await res.json()).profile?.id) {
+        if (articleClick) clearArticleClick(articleClick);
+        return token;
+      }
       refresh = res.status === 401;
       if (!refresh && res.status < 500) break;
     } catch {

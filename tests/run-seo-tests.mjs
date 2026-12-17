@@ -94,6 +94,11 @@ try {
         assert.ok(html.includes('<article lang="' + post.inLanguage + '"'));
         assert.ok(html.includes('dateTime="' + post.datePublished + '"'));
         assert.ok(text.includes(post.description));
+        const actions = html.split('data-article-actions')[1]?.split('</div>')[0] || '';
+        assert.deepEqual([...actions.matchAll(/href="([^"]+)"/g)].map(m => m[1]),
+          ['/signup', '/trade', 'https://t.me/paperpe_in']);
+        assert.match(actions, /rh-pill-dark[^>]*>Create Free Account/);
+        assert.match(actions, /Try Paper Trading.*Join Telegram/s);
         articleCount++;
       }
     });

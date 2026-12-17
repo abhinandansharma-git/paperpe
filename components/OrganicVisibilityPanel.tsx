@@ -455,6 +455,31 @@ export default function OrganicVisibilityPanel() {
         </div>
       </div>
 
+      <section className="rh-surface-panel p-6">
+        <h3 className="font-semibold text-theme-ink">End-of-article buttons · Last 7 days</h3>
+        <p className="mt-1 text-xs text-theme-muted">
+          Each new PaperPe profile counts once against the last signup or trading click in the same tab within 30 minutes.
+          Telegram counts outbound clicks only.
+        </p>
+        {websiteTraffic.articleActions ? (
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead><tr>{['Button', 'Clicks', 'New profiles', 'Signup rate'].map(label =>
+                <th key={label} scope="col" className="whitespace-nowrap p-2 text-xs text-theme-muted">{label}</th>
+              )}</tr></thead>
+              <tbody>{websiteTraffic.articleActions.map(({action, label, clicks, registrations}) => (
+                <tr key={action} className="border-t border-theme-border">
+                  <th scope="row" className="p-2 font-medium">{label}</th>
+                  <td className="rh-mono p-2">{clicks}</td>
+                  <td className="rh-mono p-2">{action === 'telegram' ? '—' : registrations}</td>
+                  <td className="rh-mono p-2">{action === 'telegram' || !clicks ? '—' : (100 * registrations / clicks).toFixed(1) + '%'}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        ) : <p role="alert" className="mt-3 text-sm text-theme-muted">Button activity is unavailable.</p>}
+      </section>
+
       {/* Live Website & Subdomain Organic Traffic */}
       <div className="rh-surface-panel p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">

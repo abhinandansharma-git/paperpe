@@ -36,6 +36,7 @@ async function countRows(table, label, path) {
     const url = new URL('/rest/v1/' + table, db);
     url.searchParams.set('select','created_at');
     if (path) url.searchParams.set('path','eq.'+path);
+    else if (table === 'organic_visits') url.searchParams.set('path','not.like./api/*');
     url.searchParams.append('created_at','gte.' + new Date(from).toISOString());
     url.searchParams.append('created_at','lt.' + new Date(to).toISOString());
     url.searchParams.set('limit','1');

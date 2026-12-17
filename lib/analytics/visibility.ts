@@ -1,4 +1,5 @@
 import { summarizeCampaigns } from './campaigns';
+import { articleButtons, clickPath, registeredPath, type ArticleAction } from '@/lib/analytics/blog-actions';
 import { getSupabaseAdmin } from '@/lib/firebase/server';
 
 const cleanEnv = (v?: string) => (v || '').replace(/[\uFEFF\r\n]/g, '').replace(/\\n/g, '').trim();
@@ -130,6 +131,7 @@ export interface VisibilityReport {
     uniqueVisitors7d: number;
     sources: Array<{ source: string; count: number; sharePct: number }>;
     campaigns: ReturnType<typeof summarizeCampaigns>;
+    articleActions: Array<{ action: ArticleAction; label: string; clicks: number; registrations: number }> | null;
     topHosts: Array<{ host: string; count: number }>;
     topPaths: Array<{ path: string; count: number }>;
     devices: Array<{ device: string; count: number }>;
@@ -624,6 +626,31 @@ async function fetchProductFunnel(): Promise<VisibilityReport['productFunnel']> 
   };
 }
 
+async function fetchArticleActions(db: ReturnType<typeof getSupabaseAdmin>, since: string) {
+  const metrics = (Object.keys(articleButtons) as ArticleAction[]).map(action => ({
+    action, label: articleButtons[action], clicks: 0, registrations: 0,
+  }));
+  let offset = 0;
+  for (;;) {
+    const { data, error, count } = await db.from('organic_visits')
+      .select('path, utm_medium', { count: 'exact' })
+      .in('path', [clickPath, registeredPath])
+      .gte('created_at', since)
+      .order('created_at').order('id')
+      .range(offset, offset + 999);
+    if (error || !data || count == null) return null;
+    for (const row of data) {
+      const metric = metrics.find(item => item.action === row.utm_medium);
+      if (!metric) continue;
+      metric.clicks++;
+      if (row.path === registeredPath) metric.registrations++;
+    }
+    offset += data.length;
+    if (offset >= count) return metrics;
+    if (!data.length) return null;
+  }
+}
+
 async function fetchWebsiteTraffic(): Promise<VisibilityReport['websiteTraffic']> {
   const supabase = getSupabaseAdmin();
   const since7dIso = new Date(Date.now() - 7 * 86_400_000).toISOString();
@@ -631,6 +658,7 @@ async function fetchWebsiteTraffic(): Promise<VisibilityReport['websiteTraffic']
   const { data, error } = await supabase
     .from('organic_visits')
     .select('host, path, referrer_source, device_type, visitor_id, created_at, utm_source, utm_medium, utm_campaign')
+    .not('path', 'like', '/api/%')
     .gte('created_at', since7dIso)
     .order('created_at', { ascending: false })
     .limit(5000);
@@ -646,6 +674,7 @@ async function fetchWebsiteTraffic(): Promise<VisibilityReport['websiteTraffic']
       uniqueVisitors7d: 0,
       sources: [],
       campaigns: [],
+      articleActions: null,
       topHosts: [],
       topPaths: [],
       devices: [],
@@ -734,6 +763,7 @@ async function fetchWebsiteTraffic(): Promise<VisibilityReport['websiteTraffic']
     uniqueVisitors7d: uniq7dSet.size,
     sources,
     campaigns: summarizeCampaigns(rows),
+    articleActions: await fetchArticleActions(supabase, since7dIso),
     topHosts,
     topPaths,
     devices,

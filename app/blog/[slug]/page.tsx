@@ -1,3 +1,4 @@
+import ArticleActions from '@/components/ArticleActions';
 import ShareResource from '@/components/ShareResource';
 import Link from 'next/link';
 import { Clock, Tag, ArrowRight, ChevronRight, TrendingUp } from 'lucide-react';
@@ -332,7 +333,7 @@ export default function BlogPostPage({ params }: PageProps) {
           />
         ) : null}
 
-        <div className="mt-14 rounded-[2rem] border border-theme-border bg-theme-soft p-10 text-center text-theme-ink">
+        <div className="mt-14 rounded-[2rem] border border-theme-border bg-theme-soft px-5 py-10 text-center text-theme-ink sm:px-8">
           <span className="rh-kicker inline-block rounded-full bg-[#00C805]/10 px-3.5 py-1 dark:bg-[#CCFF00]/15">
             Apply What You Learned
           </span>
@@ -342,22 +343,8 @@ export default function BlogPostPage({ params }: PageProps) {
           <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-theme-muted">
             PaperPe gives you ₹10 Lakh virtual capital for NIFTY, BANKNIFTY, and MCX with zero financial risk.
           </p>
-          <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <Link href="/trade" className="rh-pill-dark">
-              Open Free Paper Desk <ArrowRight className="h-4 w-4" />
-            </Link>
-            <a
-              href="https://t.me/paperpe_in"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rh-pill-outline-light"
-            >
-              Join @paperpe_in Telegram
-            </a>
-            <Link href="/blog" className="rh-pill-outline-light">
-              More Guides
-            </Link>
-          </div>
+          <ArticleActions slug={post.slug} />
+          <Link href="/blog" className="mt-5 inline-block text-sm text-theme-muted underline underline-offset-4 hover:text-theme-ink">More Guides</Link>
         </div>
 
         {relatedPosts.length > 0 && (

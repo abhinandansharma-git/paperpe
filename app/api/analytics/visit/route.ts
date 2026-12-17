@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/firebase/server';
+import { getPostBySlug } from '@/app/blog/posts';
+import { articleButtons, clickPath, isClickId } from '@/lib/analytics/blog-actions';
 
 const BOT_UA_REGEX = /bot|crawler|spider|slurp|headless|lighthouse|pingdom|uptimerobot|curl|wget|python-requests/i;
 
@@ -78,6 +80,23 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json().catch(() => ({}));
+    if (body?.event === 'blog-footer') {
+      const { id, action, slug } = body;
+      if (!isClickId(id) || typeof action !== 'string' || !Object.hasOwn(articleButtons, action)
+        || typeof slug !== 'string' || slug.length > 120 || !getPostBySlug(slug)) {
+        return NextResponse.json({ error: 'Invalid article action' }, { status: 400 });
+      }
+      if (req.headers.get('origin') !== 'https://paperpe.in') {
+        return NextResponse.json({ error: 'Invalid origin' }, { status: 403 });
+      }
+      // One row per click. Duplicate deliveries must not overwrite a conversion.
+      const { error } = await getSupabaseAdmin().from('organic_visits').upsert({
+        id, host: 'paperpe.in', path: clickPath, device_type: detectDeviceType(ua),
+        referrer_source: 'blog-footer', utm_source: 'blog', utm_medium: action, utm_campaign: slug,
+      }, { onConflict: 'id', ignoreDuplicates: true });
+      if (error) return NextResponse.json({ error: 'Click tracking unavailable' }, { status: 503 });
+      return NextResponse.json({ ok: true });
+    }
     const rawPath = sanitizeText(body.path, 300) || '/';
     const cleanPath = rawPath.split('?')[0] || '/';
     if (cleanPath.startsWith('/admin') || cleanPath.startsWith('/api')) {
