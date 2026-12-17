@@ -1,3 +1,4 @@
+import { topicLink } from '@/lib/social/links';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { SCHEDULED_REELS, getReelPublicUrl } from '@/lib/instagram/reels';
@@ -162,7 +163,7 @@ export async function GET(req: NextRequest) {
     items.push({
       guid: `paperpe-post-${row.id}`,
       title,
-      link: `${baseUrl}/?post=${encodeURIComponent(slug)}&d=${istDate}&id=${row.id.slice(0, 8)}`,
+      link: topicLink(slug, 'rss'),
       pubDate: new Date(row.posted_at).toUTCString(),
       postedMs: new Date(row.posted_at).getTime(),
       description: rawCaption.replace(/\n—\n[\s\S]*$/, '').trim() || title,

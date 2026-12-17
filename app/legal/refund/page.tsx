@@ -1,7 +1,5 @@
-export const metadata = {
-  title: 'Refund Policy | PaperPe',
-  description: 'Refund and Cancellation Policy for PaperPe',
-};
+import { buildRouteMetadata } from '@/lib/seo/catalog';
+export const metadata = buildRouteMetadata('/legal/refund');
 
 export default function RefundPage() {
   return (

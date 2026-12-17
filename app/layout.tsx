@@ -7,17 +7,15 @@ import { ThemeProvider } from '@/components/ThemeProvider';
 import JsonLd from '@/components/JsonLd';
 import OrganicTracker from '@/components/OrganicTracker';
 import { PAPERPE_ORGANIZATION_SCHEMA } from '@/lib/seo/schemas';
+import { buildRouteMetadata, canonicalUrlFor } from '@/lib/seo/catalog';
+
 import './globals.css';
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://paperpe.in';
+const appUrl = new URL(canonicalUrlFor('/'));
 
 export const metadata: Metadata = {
-  metadataBase: new URL(appUrl),
-  title: 'PaperPe — Master Indian markets with virtual capital',
-  description:
-    'Paper-trade NSE F&O and MCX commodities with ₹10 lakh virtual capital. Professional TradingView indicators, option chain tools, and free calculators.',
-  keywords: 'paper trading, virtual trading, stock market simulator, NSE, MCX, F&O, options trading, India',
-  alternates: { canonical: appUrl },
+  ...buildRouteMetadata('/'),
+  metadataBase: appUrl,
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
@@ -26,29 +24,6 @@ export const metadata: Metadata = {
     ],
     apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
     other: [{ rel: 'mask-icon', url: '/favicon.ico' }],
-  },
-  openGraph: {
-    title: 'PaperPe — Practice Indian markets risk-free',
-    description: 'Practice NSE F&O and MCX commodities with ₹10 lakh virtual capital.',
-    url: appUrl,
-    siteName: 'PaperPe',
-    images: [{ url: '/brand/og-card.png', width: 1200, height: 630, alt: 'PaperPe Logo' }],
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    site: '@paperpe_in',
-    images: ['/brand/og-card.png'],
-  },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      'max-image-preview': 'large',
-      'max-snippet': -1,
-    },
   },
   verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
     ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
@@ -59,14 +34,10 @@ const websiteSchema = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
   name: 'PaperPe',
-  url: appUrl,
+  url: appUrl.href,
   inLanguage: 'en-IN',
-  publisher: { '@id': `${appUrl}/#organization` },
-  potentialAction: {
-    '@type': 'SearchAction',
-    target: `${appUrl}/tools?q={search_term_string}`,
-    'query-input': 'required name=search_term_string',
-  },
+  publisher: { '@id': canonicalUrlFor('/#organization') },
+  '@id': canonicalUrlFor('/#website'),
 };
 
 const themeInitScript = `
@@ -85,13 +56,15 @@ const themeInitScript = `
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
-      lang="en"
+      lang="en-IN"
       suppressHydrationWarning
       className={`${GeistSans.className} ${GeistMono.variable} dark`}
     >
       <head>
-        <link rel="alternate" type="text/plain" title="PaperPe LLM Context" href={`${appUrl}/llms.txt`} />
-        <link rel="alternate" type="text/plain" title="PaperPe Extended LLM Reference" href={`${appUrl}/llms-full.txt`} />
+        <link rel="alternate" type="application/rss+xml" title="PaperPe trading guides" href={canonicalUrlFor('/feed.xml')} />
+        <link rel="alternate" type="application/rss+xml" title="PaperPe social posts" href={canonicalUrlFor('/api/social/rss')} />
+        <link rel="alternate" type="text/plain" title="PaperPe LLM Context" href={canonicalUrlFor('/llms.txt')} />
+        <link rel="alternate" type="text/plain" title="PaperPe Extended LLM Reference" href={canonicalUrlFor('/llms-full.txt')} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import JsonLd from '@/components/JsonLd';
+import { buildFaqSchema } from '@/lib/seo/schemas';
 import Link from 'next/link';
 import { Check, Zap, Target, Shield, X, LogIn, UserPlus, ArrowUpRight, Sparkles } from 'lucide-react';
 import {
@@ -19,6 +21,25 @@ declare global {
     Razorpay: any;
   }
 }
+
+const indicatorFaqs = [
+  {
+    q: 'How do I receive my indicator?',
+    a: 'After purchase, our team delivers your access manually on WhatsApp or email. Your dashboard shows the live delivery status, and direct downloads appear there once file access is enabled.',
+  },
+  {
+    q: 'Do I need TradingView Premium?',
+    a: 'You can use PaperPe indicators on a free TradingView account. Your TradingView plan determines how many indicators you can display together.',
+  },
+  {
+    q: 'Can I use it across multiple devices?',
+    a: 'Yes. Once added to your TradingView account, it syncs across desktop web, mobile, and tablet.',
+  },
+  {
+    q: 'Is there a refund policy?',
+    a: 'Because digital Pine Script access cannot be returned once delivered, sales are final by default except for duplicate or undelivered orders. See our refund policy page for full details.',
+  },
+];
 
 const indicators = [
   {
@@ -532,31 +553,14 @@ export default function IndicatorsPage() {
         </div>
       </section>
 
-      {/* FAQ */}
+      <JsonLd data={buildFaqSchema(indicatorFaqs)} />
       <section className="border-t border-theme-border bg-theme-soft px-6 py-20">
         <div className="mx-auto max-w-3xl">
           <h2 className="rh-serif text-center text-3xl font-normal text-theme-ink md:text-4xl">
             Frequently asked questions
           </h2>
           <div className="mt-10 divide-y divide-theme-border border-y border-theme-border">
-            {[
-              {
-                q: 'How do I receive my indicator right now?',
-                a: 'After purchase, our team delivers your access manually on WhatsApp or email. Your dashboard shows the live delivery status, and direct downloads appear there once file access is enabled.',
-              },
-              {
-                q: 'Do I need TradingView Premium?',
-                a: 'No, all indicators run on free TradingView accounts. TradingView Premium is only needed if you want more than 3 indicators active on a single pane.',
-              },
-              {
-                q: 'Can I use it across multiple devices?',
-                a: 'Yes. Once added to your TradingView account, it syncs across desktop web, mobile, and tablet.',
-              },
-              {
-                q: 'Is there a refund policy?',
-                a: 'Because digital Pine Script access cannot be returned once delivered, sales are final by default except for duplicate or undelivered orders. See our refund policy page for full details.',
-              },
-            ].map((faq) => (
+            {indicatorFaqs.map((faq) => (
               <div key={faq.q} className="py-6">
                 <h3 className="text-base font-semibold text-theme-ink">{faq.q}</h3>
                 <p className="mt-2 text-sm leading-6 text-theme-muted">{faq.a}</p>

@@ -11,17 +11,19 @@ export interface BlogPost {
 export const posts: BlogPost[] = [
   {
     slug: 'nifty-options-trading',
-    title: 'NIFTY Options Trading: Complete Beginner Guide',
-    excerpt: 'Learn how to trade NIFTY options from scratch. Understand calls, puts, strikes, expiry, and strategies that actually work in Indian markets.',
+    title: 'NIFTY Options for Beginners — Calls, Puts, Strikes and Expiry',
+    excerpt: 'NIFTY options are contracts based on the NIFTY 50 index. Each has a strike price, an expiry date and a type, either a call (CE) or a put (PE).',
     category: 'Options',
     readTime: '12 min',
     date: 'Mar 1, 2026',
     content: `
 ## What Are NIFTY Options?
 
-NIFTY options are derivative contracts that give you the right — but not the obligation — to buy or sell the NIFTY 50 index at a specific price (called the strike price) on or before the expiry date. They're traded on the NSE (National Stock Exchange) and are among the most liquid derivative instruments in the world.
+The [NSE contract specifications](https://www.nseindia.com/products-services/equity-derivatives-nifty50) identify NIFTY options by expiry, strike and option type. They are European-style options, which means exercise takes place at expiry.
 
 When you buy a **Call option**, you're betting the NIFTY will go UP. When you buy a **Put option**, you're betting it will go DOWN. The price you pay for this right is called the **premium**.
+
+Practice reading a [sample option chain](/options) or view the [NSE option chain](https://www.nseindia.com/option-chain) for exchange data.
 
 ## Key Terms You Must Know
 
@@ -119,8 +121,8 @@ NIFTY options are powerful but demand respect. The leverage that can double your
   },
   {
     slug: 'mcx-trading-beginners',
-    title: 'MCX Trading for Beginners: Gold, Crude & Silver',
-    excerpt: 'Complete guide to commodity trading on MCX. Learn market timings, lot sizes, margin requirements, and winning strategies.',
+    title: 'MCX Trading for Beginners — Gold, Crude Oil and Silver',
+    excerpt: 'Start a simulated commodity trade by checking the contract unit and tick value. Use the MCX calculator to see what a price change means in rupees.',
     category: 'Commodities',
     readTime: '10 min',
     date: 'Mar 1, 2026',
@@ -246,7 +248,7 @@ The learning curve is real — but so are the profits for those who master it.
   {
     slug: 'options-greeks',
     title: 'Options Greeks Explained: Delta, Theta, Gamma, Vega',
-    excerpt: 'Understand the Greeks without complex math. Learn how Delta, Theta, Gamma, and Vega affect your option positions.',
+    excerpt: 'Option Greeks estimate how an option price responds to changes in the underlying price, time and implied volatility. Each estimate holds other inputs constant.',
     category: 'Options',
     readTime: '15 min',
     date: 'Feb 28, 2026',
@@ -361,17 +363,19 @@ Practice analyzing Greeks using PaperPe before live trading. Track how your virt
   },
   {
     slug: 'paper-trading-benefits',
-    title: 'Why Paper Trading is Essential Before Going Live',
-    excerpt: 'Most traders lose money in their first year. Learn why paper trading can save you lakhs and build real confidence.',
+    title: 'What Is Paper Trading? How to Practice in India',
+    excerpt: 'Paper trading lets you practice orders with virtual money. You can review entries, exits and estimated costs without risking a real deposit.',
     category: 'Trading Psychology',
     readTime: '8 min',
     date: 'Feb 28, 2026',
     content: `
-## The Brutal Reality of New Trader Statistics
+## How to try paper trading in India
 
-According to SEBI's study on F&O trading, over 89% of individual F&O traders in India lose money. The average loss in the first year? Often ₹50,000 to ₹2 lakhs. Many quit after this experience, convinced "trading doesn't work."
+1. Sign in to the [PaperPe practice terminal](/trade) to start with ₹10 lakh in virtual funds.
+2. Select an instrument and quantity. Review the estimated charges before placing a simulated order.
+3. Compare the simulated fill with the price you expected. Record what changed in your journal.
 
-But the real problem isn't that trading doesn't work — it's that people skip the most critical step: **learning with virtual money before risking real money**.
+The [SEBI study for FY22–FY24](https://www.sebi.gov.in/media-and-notifications/press-releases/sep-2024/updated-sebi-study-reveals-93-of-individual-traders-incurred-losses-in-equity-fando-between-fy22-and-fy24-aggregate-losses-exceed-1-8-lakh-crores-over-three-years_86906.html) found losses among 93% of individual equity F&O traders during that period. A positive simulation result cannot predict how a live account will perform.
 
 ## What Paper Trading Actually Teaches You
 
@@ -467,7 +471,7 @@ The traders who succeed aren't the ones who jumped in with real money fastest. T
   {
     slug: 'banknifty-vs-nifty',
     title: 'BANKNIFTY vs NIFTY: Which Should You Trade?',
-    excerpt: 'Compare BANKNIFTY and NIFTY options. Understand the differences in volatility, premiums, and which suits your trading style.',
+    excerpt: 'Compare NIFTY and BANKNIFTY using the same simulated risk budget. Check how the quoted premium and lot size change the cost of a position.',
     category: 'Options',
     readTime: '10 min',
     date: 'Feb 27, 2026',
@@ -593,8 +597,8 @@ Use PaperPe to paper trade both indices simultaneously. You'll quickly develop a
   },
   {
     slug: 'position-sizing-guide',
-    title: 'Position Sizing: The Key to Surviving as a Trader',
-    excerpt: 'Learn the 2% rule and other position sizing techniques. Never blow up your account with proper risk management.',
+    title: 'Position Sizing with a Risk Budget and Stop-Loss Distance',
+    excerpt: 'In a simulation, divide the rupee risk budget by the planned loss per lot and round down. Costs and slippage can increase the loss.',
     category: 'Risk Management',
     readTime: '9 min',
     date: 'Feb 27, 2026',
@@ -735,11 +739,13 @@ When you go live, you'll have already internalized the discipline. That discipli
   {
     slug: 'india-vix-explained',
     title: 'India VIX Explained: How to Use the Fear Index',
-    excerpt: 'What is India VIX and why does it matter? Learn to use the volatility index to time your trades better.',
+    excerpt: 'India VIX uses NIFTY option prices to estimate expected volatility over the next 30 calendar days. It gives no direction for the next market move.',
     category: 'Market Analysis',
     readTime: '7 min',
     date: 'Feb 26, 2026',
     content: `
+[NSE explains how India VIX is calculated](https://www.nseindia.com/static/products-services/indices-indiavix-index). Try changing the inputs in the [India VIX range calculator](/tools/vix-range).
+
 ## What Is India VIX?
 
 India VIX (Volatility Index) is NSE's measure of expected volatility in the NIFTY 50 index over the next 30 calendar days. It's derived from NIFTY options prices using the same methodology as the CBOE VIX (the US "fear index").
@@ -845,8 +851,8 @@ Start checking VIX before every options trade. Ask: "Am I buying expensive optio
   },
   {
     slug: 'best-time-to-trade',
-    title: 'Best Time to Trade NIFTY Options: Hour by Hour',
-    excerpt: 'Not all market hours are equal. Discover the best and worst times to trade NIFTY options for maximum profits.',
+    title: 'NIFTY Options by Time of Day — A Practice Guide',
+    excerpt: 'Compare the same simulated entry at different times of day. Record the spread, price movement and costs before comparing results across sessions.',
     category: 'Strategies',
     readTime: '8 min',
     date: 'Feb 26, 2026',
@@ -985,33 +991,17 @@ Use PaperPe to simulate specific time-of-day strategies. Track which hours produ
   },
   {
     slug: 'why-95-percent-traders-lose-money',
-    title: 'Why 95% of F&O Traders Lose Money — And It Is Not About Intelligence',
-    excerpt: 'We have tracked thousands of paper trades on PaperPe. The thing that strikes us most is not how often traders get direction wrong — it is how often they get it RIGHT and still lose. Here is what is actually happening.',
+    title: 'Why F&O Traders Lose Money Even When They Get the Direction Right',
+    excerpt: 'SEBI found that 93% of individual equity F&O traders lost money over FY22–FY24. This guide examines time decay, fees and position size through examples.',
     category: 'Trading Psychology',
     readTime: '11 min',
     date: 'Mar 15, 2026',
     content: `
-## We Have Been Watching
+## What did SEBI find?
 
-At PaperPe, we have tracked tens of thousands of paper trades across our platform. The pattern that hits us hardest every time is not how often traders get direction wrong.
+In its [September 2024 study](https://www.sebi.gov.in/media-and-notifications/press-releases/sep-2024/updated-sebi-study-reveals-93-of-individual-traders-incurred-losses-in-equity-fando-between-fy22-and-fy24-aggregate-losses-exceed-1-8-lakh-crores-over-three-years_86906.html), SEBI reported that 93% of individual traders in equity futures and options incurred losses over FY22–FY24. This figure describes a group of traders over three financial years. It does not give the odds of losing money on a single trade.
 
-It is how often they get direction **right** — and still lose money.
-
-This happens more than you think. And nobody warns you about it when you start trading.
-
-## The SEBI Number Nobody Likes to Cite
-
-In 2023, SEBI published a study on individual F&O traders in India. The headline was brutal:
-
-**89% of individual F&O traders lost money over a 3-year period.**
-
-Average annual loss: ₹1.1 lakh per trader. And here is the part that gets buried — **the more actively someone traded, the worse their results.** Traders doing 10+ trades per month? 93% were losing money.
-
-The ones trading hardest were losing the most.
-
-We need to be honest about what this data means. This 89% includes software engineers, finance MBAs, chartered accountants, doctors, and ex-bankers. Intelligence does not predict trading success. The problem is structural.
-
-## The Direction-Right, Money-Lost Problem
+## Why can a call lose value when the index rises?
 
 Here is a scenario we see constantly in PaperPe paper trades:
 
@@ -1072,8 +1062,8 @@ This is exactly why we built PaperPe. Make the expensive mistakes here, where th
   },
   {
     slug: 'how-to-read-option-chain',
-    title: 'How to Actually Read an Option Chain (Most Traders Miss 80% of the Data)',
-    excerpt: 'Most traders use the option chain like a price list — scan for something cheap, buy it. That is not reading the option chain. Here is what the data actually tells you about where the market is going.',
+    title: 'How to Read an NSE Option Chain by Strike and Expiry',
+    excerpt: 'Select the index and expiry, then find a strike. Compare call and put prices, open interest and implied volatility on the same row.',
     category: 'Options',
     readTime: '10 min',
     date: 'Mar 15, 2026',
@@ -1155,7 +1145,7 @@ Practice building this habit on PaperPe. Look at the option chain before every p
   {
     slug: 'options-buying-vs-selling',
     title: 'Options Buying vs Selling: Which is Better for Indian Traders?',
-    excerpt: 'Every week on PaperPe we watch both approaches fail in different ways. Here is our honest take after seeing thousands of trades — and it is not what most trading channels tell you.',
+    excerpt: 'The buyer pays a premium for an option. The seller receives that premium and takes on an obligation. Compare their payoffs at the same strike and expiry.',
     category: 'Options',
     readTime: '12 min',
     date: 'Mar 15, 2026',
@@ -1213,8 +1203,8 @@ Learn it here first.
   },
   {
     slug: 'zerodha-vs-upstox-vs-dhan',
-    title: 'Zerodha vs Upstox vs Dhan vs Angel One: Best Broker for F&O 2026',
-    excerpt: 'We have watched traders on PaperPe use all four major brokers. Brokerage is the same. What is not the same: which platform goes down on Budget day, which has the best options tools, and which one actually helps you trade better.',
+    title: 'Zerodha vs Upstox vs Dhan vs Angel One for F&O',
+    excerpt: 'Compare estimated charges, order tools and chart features across four brokers. Verify current fees and available features with each broker.',
     category: 'Brokers',
     readTime: '9 min',
     date: 'Mar 15, 2026',
@@ -1348,8 +1338,8 @@ Practice your strategies on PaperPe first. When you are ready for a live account
   },
   {
     slug: 'open-interest-analysis',
-    title: 'Open Interest: The Data Column Most Traders Scroll Past (Do Not)',
-    excerpt: 'The option chain shows you where large traders are positioned in real time. Most people ignore this data and buy based on price alone. Here is how to use OI to find levels that matter before price reaches them.',
+    title: 'Open Interest Explained with Option Chain Examples',
+    excerpt: 'Open interest counts outstanding contracts. Compare the level and change in open interest at the same strike and expiry to see how positions have changed.',
     category: 'Options',
     readTime: '9 min',
     date: 'Mar 15, 2026',
@@ -1447,8 +1437,8 @@ Build this habit on PaperPe: every morning before your paper trade session, iden
   },
   {
     slug: 'nifty-options-lot-size-margin',
-    title: 'NIFTY Options Lot Size, Margin & Capital Required in 2026',
-    excerpt: 'Exact lot sizes, margin requirements, and minimum capital needed to trade NIFTY, BANKNIFTY, FINNIFTY, and MCX options in 2026. Updated with current SEBI regulations.',
+    title: 'NIFTY Options Lot Size, Premium and Margin Explained',
+    excerpt: 'For a simulated option purchase, multiply the quoted premium by the lot size and number of lots. Verify the current contract details with NSE.',
     category: 'Options',
     readTime: '7 min',
     date: 'Mar 15, 2026',
@@ -1555,12 +1545,14 @@ Practice position sizing and margin management on PaperPe before putting real mo
   },
   {
     slug: 'iron-condor-strategy-india',
-    title: 'Iron Condor Strategy: How to Profit in Sideways NIFTY Markets',
-    excerpt: 'When NIFTY is rangebound, Iron Condor lets you profit from time decay. Learn how to set up, manage, and exit this popular options selling strategy with Indian market examples.',
+    title: 'Iron Condor Strategy — A NIFTY Payoff Example',
+    excerpt: 'A short iron condor combines a bull put spread with a bear call spread. The example shows how four strikes define the payoff range at expiry.',
     category: 'Strategies',
     readTime: '10 min',
     date: 'Mar 15, 2026',
     content: `
+See the [Options Industry Council payoff diagram](https://www.optionseducation.org/strategies/all-strategies/short-condor) for the four legs of a short iron condor.
+
 ## When India VIX Drops Below 13, We Set Up Iron Condors
 
 When India VIX drops to 12–13 and NIFTY has been trading in a 500-point range for two weeks, there is one strategy our team consistently reaches for on PaperPe: the Iron Condor.
@@ -1679,7 +1671,7 @@ Run 5–10 Iron Condor paper trades on PaperPe before putting real money into th
   {
     slug: 'mcx-gold-trading-guide',
     title: 'MCX Gold Trading Guide: GOLDM vs GOLD, Timings, and Strategies',
-    excerpt: 'Everything you need to trade gold on MCX India. GOLD vs GOLDM contracts, trading hours, margin requirements, what moves gold prices, and practical trading strategies.',
+    excerpt: 'Compare GOLD and GOLDM by contract size, quote unit and tick value. These inputs determine how a price change affects the simulated result in rupees.',
     category: 'Commodities',
     readTime: '9 min',
     date: 'Mar 14, 2026',
@@ -1795,8 +1787,8 @@ Practice gold trading strategies on PaperPe before going live. The evening sessi
   },
   {
     slug: 'theta-decay-options',
-    title: 'Theta Decay: We Watched ₹130 Vanish in 3 Days Without NIFTY Moving',
-    excerpt: 'A PaperPe user was furious. He bought a NIFTY call. NIFTY went up. His option was down 60%. This is theta — the silent tax on every option buyer. Here is exactly what it does and how to survive it.',
+    title: 'Theta Decay Explained with a NIFTY Option Example',
+    excerpt: 'Theta estimates how the passage of time affects an option’s value when other inputs stay constant. This guide follows a NIFTY call over three days.',
     category: 'Options',
     readTime: '9 min',
     date: 'Mar 15, 2026',
@@ -1880,8 +1872,8 @@ Simulate this on PaperPe. Set up paper trades and watch your options lose value 
   },
   {
     slug: 'iv-crush-explained',
-    title: 'IV Crush: Budget Day 2024, NIFTY Moved 800 Points — Half Our Users Still Lost Money',
-    excerpt: 'Every year around Budget, we watch the same painful thing happen on PaperPe. Traders are right about direction. The market moves. And they still lose money. This is IV crush, and here is how to stop getting hurt by it.',
+    title: 'What Is IV Crush? An Options Example Around Budget Day',
+    excerpt: 'An IV crush is a sharp drop in implied volatility. This example looks at how a change in volatility can affect the price of an option after an event.',
     category: 'Options',
     readTime: '8 min',
     date: 'Mar 15, 2026',
@@ -1968,7 +1960,7 @@ Paper trade your way through the next RBI policy on PaperPe. Set up positions be
   {
     slug: 'top-fo-trading-mistakes',
     title: 'The 10 F&O Mistakes We See Traders Repeat — Even Smart Ones',
-    excerpt: 'After watching thousands of paper trades on PaperPe, the same 10 mistakes show up constantly. What is painful is that most of them are not beginner mistakes — experienced traders make them too. Here is the full list with the honest fix for each.',
+    excerpt: 'Compare each journal entry with the original trade plan. Look for repeated changes to quantity, exit levels and frequency, then check the estimated costs.',
     category: 'Trading Psychology',
     readTime: '10 min',
     date: 'Mar 15, 2026',
@@ -2077,7 +2069,7 @@ PaperPe exists to give you a place to take it seriously before real money is inv
   {
     slug: 'how-to-trade-budget-day',
     title: 'How to Trade Budget Day, RBI Policy & US Fed Meetings',
-    excerpt: 'Major economic events create both the biggest opportunities and the biggest traps in F&O. A precise playbook for trading India Budget, RBI policy announcements, and FOMC meetings.',
+    excerpt: 'Replay a session around a policy announcement. Compare option premiums, volatility and simulated execution costs before and after the event.',
     category: 'Strategies',
     readTime: '9 min',
     date: 'Mar 15, 2026',
@@ -2187,7 +2179,7 @@ Paper trade multiple economic events on PaperPe to develop your personal event p
   {
     slug: 'bull-put-spread-bear-call-spread',
     title: 'Bull Put Spread & Bear Call Spread: How to Sell Options Without Unlimited Loss',
-    excerpt: 'Naked options selling is one of the fastest ways to blow up a small account. Credit spreads give you the seller\'s edge — collecting premium, benefiting from theta — with a defined maximum loss. Here is how we teach them on PaperPe.',
+    excerpt: 'Both strategies pair a sold option with a purchased option at another strike. One uses puts and the other uses calls. Compare the two expiry payoffs.',
     category: 'Strategies',
     readTime: '10 min',
     date: 'Mar 15, 2026',
@@ -2300,8 +2292,8 @@ Practice credit spreads on PaperPe before real money. The mechanics take about 1
   },
   {
     slug: 'intraday-vs-options-trading',
-    title: 'Intraday vs Options Trading: We Have Watched Both Fail. Here Is the Honest Answer.',
-    excerpt: 'Every week on PaperPe we see both approaches work and both approaches blow up. After thousands of trades observed, here is the comparison nobody gives you — with actual numbers on costs, taxes, and when each approach genuinely suits you.',
+    title: 'Intraday Trading vs Options — What Is the Difference?',
+    excerpt: 'Intraday describes when a trade opens and closes. An option is a type of contract. A trader can open and close an option position on the same day.',
     category: 'Trading Psychology',
     readTime: '8 min',
     date: 'Mar 15, 2026',
@@ -2400,22 +2392,14 @@ Run 20 paper intraday trades on PaperPe. Then run 20 paper options trades. Track
   {
     slug: 'nifty-banknifty-trading-psychology',
     title: 'Your Brain Is Working Against You: Trading Psychology Explained',
-    excerpt: 'On PaperPe, we have seen engineers, doctors, and MBAs make the exact same irrational decisions as everyone else. The biases that destroy traders are not stupidity — they are universal human wiring. Here is how to work around them.',
+    excerpt: 'A journal can reveal patterns such as increasing size after a win or delaying a planned exit after a loss. Compare the plan with the actual simulated order.',
     category: 'Trading Psychology',
     readTime: '10 min',
     date: 'Mar 15, 2026',
     content: `
-## The Most Dangerous Assumption
+## How to review a trading decision
 
-We have watched thousands of traders start on PaperPe. The ones who struggle most are often not the least informed — they are frequently engineers, MBAs, doctors, and finance professionals.
-
-The assumption that intelligence translates to trading success is genuinely dangerous. It makes people skip the psychological work because they think they have already done it.
-
-The reality: SEBI's data shows 89% of F&O traders lose money. That 89% includes the smartest people in every room they have ever been in. The problem is not a knowledge gap. It is wiring.
-
-SEBI data shows 89% of F&O traders lose money. This 89% includes software engineers who build trading systems, doctors who understand probability, MBAs who studied finance, and former bankers. Intelligence is not the variable that predicts success.
-
-Trading failure is psychological. Here is the psychology:
+Pick two simulated trades, one profitable and one unprofitable. Hide the results. For each entry, check whether the quantity, stop and exit matched the plan you wrote before the order. Now reveal the results. Did you follow your plan in both cases?
 
 ## Loss Aversion: The Root of Most Mistakes
 
@@ -2448,7 +2432,7 @@ Traders who apply this thinking:
 
 New trader makes ₹40,000 in their first 2 weeks. The lessons learned: "This is easy. I understand the market. I should size up."
 
-This is the point of maximum danger. A few wins in a random environment feel like skill. They are largely luck. The trader who sizes up after early wins quickly learns the lesson that 89% of traders learn — after a large, account-damaging loss.
+A few wins can make a larger position feel justified. Compare the planned rupee loss before and after increasing the quantity.
 
 **Fix:** Define position size rules before you start and never increase them after wins. Your winning streak is not evidence of superior skill — it requires at minimum 50+ trades to assess.
 
@@ -2499,8 +2483,8 @@ export function getPostBySlug(slug: string): BlogPost | undefined {
 export const hindiPosts: BlogPost[] = [
   {
     slug: 'nifty-options-trading-hindi',
-    title: 'NIFTY Options Trading कैसे करें: Beginners के लिए Complete Guide',
-    excerpt: 'NIFTY options क्या होता है, Call और Put कैसे काम करते हैं, Strike Price कैसे चुनें — सब कुछ हिंदी में, बिना confusion के।',
+    title: 'NIFTY ऑप्शन क्या हैं? कॉल, पुट, स्ट्राइक और एक्सपायरी',
+    excerpt: 'NIFTY ऑप्शन का आधार NIFTY 50 इंडेक्स है। हर कॉन्ट्रैक्ट की पहचान उसकी एक्सपायरी, स्ट्राइक प्राइस और कॉल (CE) या पुट (PE) से होती है।',
     category: 'Hindi',
     readTime: '12 min',
     date: 'Mar 15, 2026',
@@ -2597,25 +2581,13 @@ PaperPe पर ₹10 लाख virtual capital के साथ live NIFTY optio
   },
   {
     slug: 'fo-mein-loss-kyun-hota-hai',
-    title: 'F&O में Loss क्यों होता है? 95% Traders की 7 सबसे बड़ी गलतियाँ',
-    excerpt: 'SEBI का data कहता है 95% F&O traders lose money। PaperPe पर हजारों trades analyze करने के बाद हमने जाना — loss का pattern हर बार same होता है।',
+    title: 'F&O में नुकसान क्यों होता है? ट्रेडिंग की आम गलतियाँ',
+    excerpt: 'SEBI के मुताबिक FY22 से FY24 के दौरान इक्विटी F&O में 93% व्यक्तिगत ट्रेडरों को नुकसान हुआ। उदाहरणों से समझें कि ट्रेड का आकार और खर्च नतीजे कैसे बदलते हैं।',
     category: 'Hindi',
     readTime: '10 min',
     date: 'Mar 15, 2026',
     content: `
-SEBI ने 2024 में एक report निकाली।
-
-93% retail F&O traders को loss हुआ। Average ₹1.1 लाख per year।
-
-यह सुनकर लगता है — "हाँ होगा, नए लोग होंगे, inexperienced होंगे।"
-
-लेकिन report में यह भी था — इनमें engineers थे, doctors थे, MBA वाले थे। पढ़े-लिखे लोग जो "समझते" थे।
-
-तो फिर problem क्या है?
-
-PaperPe पर हमने हजारों paper trades देखे हैं। और honestly — loss के reasons उतने अलग-अलग नहीं हैं। Same 7-8 patterns बार-बार दिखते हैं।
-
----
+[SEBI के सितंबर 2024 के अध्ययन](https://www.sebi.gov.in/media-and-notifications/press-releases/sep-2024/updated-sebi-study-reveals-93-of-individual-traders-incurred-losses-in-equity-fando-between-fy22-and-fy24-aggregate-losses-exceed-1-8-lakh-crores-over-three-years_86906.html) में FY22 से FY24 के बीच इक्विटी F&O में ट्रेड करने वाले 93% व्यक्तिगत ट्रेडरों को नुकसान हुआ। यह आँकड़ा तीन वित्तीय वर्षों का है। इससे किसी एक ट्रेड में नुकसान की संभावना तय नहीं होती।
 
 ## 1. "NIFTY ऊपर जाएगा" — यह plan नहीं है
 
@@ -2667,7 +2639,7 @@ Simple rule: अगर option 40-50% गिर जाए — निकलो। 
 
 एक दिन में 1-2 अच्छे trades, 10 average trades से बेहतर हैं। हमेशा।
 
-[Brokerage Calculator](/brokerage-calculator) पर एक बार calculate करो अपने typical trade का — number देखकर आँखें खुल जाएँगी।
+[Brokerage Calculator](/tools/brokerage) पर एक बार calculate करो अपने typical trade का — number देखकर आँखें खुल जाएँगी।
 
 ---
 
@@ -2726,8 +2698,8 @@ PaperPe पर ₹10 लाख virtual capital के साथ शुरू क
   },
   {
     slug: 'option-chain-kaise-padhein',
-    title: 'Option Chain कैसे पढ़ें: Support, Resistance और Market Direction का Secret',
-    excerpt: 'Option Chain वो X-Ray है जो market की असली हालत दिखाती है। Open Interest, PCR, Max Pain — सब हिंदी में step-by-step समझो।',
+    title: 'ऑप्शन चेन कैसे पढ़ें? स्ट्राइक, ओपन इंटरेस्ट और PCR',
+    excerpt: 'पहले इंडेक्स और एक्सपायरी चुनें। फिर एक ही स्ट्राइक पर कॉल और पुट के भाव, ओपन इंटरेस्ट और इम्प्लाइड वोलैटिलिटी की तुलना करें।',
     category: 'Hindi',
     readTime: '11 min',
     date: 'Mar 15, 2026',
@@ -2852,8 +2824,8 @@ PaperPe पर option chain देखते हुए trade लो। देख�
   },
   {
     slug: 'paper-trading-kya-hai',
-    title: 'Paper Trading क्या है? Real Money लगाने से पहले यह जरूर पढ़ो',
-    excerpt: 'Paper trading सिर्फ practice नहीं है — यह वो laboratory है जहाँ आप अपनी mistakes का सबसे सस्ता tuition fee देते हो। सब कुछ हिंदी में।',
+    title: 'पेपर ट्रेडिंग क्या है और अभ्यास कैसे करें?',
+    excerpt: 'पेपर ट्रेडिंग में आप वर्चुअल पैसों से खरीदने और बेचने का अभ्यास करते हैं। आपके ऑर्डर एक्सचेंज पर नहीं जाते और मुनाफ़ा बैंक में नहीं निकाला जा सकता।',
     category: 'Hindi',
     readTime: '8 min',
     date: 'Mar 15, 2026',
@@ -2925,7 +2897,7 @@ Total: ₹200-500 per trade।
 
 अगर दिन में 10 trades — ₹3,000-5,000 सिर्फ charges में। महीने में ₹66,000-1,10,000।
 
-[Brokerage Calculator](/brokerage-calculator) पर calculate करो अपने typical trade का। यह number देखकर लोग over-trading बंद कर देते हैं।
+[Brokerage Calculator](/tools/brokerage) पर calculate करो अपने typical trade का। यह number देखकर लोग over-trading बंद कर देते हैं।
 
 ---
 

@@ -1,7 +1,5 @@
-export const metadata = {
-  title: 'Terms of Service | PaperPe',
-  description: 'Terms of Service for PaperPe - Indian Stock Market Tools',
-};
+import { buildRouteMetadata } from '@/lib/seo/catalog';
+export const metadata = buildRouteMetadata('/legal/terms');
 
 export default function TermsPage() {
   return (

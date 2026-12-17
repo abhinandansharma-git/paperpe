@@ -1,3 +1,4 @@
+import { campaignLink } from '@/lib/social/links';
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 
@@ -152,13 +153,13 @@ ${expiryAlert ? expiryAlert + '\n' : ''}${todayEvents ? todayEvents + '\n' : ''}
 <b>Before you size any trade today, check:</b>
 
 📊 <b>Max Pain</b> — Where are option writers defending?
-👉 https://maxpain.paperpe.in
+👉 ${taggedTool('/max-pain', 'morning')}
 
 📈 <b>Put-Call Ratio &amp; VIX 1-SD Band</b>
-👉 https://pcr.paperpe.in  |  https://vix.paperpe.in
+👉 ${taggedTool('/pcr', 'morning')}  |  ${taggedTool('/tools/vix-range', 'morning')}
 
 🧪 <b>Practice Risk-Free (₹10L Virtual + AI Coach)</b>
-👉 https://paperpe.in/trade
+👉 ${taggedTool('/trade', 'morning')}
 
 <i>All tools are ₹0 free forever. No broker login required.</i>
 
@@ -178,49 +179,54 @@ Did brokerage, STT, or slippage eat into your intraday edge today?
 💰 <b>Audit your real net P&amp;L before tomorrow's open:</b>
 
 🧮 Brokerage + STT + GST Calculator
-👉 https://brokerage.paperpe.in
+👉 ${taggedTool('/tools/brokerage', 'evening')}
 
 📐 1% Position Size Calculator (NIFTY 65 / BANKNIFTY 30)
-👉 https://position-size.paperpe.in
+👉 ${taggedTool('/tools/position-size', 'evening')}
 
 📊 Options P&amp;L Payoff Matrix
-👉 https://payoff.paperpe.in
+👉 ${taggedTool('/options-pl-calculator', 'evening')}
 
 <i>₹0 forever. Zero login. Built for Indian F&amp;O &amp; MCX learners.</i>
 
 #Trading #OptionsTrading #NIFTY #FnO #PaperPe`;
 }
 
+function taggedTool(path: string, slot: string) {
+  return campaignLink(path, 'telegram', 'organic_social', slot + '-' + path.split('/').pop()).replaceAll('&', '&amp;');
+}
+
 function getToolSpotlightPost(): string {
   const tools = [
     {
       name: '🧮 Brokerage + STT Calculator',
-      hook: 'How much did statutory taxes and brokerage actually cost last month?\n\nMost F&O scalpers are shocked when they see the full breakdown.',
-      cta: 'Check brokerage, STT, GST & stamp duty per lot in seconds:',
-      url: 'https://brokerage.paperpe.in',
+      hook: 'What happens to the result when you include the cost of both orders?',
+      cta: 'Check brokerage, STT, GST &amp; stamp duty per lot in seconds:',
+      url: taggedTool('/tools/brokerage', 'spotlight'),
     },
     {
       name: '📐 1% Position Sizing Calculator',
-      hook: 'The #1 reason retail accounts blow up:\n\nSizing lots by available margin instead of stop-loss risk.',
-      cta: 'Enter your capital + stop-loss → get exact safe lots:',
-      url: 'https://position-size.paperpe.in',
+      hook: 'How does a wider stop change your simulated position size?',
+      cta: 'Enter your capital + stop-loss → estimate the number of lots.',
+      url: taggedTool('/tools/position-size', 'spotlight'),
     },
     {
       name: '📊 Options P&L Payoff Matrix',
-      hook: 'Do you know your exact expiry breakeven before pressing Buy?\n\nNever enter blind on weekly options.',
+      hook: 'What happens if the index finishes at your strike on expiry day?',
       cta: 'Simulate P&L across strikes at expiry:',
-      url: 'https://payoff.paperpe.in',
+      url: taggedTool('/options-pl-calculator', 'spotlight'),
     },
     {
-      name: '📅 2026 F&O Events & Expiry Calendar',
-      hook: 'RBI policy. US FOMC. Union Budget. Monthly Expiry.\n\nIV spikes & crush catch unprepared buyers off guard.',
-      cta: 'Track key macro catalysts free:',
-      url: 'https://paperpe.in/events',
+      name: 'Option Greeks calculator',
+      hook: 'Keep the index price fixed. What happens when you change the days to expiry?',
+      cta: 'Change the time to expiry and compare theoretical prices.',
+      url: taggedTool('/calculator', 'spotlight'),
     },
   ];
 
-  const day = new Date().getDay();
-  const tool = tools[day % tools.length];
+  const now = new Date();
+  const week = Math.floor(now.getTime() / (7 * 86400000));
+  const tool = tools[(2 * week + (now.getUTCDay() === 4 ? 1 : 0)) % tools.length];
 
   return `💡 <b>Free Tool: ${tool.name}</b>
 

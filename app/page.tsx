@@ -507,8 +507,8 @@ export default function PaperPeHome() {
     <main className="bg-theme-bg text-theme-ink">
       <JsonLd data={buildHomeSoftwareSchema()} />
       <JsonLd data={buildFaqSchema(HOME_FAQS)} />
-      {/* Live Market Ticker Tape */}
-      <div className="overflow-hidden border-b border-theme-border bg-theme-soft py-2.5 text-xs">
+      {/* Illustrative prices */}
+      <div data-nosnippet="" aria-hidden="true" className="overflow-hidden border-b border-theme-border bg-theme-soft py-2.5 text-xs">
         <motion.div
           animate={{ x: ['0%', '-50%'] }}
           transition={{ duration: 36, repeat: Infinity, ease: 'linear' }}
@@ -535,21 +535,19 @@ export default function PaperPeHome() {
         <div className="relative mx-auto max-w-7xl px-6 py-20 md:py-28 lg:py-32">
           <div className="grid items-center gap-14 lg:grid-cols-[1.1fr_0.9fr]">
             <motion.div
-              initial={{ opacity: 0, y: 28 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.85, ease: EASE }}
+              initial={false}
             >
               <div className="inline-flex items-center gap-2 rounded-full border border-[#0d0f0d] bg-[#0d0f0d] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#CCFF00] dark:border-[#CCFF00]/30 dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#CCFF00]" />
-                MCX Commodities &amp; Weekly NSE Options Practice Desk
+                Indian markets simulator
               </div>
 
               <h1 className="rh-serif mt-6 text-5xl font-normal leading-[0.95] text-theme-ink sm:text-6xl lg:text-[4.85rem]">
-                The realistic simulator for MCX &amp; weekly Indian options.
+                Free paper trading for NSE options and MCX.
               </h1>
 
               <p className="mt-6 max-w-lg text-[17px] leading-7 text-theme-muted">
-                Practice NIFTY, BANKNIFTY, FINNIFTY, Gold, Crude Oil, and NSE cash equities with ₹10,00,000 in virtual capital — complete with brokerage, STT, slippage, margin checks, and an AI Coach.
+                PaperPe gives you ₹10 lakh in virtual funds to practice NIFTY and BANKNIFTY options, gold and crude oil. Place simulated orders, see estimated costs and review each trade with the AI coach.
               </p>
 
               <div className="mt-9 flex flex-wrap items-center gap-4">
@@ -876,14 +874,14 @@ export default function PaperPeHome() {
                 Start in minutes. Protect your real savings.
               </h2>
               <p className="mt-4 max-w-md text-[17px] leading-7 text-theme-muted">
-                9 out of 10 individual F&amp;O traders lose money early. PaperPe gives you the runway to make beginner mistakes with virtual capital instead of real savings.
+                Your practice orders stay on PaperPe. We use delayed prices, simulations and replay data, so your results can differ from live trading. <Link href="/about" className="underline">See how pricing works</Link>.
               </p>
               <div className="mt-8 flex flex-wrap gap-4">
                 <Link href="/signup" className="rh-pill-dark">
                   Create free account
                 </Link>
-                <Link href="/today" className="rh-pill-outline-light">
-                  Check today’s outlook
+                <Link href="/blog/paper-trading-benefits" className="rh-pill-outline-light">
+                  Read the paper trading guide
                 </Link>
               </div>
             </Reveal>
@@ -990,6 +988,17 @@ export default function PaperPeHome() {
               </tbody>
             </table>
           </div>
+        </div>
+      </section>
+
+      <section className="border-y border-theme-border bg-theme-soft px-6 py-12">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6">
+          <div>
+            <p className="rh-kicker">Learn in a minute</p>
+            <h2 className="rh-serif mt-2 text-3xl">Watch a lesson. Try it with virtual funds.</h2>
+            <p className="mt-2 text-sm text-theme-muted">Find short lessons on YouTube and Instagram, or get practice exercises on Telegram.</p>
+          </div>
+          <Link href="/connect" className="rh-pill-dark">Follow PaperPe</Link>
         </div>
       </section>
 

@@ -1,25 +1,35 @@
 import type { Metadata } from 'next';
-import { getPostBySlug } from '../posts';
+import { notFound } from 'next/navigation';
+import { allPosts, getPostBySlug } from '../posts';
 import JsonLd from '@/components/JsonLd';
-import { ROOT_DOMAIN } from '@/lib/seo/subdomains';
+import { canonicalUrlFor } from '@/lib/seo/catalog';
+import { PAPERPE_FOUNDER, buildBreadcrumbSchema } from '@/lib/seo/schemas';
 
-export async function generateMetadata({
-  params,
-}: {
-  params: { slug: string };
-}): Promise<Metadata> {
-  const post = getPostBySlug(params.slug);
-  if (!post) {
-    return {
-      title: 'Article Not Found | PaperPe',
-      robots: { index: false, follow: false },
-    };
-  }
+type Params = { slug: string };
 
-  const url = `https://${ROOT_DOMAIN}/blog/${post.slug}`;
+export function generateStaticParams() {
+  return allPosts.map(({ slug }) => ({ slug }));
+}
+
+export const dynamicParams = false;
+
+function articleFor(slug: string) {
+  const post = getPostBySlug(slug);
+  if (!post) notFound();
+  return {
+    post,
+    url: canonicalUrlFor(`/blog/${slug}`),
+    language: post.category === 'Hindi' ? 'hi-IN' : 'en-IN',
+    published: new Date(post.date + ' UTC').toISOString().slice(0, 10),
+  };
+}
+
+export function generateMetadata({ params }: { params: Params }): Metadata {
+  const { post, url, language, published } = articleFor(params.slug);
   return {
     title: `${post.title} | PaperPe`,
     description: post.excerpt,
+    authors: [{ name: PAPERPE_FOUNDER.name, url: PAPERPE_FOUNDER.url }],
     alternates: { canonical: url },
     openGraph: {
       title: post.title,
@@ -27,7 +37,11 @@ export async function generateMetadata({
       url,
       siteName: 'PaperPe',
       type: 'article',
-      images: [{ url: '/brand/og-card.png', width: 1200, height: 630, alt: post.title }],
+      locale: language.replace('-', '_'),
+      publishedTime: published,
+      section: post.category,
+      authors: [PAPERPE_FOUNDER.url],
+      images: [{ url: '/brand/og-card.png', width: 1200, height: 630, alt: 'PaperPe' }],
     },
     twitter: {
       card: 'summary_large_image',
@@ -39,63 +53,31 @@ export async function generateMetadata({
   };
 }
 
-export default function BlogPostLayout({
-  children,
-  params,
-}: {
-  children: React.ReactNode;
-  params: { slug: string };
-}) {
-  const post = getPostBySlug(params.slug);
-  const isoDate = post
-    ? (() => {
-        const d = new Date(post.date);
-        return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
-      })()
-    : undefined;
-
-  const articleSchema = post
-    ? {
+export default function BlogPostLayout({ children, params }: { children: React.ReactNode; params: Params }) {
+  const { post, url, language, published } = articleFor(params.slug);
+  return (
+    <>
+      <JsonLd data={{
         '@context': 'https://schema.org',
-        '@type': 'Article',
+        '@type': 'BlogPosting',
+        '@id': `${url}#article`,
         headline: post.title,
         description: post.excerpt,
         articleSection: post.category,
-        inLanguage: 'en-IN',
-        url: `https://${ROOT_DOMAIN}/blog/${post.slug}`,
-        mainEntityOfPage: `https://${ROOT_DOMAIN}/blog/${post.slug}`,
-        image: `https://${ROOT_DOMAIN}/brand/og-card.png`,
-        ...(isoDate ? { datePublished: isoDate, dateModified: isoDate } : {}),
-        author: {
-          '@type': 'Person',
-          name: 'Abhinandan Sharma',
-          url: `https://${ROOT_DOMAIN}/about`,
-        },
-        publisher: {
-          '@type': 'Organization',
-          name: 'PaperPe',
-          url: `https://${ROOT_DOMAIN}`,
-          logo: { '@type': 'ImageObject', url: `https://${ROOT_DOMAIN}/brand/og-card.png` },
-        },
-      }
-    : null;
-
-  const breadcrumbSchema = post
-    ? {
-        '@context': 'https://schema.org',
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: `https://${ROOT_DOMAIN}` },
-          { '@type': 'ListItem', position: 2, name: 'Blog', item: `https://${ROOT_DOMAIN}/blog` },
-          { '@type': 'ListItem', position: 3, name: post.title, item: `https://${ROOT_DOMAIN}/blog/${post.slug}` },
-        ],
-      }
-    : null;
-
-  return (
-    <>
-      {articleSchema && <JsonLd data={articleSchema} />}
-      {breadcrumbSchema && <JsonLd data={breadcrumbSchema} />}
+        inLanguage: language,
+        url,
+        mainEntityOfPage: url,
+        image: canonicalUrlFor('/brand/og-card.png'),
+        datePublished: published,
+        author: PAPERPE_FOUNDER,
+        publisher: { '@id': canonicalUrlFor('/#organization') },
+        isPartOf: { '@id': canonicalUrlFor('/#website') },
+      }} />
+      <JsonLd data={buildBreadcrumbSchema([
+        { name: 'Home', url: canonicalUrlFor('/') },
+        { name: 'Blog', url: canonicalUrlFor('/blog') },
+        { name: post.title, url },
+      ])} />
       {children}
     </>
   );

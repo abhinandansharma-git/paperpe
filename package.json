@@ -7,6 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "indexnow": "node scripts/indexnow.mjs",
+    "test:distribution": "node tests/run-distribution-tests.mjs",
+    "test:seo": "node tests/run-seo-tests.mjs",
     "test": "node tests/run-commerce-tests.mjs"
   },
   "dependencies": {

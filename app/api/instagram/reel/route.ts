@@ -1,3 +1,4 @@
+import { facebookCaption, topicLink } from '@/lib/social/links';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { verifyAdminUser } from '@/lib/firebase/server';
@@ -130,7 +131,7 @@ async function publishFbVideo(
       body: new URLSearchParams({
         file_url: videoUrl,
         title: reel.title,
-        description: reel.caption,
+        description: facebookCaption(reel.caption, reel.slug),
         published: 'true',
         access_token: page.access_token,
       }).toString(),
@@ -174,7 +175,6 @@ async function publishTgVideo(
     '',
     escapeHtml(body),
     '',
-    `🌐 Try free: <a href="https://paperpe.in">paperpe.in</a>`,
   ];
   if (igPermalink) {
     lines.push(`📸 Instagram Reel: <a href="${igPermalink}">Watch &amp; Save</a>`);
@@ -184,7 +184,7 @@ async function publishTgVideo(
   }
 
   const rowButtons: Array<{ text: string; url: string }> = [
-    { text: '🚀 Open PaperPe (Free)', url: 'https://paperpe.in' },
+    { text: 'Explore this topic', url: topicLink(reel.slug, 'telegram') },
   ];
   if (igPermalink) rowButtons.push({ text: '📸 Instagram', url: igPermalink });
   if (fbPermalink) rowButtons.push({ text: '📘 Facebook', url: fbPermalink });
@@ -242,6 +242,14 @@ async function publishScheduledReel(reel: ScheduledReel) {
   const skipYt = doneTypes.has(`yt-short:${reel.slug}`);
   const skipTg = doneTypes.has(`tg-reel:${reel.slug}`);
 
+  const youtubeDescription = [
+    reel.headline,
+    reel.caption.split('\n')[0],
+    'Try the example in the PaperPe simulator or calculators. Educational simulations use virtual funds.',
+    'Practice page: ' + topicLink(reel.slug, 'youtube').split('?')[0],
+    'Subscribe for more Indian market examples.',
+  ].join('\n\n');
+
   // Run only unposted channels concurrently so retries never duplicate already-live posts
   const [igSettled, storySettled, fbResult, ytResult] = await Promise.all([
     skipIg
@@ -262,7 +270,7 @@ async function publishScheduledReel(reel: ScheduledReel) {
       : uploadYouTubeShortFromUrl({
           videoUrl,
           title: reel.youtubeTitle || reel.title,
-          description: reel.caption,
+          description: youtubeDescription,
           tags: reel.tags,
         }),
   ]);
@@ -283,10 +291,10 @@ async function publishScheduledReel(reel: ScheduledReel) {
         ? sb.from('social_posts').insert({ tweet_text: reel.caption, tweet_type: `ig-reel-story:${reel.slug}`, tweet_id: storySettled.mediaId, success: true, posted_at: nowIso })
         : Promise.resolve(),
       !skipFb && fbResult.success && 'videoId' in fbResult && fbResult.videoId
-        ? sb.from('social_posts').insert({ tweet_text: reel.caption, tweet_type: `fb-reel:${reel.slug}`, tweet_id: fbResult.videoId, success: true, posted_at: nowIso })
+        ? sb.from('social_posts').insert({ tweet_text: facebookCaption(reel.caption, reel.slug), tweet_type: `fb-reel:${reel.slug}`, tweet_id: fbResult.videoId, success: true, posted_at: nowIso })
         : Promise.resolve(),
       !skipYt && ytResult.success && 'videoId' in ytResult && ytResult.videoId
-        ? sb.from('social_posts').insert({ tweet_text: reel.caption, tweet_type: `yt-short:${reel.slug}`, tweet_id: ytResult.videoId, success: true, posted_at: nowIso })
+        ? sb.from('social_posts').insert({ tweet_text: youtubeDescription, tweet_type: `yt-short:${reel.slug}`, tweet_id: ytResult.videoId, success: true, posted_at: nowIso })
         : !skipYt && isYouTubeConfigured() && 'error' in ytResult && ytResult.error
           ? sb.from('social_posts').insert({ tweet_text: ytResult.error.slice(0, 1000), tweet_type: `yt-short-error:${reel.slug}`, tweet_id: null, success: false, posted_at: nowIso })
           : Promise.resolve(),

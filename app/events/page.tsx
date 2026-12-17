@@ -81,9 +81,9 @@ export default function EventsCalendar() {
       <section className="border-b border-theme-border bg-theme-bg px-6 py-14">
         <div className="mx-auto max-w-5xl">
           <p className="rh-kicker">Macro &amp; Expiry Schedule</p>
-          <h1 className="rh-serif mt-3 text-4xl font-normal md:text-5xl">F&amp;O Events Calendar 2026</h1>
+          <h1 className="rh-serif mt-3 text-4xl font-normal md:text-5xl">Sample F&amp;O Events Calendar 2026</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-theme-muted">
-            RBI policy decisions, US FOMC meetings, NIFTY monthly expiries, and Union Budget sessions. Check this before sizing overnight option positions.
+            This example groups policy decisions, expiries and budget sessions. Verify dates with the relevant exchange or central bank.
           </p>
 
           <div className="mt-8 grid gap-4 md:grid-cols-3">

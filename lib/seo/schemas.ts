@@ -1,3 +1,4 @@
+import { profiles } from '@/lib/social/profiles';
 import { ROOT_DOMAIN } from './subdomains';
 
 export interface SchemaRouteEntry {
@@ -9,11 +10,13 @@ export interface SchemaRouteEntry {
 
 export const PAPERPE_FOUNDER = {
   '@type': 'Person',
+  '@id': `https://${ROOT_DOMAIN}/about#founder`,
   name: 'Abhinandan Sharma',
   url: `https://${ROOT_DOMAIN}/about`,
   jobTitle: 'Founder & Lead Engineer',
   worksFor: {
     '@type': 'Organization',
+    '@id': `https://${ROOT_DOMAIN}/#organization`,
     name: 'PaperPe',
     url: `https://${ROOT_DOMAIN}`,
   },
@@ -29,7 +32,7 @@ export const PAPERPE_ORGANIZATION_SCHEMA = {
     'India’s educational paper trading simulator, AI trading coach, and 22-calculator suite for NSE F&O and MCX commodities.',
   logo: {
     '@type': 'ImageObject',
-    url: `https://${ROOT_DOMAIN}/brand/og-card.png`,
+    url: `https://${ROOT_DOMAIN}/icon-512.png`,
   },
   founder: PAPERPE_FOUNDER,
   areaServed: {
@@ -43,24 +46,29 @@ export const PAPERPE_ORGANIZATION_SCHEMA = {
     availableLanguage: ['English', 'Hindi'],
     url: `https://${ROOT_DOMAIN}/contact`,
   },
-  sameAs: [
-    'https://twitter.com/paperpe_in',
-    'https://www.instagram.com/paperpe.in/',
-    'https://www.youtube.com/@PaperPe_in',
-    'https://t.me/paperpe_in',
-    'https://www.facebook.com/1542569392265528',
-    'https://www.reddit.com/user/Paperpe_in/',
-  ],
+  sameAs: profiles.map(profile => profile.url),
 };
 
 export const HOME_FAQS = [
+  {
+    q: 'What is paper trading?',
+    a: 'Paper trading means placing simulated buy and sell orders with virtual money. On PaperPe, you can practice an order, see how estimated charges affect the result and review the trade in your journal. Orders stay in the simulator.',
+  },
+  {
+    q: 'Is PaperPe free to use?',
+    a: 'Yes. The trading simulator, Academy and 22 calculators are free. TradingView indicators are optional, separate purchases.',
+  },
+  {
+    q: 'Does the simulator use live NSE or MCX prices?',
+    a: 'PaperPe uses delayed reference prices, modelled option prices and replay data. Commodity estimates use international benchmarks converted to rupees. Simulated fills can differ from exchange prices.',
+  },
   {
     q: 'Is any real money at risk on PaperPe?',
     a: 'Never. PaperPe simulates trading with ₹10,00,000 in virtual capital. You cannot deposit or withdraw virtual funds, and simulated losses never affect your bank account.',
   },
   {
     q: 'Do I need a demat account, broker, or KYC?',
-    a: 'No. You only need an email or Google sign-in for your practice account. All calculators and market intelligence tools work immediately without login.',
+    a: 'No. You only need an email or Google sign-in for your practice account. You can use the calculators without signing in.',
   },
   {
     q: 'Which Indian markets and instruments are covered?',
@@ -169,6 +177,72 @@ export function buildBreadcrumbSchema(items: { name: string; url: string }[]) {
 }
 
 export const TOOL_AND_INTEL_FAQS: Record<string, { q: string; a: string }[]> = {
+  '/trade': [
+    {
+      q: 'How do I place my first paper trade?',
+      a: 'Sign in, select an instrument and choose Buy or Sell. Enter a quantity, review the estimated charges and submit the simulated order. Check your positions to see the result against your ₹10 lakh virtual balance.',
+    },
+    {
+      q: 'Why might my simulated fill differ from a broker quote?',
+      a: 'PaperPe uses delayed reference prices and models execution costs, slippage and available quantity. Replay uses a saved session. The simulator sends no orders to a broker or exchange.',
+    },
+  ],
+  '/learn': [
+    {
+      q: 'Where can I practice what I learn?',
+      a: 'Open an Academy exercise to change the inputs for time decay, lot sizing or option payoff. Then use the paper trading terminal to try a simulated order and review the result.',
+    },
+    {
+      q: 'Can I learn in Hindi?',
+      a: 'Yes. The Hindi guides cover paper trading, NIFTY options, reading an option chain and common reasons for losses in F&O.',
+    },
+  ],
+  '/options': [
+    {
+      q: 'How do I read a row in this option chain?',
+      a: 'Find the strike in the middle of the row. Compare the call and put columns for that strike. OI means open interest, IV means implied volatility and LTP means last traded price.',
+    },
+    {
+      q: 'Does changing the index or expiry load current prices?',
+      a: 'No. The example uses the same sample figures for each selection so you can practice reading the columns. Check the NSE option chain for exchange data.',
+    },
+  ],
+  '/charts': [
+    {
+      q: 'Which prices are used on PaperPe charts?',
+      a: 'The charts use delayed reference data for educational simulations. If the data request fails, a replay session can appear instead. Check the source label before interpreting a chart.',
+    },
+  ],
+  '/screener': [
+    {
+      q: 'How current are the screener results?',
+      a: 'PaperPe calculates indicators from delayed daily price bars. If the data feed is unavailable, the screener can display sample rows for practice.',
+    },
+  ],
+  '/brokers': [
+    {
+      q: 'Do I need to open a brokerage account to practice?',
+      a: 'No. PaperPe uses virtual funds for practice. You can also compare estimated transaction costs with the brokerage calculator without connecting a broker account.',
+    },
+  ],
+  '/contests': [
+    {
+      q: 'Can I win cash in a paper trading contest?',
+      a: 'No. PaperPe contests use virtual balances and award badges. There are no entry fees or cash payouts.',
+    },
+  ],
+  '/leaderboard': [
+    {
+      q: 'Do leaderboard results reflect real investments?',
+      a: 'No. Rankings reflect simulated trades with virtual capital. They do not establish a real investment track record.',
+    },
+  ],
+  '/options-pl-calculator': [
+    {
+      q: 'How can I compare two expiry scenarios?',
+      a: 'Choose the option type, strike and premium. Read the profit or loss at two different expiry levels in the table. Change one input at a time to see its effect on the result.',
+    },
+  ],
   '/tools/vix-range': [
     {
       q: 'How is the 1-SD expected NIFTY daily move calculated from India VIX?',
@@ -323,34 +397,10 @@ export const TOOL_AND_INTEL_FAQS: Record<string, { q: string; a: string }[]> = {
       a: 'Simple interest calculates returns solely on initial principal (P × R × T), whereas compound interest earns interest on previously accrued interest — accelerating long-term growth curves.',
     },
   ],
-  '/today': [
-    {
-      q: 'How does PaperPe’s "Should I Trade Today?" market regime checklist work?',
-      a: 'It scores India VIX volatility regime, trend clarity, opening range behavior, and upcoming RBI/FOMC/NSE expiry catalysts so traders reduce size or stand aside on choppy no-edge days.',
-    },
-  ],
   '/mood': [
     {
       q: 'What signals drive the PaperPe India Market Mood Meter?',
-      a: 'It combines India VIX level/direction, NIFTY Put-Call Ratio (PCR), market breadth, and FII/DII flow bias into a quick Extreme Fear to Extreme Greed gauge.',
-    },
-  ],
-  '/news': [
-    {
-      q: 'What macro events move NSE NIFTY and MCX prices most sharply?',
-      a: 'RBI MPC rate decisions, Union Budget announcements, India CPI/GDP prints, US FOMC rate guidance, US CPI/NFP releases, and weekly EIA crude inventory reports.',
-    },
-  ],
-  '/events': [
-    {
-      q: 'Why track NSE expiry dates alongside RBI MPC and US FOMC meetings?',
-      a: 'Major macro events spike Implied Volatility (IV) beforehand and trigger sharp IV crush afterward, dramatically altering option pricing for both CE/PE buyers and Iron Condor sellers.',
-    },
-  ],
-  '/insider': [
-    {
-      q: 'Why do Indian F&O traders compare FII flows against DII flows?',
-      a: 'Tracking net FII vs DII daily cash and derivatives positioning helps gauge whether domestic mutual fund/institutional buying is absorbing foreign outflows rather than reacting to single headlines.',
+      a: 'The sample display shows India VIX, put-call ratio, institutional flows, market breadth and sector momentum alongside a fixed example score.',
     },
   ],
 };
@@ -386,22 +436,6 @@ export function buildRouteSpecificSchemas(entry: SchemaRouteEntry, canonicalUrl:
       description: entry.description,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
     });
-    schemas.push(
-      buildFaqSchema([
-        {
-          q: 'How much virtual capital does PaperPe give on /trade?',
-          a: 'Signed-in PaperPe accounts get ₹10,00,000 in simulated virtual capital at ₹0 forever, with zero KYC or demat linking required.',
-        },
-        {
-          q: 'Does PaperPe simulate real Indian brokerage, STT, slippage, and margin?',
-          a: 'Yes. PaperPe applies discount-broker ₹20/order fees, STT/CTT, SEBI and exchange charges, 18% GST, stamp duty, bid-ask slippage, SPAN margin checks, and 3:15 PM MIS intraday square-off.',
-        },
-        {
-          q: 'Can I replay past NIFTY, BANKNIFTY, or MCX GOLDM sessions candle by candle?',
-          a: 'Yes. Replay Mode on /trade lets you step through historical 5-minute sessions, place simulated orders, and click any candle for an AI VWAP/RSI/liquidity explanation.',
-        },
-      ])
-    );
   } else if (entry.path === '/learn') {
     schemas.push({
       '@context': 'https://schema.org',
@@ -414,18 +448,6 @@ export function buildRouteSpecificSchemas(entry: SchemaRouteEntry, canonicalUrl:
       provider: { '@id': `https://${ROOT_DOMAIN}/#organization` },
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR', category: 'Free' },
     });
-    schemas.push(
-      buildFaqSchema([
-        {
-          q: 'What does PaperPe Trading Academy include for free?',
-          a: 'PaperPe Academy includes 6 structured tracks, 18 interactive lessons with INR examples, a 16-term jargon buster, 3 live sandboxes (Theta Decay, 1% Lot Sizer, Option Expiry Payoff), Hindi guides, and a Go-Live Readiness checklist for ₹0.',
-        },
-        {
-          q: 'How do I know when I am ready to move from paper trading to a live broker?',
-          a: 'PaperPe’s Ready to Go Live meter tracks ≥25 closed simulated trades, positive profit factor, controlled max drawdown, consistent stop-loss usage, and ≤2% risk per trade.',
-        },
-      ])
-    );
   } else if (entry.path === '/indicators') {
     const items = [
       { id: 'fear-greed', name: 'Fear & Greed Meter TradingView Indicator', price: 499 },
@@ -458,18 +480,6 @@ export function buildRouteSpecificSchemas(entry: SchemaRouteEntry, canonicalUrl:
         },
       })),
     });
-    schemas.push(
-      buildFaqSchema([
-        {
-          q: 'Do PaperPe Pine Script indicators require a paid TradingView subscription?',
-          a: 'No. Every PaperPe indicator works on a free TradingView account and is delivered as a one-time lifetime purchase with no monthly subscription.',
-        },
-        {
-          q: 'How are indicators delivered after Razorpay payment?',
-          a: 'Immediately after payment confirmation, your .zip package (Pine Script source + installation instructions) unlocks in your PaperPe dashboard and via confirmation email.',
-        },
-      ])
-    );
   } else if (entry.path === '/about') {
     schemas.push({
       '@context': 'https://schema.org',
@@ -484,24 +494,12 @@ export function buildRouteSpecificSchemas(entry: SchemaRouteEntry, canonicalUrl:
       '@type': 'ItemList',
       name: 'Indian Discount Brokers Comparison for F&O & TradingView',
       url: canonicalUrl,
-      itemListElement: ['Zerodha', 'Dhan', 'Groww', 'Angel One', 'Upstox'].map((name, idx) => ({
+      itemListElement: ['Zerodha', 'Groww', 'Angel One', 'Upstox', 'Dhan', '5Paisa'].map((name, idx) => ({
         '@type': 'ListItem',
         position: idx + 1,
         name: `${name} Discount Broker India`,
       })),
     });
-    schemas.push(
-      buildFaqSchema([
-        {
-          q: 'Which discount broker is best for TradingView options trading in India?',
-          a: 'Dhan and Zerodha lead for F&O reliability and TradingView integration in India, though exact brokerage (typically ₹20 per executed order) and statutory STT/GST depend on turnover.',
-        },
-        {
-          q: 'Should beginners open a broker account before paper trading?',
-          a: 'Practice with virtual capital first until you prove positive risk-adjusted consistency across at least 25 simulated trades on PaperPe, then compare exact charges at brokerage.paperpe.in.',
-        },
-      ])
-    );
   } else if (entry.path === '/options') {
     schemas.push({
       '@context': 'https://schema.org',
@@ -515,18 +513,6 @@ export function buildRouteSpecificSchemas(entry: SchemaRouteEntry, canonicalUrl:
       description: entry.description,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
     });
-    schemas.push(
-      buildFaqSchema([
-        {
-          q: 'Can I view NSE NIFTY and BANKNIFTY option chain Open Interest without broker login?',
-          a: 'Yes. PaperPe /options, /pcr, and /max-pain work at ₹0 with zero demat or broker login required.',
-        },
-        {
-          q: 'How do Option Chain OI spikes help predict NIFTY expiry pins?',
-          a: 'Heavy Call OI marks overhead resistance zones while concentrated Put OI acts as floor support; PaperPe /max-pain computes the exact strike where option writers incur minimum payout.',
-        },
-      ])
-    );
   } else if (entry.path === '/charts') {
     schemas.push({
       '@context': 'https://schema.org',
@@ -540,14 +526,6 @@ export function buildRouteSpecificSchemas(entry: SchemaRouteEntry, canonicalUrl:
       description: entry.description,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
     });
-    schemas.push(
-      buildFaqSchema([
-        {
-          q: 'Are PaperPe charts built with TradingView Lightweight Charts?',
-          a: 'Yes. PaperPe /charts runs interactive Lightweight Charts with 5m, 15m, 1h, and 1d timeframes, horizontal/trendline drawings, Click-a-Candle AI X-Ray, and fast strategy backtesting for ₹0.',
-        },
-      ])
-    );
   } else if (entry.path === '/screener') {
     schemas.push({
       '@context': 'https://schema.org',
@@ -561,14 +539,6 @@ export function buildRouteSpecificSchemas(entry: SchemaRouteEntry, canonicalUrl:
       description: entry.description,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
     });
-    schemas.push(
-      buildFaqSchema([
-        {
-          q: 'How does PaperPe compute RSI-14 and MACD signals on /screener?',
-          a: 'PaperPe /api/screener pulls delayed Yahoo Finance daily OHLCV bars for 16 large-cap NSE stocks and computes Wilder RSI(14) and MACD(12,26,9) server-side.',
-        },
-      ])
-    );
   } else if (entry.path === '/contests' || entry.path === '/leaderboard') {
     schemas.push({
       '@context': 'https://schema.org',
@@ -582,14 +552,6 @@ export function buildRouteSpecificSchemas(entry: SchemaRouteEntry, canonicalUrl:
       description: entry.description,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
     });
-    schemas.push(
-      buildFaqSchema([
-        {
-          q: 'Are PaperPe weekly contests and campus rooms completely free with no cash entry fees?',
-          a: 'Yes. Every battle uses equal ₹10,00,000 virtual capital, charges ₹0 entry fees, pays zero real-money prizes, and ranks participants by drawdown, discipline score, consistency streak, and risk-adjusted return.',
-        },
-      ])
-    );
   } else if (entry.path === '/today' || entry.path === '/mood' || entry.path === '/news' || entry.path === '/events' || entry.path === '/insider') {
     schemas.push({
       '@context': 'https://schema.org',
@@ -605,7 +567,7 @@ export function buildRouteSpecificSchemas(entry: SchemaRouteEntry, canonicalUrl:
     });
   }
 
-  const routeFaqs = TOOL_AND_INTEL_FAQS[entry.path];
+  const routeFaqs = getRouteFaqs(entry.path);
   if (routeFaqs && routeFaqs.length > 0) {
     schemas.push(buildFaqSchema(routeFaqs));
   }

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowUpRight } from 'lucide-react';
+import { profiles } from '@/lib/social/profiles';
 import BrandLogo from './BrandLogo';
 import { CALCULATOR_SUBDOMAINS, ROOT_DOMAIN } from '@/lib/seo/subdomains';
 
@@ -45,6 +46,7 @@ const FOOTER_COLUMNS = [
   {
     title: 'Company & Legal',
     links: [
+      { label: 'Follow PaperPe', href: '/connect' },
       { label: 'About PaperPe', href: '/about' },
       { label: 'Contact', href: '/contact' },
       { label: 'Support', href: '/support' },
@@ -81,14 +83,7 @@ export default function SiteFooter() {
                 Start paper trading
                 <ArrowUpRight className="h-4 w-4" />
               </Link>
-              <a
-                href="https://t.me/paperpe_in"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rh-pill-outline-light text-xs"
-              >
-                Join @paperpe_in Telegram
-              </a>
+              <Link href="/connect" className="rh-pill-outline-light text-xs">Follow PaperPe</Link>
               <a href="mailto:hello@paperpe.in" className="rh-pill-outline-light text-xs">
                 hello@paperpe.in
               </a>
@@ -117,15 +112,15 @@ export default function SiteFooter() {
         </div>
 
         <div className="mt-12 border-t border-[#dde1d7] pt-8 dark:border-white/10">
-          <p className="rh-kicker">Direct Calculator Subdomains</p>
+          <p className="rh-kicker">Calculator directory</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {CALCULATOR_SUBDOMAINS.map((item) => (
               <a
                 key={item.subdomain}
-                href={`https://${item.subdomain}.${ROOT_DOMAIN}`}
+                href={`https://${ROOT_DOMAIN}${item.targetPath}`}
                 className="rounded-full border border-[#dde1d7] bg-white px-3 py-1 text-xs font-medium text-[#464c44] transition-colors hover:border-[#0d0f0d] hover:text-[#0d0f0d] dark:border-white/10 dark:bg-[#121512] dark:text-neutral-400 dark:hover:border-[#CCFF00]/50 dark:hover:text-[#CCFF00]"
               >
-                {item.subdomain}.{ROOT_DOMAIN}
+                {item.label}
               </a>
             ))}
           </div>
@@ -141,22 +136,12 @@ export default function SiteFooter() {
           <div className="mt-6 flex flex-col items-start justify-between gap-4 border-t border-[#dde1d7] pt-6 dark:border-white/10 sm:flex-row sm:items-center">
             <p>© {new Date().getFullYear()} PaperPe Technologies. Built in India.</p>
             <div className="flex flex-wrap gap-6 text-[#464c44] dark:text-neutral-400">
-              <a
-                href="https://t.me/paperpe_in"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-[#0d0f0d] dark:hover:text-[#CCFF00]"
-              >
-                Telegram
-              </a>
-              <a
-                href="https://twitter.com/paperpe_in"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-[#0d0f0d] dark:hover:text-[#CCFF00]"
-              >
-                X / Twitter
-              </a>
+              {profiles.map(p => (
+                <a key={p.id} href={p.url} target="_blank" rel="me noopener noreferrer" className="hover:text-[#0d0f0d] dark:hover:text-[#CCFF00]">
+                  {p.name}
+                </a>
+              ))}
+              <a href="/feed.xml" className="hover:underline">RSS</a>
               <Link href="/legal/terms" className="hover:text-[#0d0f0d] dark:hover:text-white">
                 Terms
               </Link>
@@ -170,7 +155,7 @@ export default function SiteFooter() {
                 Sitemap
               </Link>
               <Link href="/sitemap-index.xml" className="hover:text-[#0d0f0d] dark:hover:text-white">
-                Subdomain Sitemaps
+                Sitemap index
               </Link>
             </div>
           </div>

@@ -581,6 +581,29 @@ export default function OrganicVisibilityPanel({ authHeaders }: Props) {
         )}
       </div>
 
+      {websiteTraffic.tableReady && (
+        <section className="rh-surface-panel p-6">
+          <h3 className="font-semibold text-theme-ink">Campaign traffic · 7 days</h3>
+          <p className="mt-1 text-xs text-theme-muted">Top tagged links by distinct browser ID across the latest recorded visits. Counts show website traffic, not social impressions.</p>
+          {websiteTraffic.campaigns?.length ? (
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead><tr>{['Source', 'Medium', 'Campaign', 'Browsers', 'Views'].map(label =>
+                  <th key={label} scope="col" className="p-2 text-xs text-theme-muted">{label}</th>
+                )}</tr></thead>
+                <tbody>{websiteTraffic.campaigns.map(row => (
+                  <tr key={JSON.stringify([row.source, row.medium, row.campaign])} className="border-t border-theme-border">
+                    <td className="p-2">{row.source}</td><td className="p-2">{row.medium}</td>
+                    <td className="p-2 break-all">{row.campaign}</td>
+                    <td className="rh-mono p-2">{row.visitors}</td><td className="rh-mono p-2">{row.views}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          ) : <p className="mt-3 text-sm text-theme-muted">No tagged visits yet.</p>}
+        </section>
+      )}
+
       {/* Content Performance: Instagram + YouTube Shorts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Recent Instagram Media */}

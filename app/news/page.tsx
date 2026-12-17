@@ -51,7 +51,7 @@ export default function NewsPage() {
           <p className="rh-kicker">Market Pulse</p>
           <h1 className="rh-serif mt-2 text-3xl font-normal md:text-5xl">Market News &amp; Brief</h1>
           <p className="mt-2 text-sm text-theme-muted">
-            Track macro catalysts, RBI commentary, and sector rotation shaping Indian derivatives.
+            These sample headlines, times and market figures are for practice only.
           </p>
 
           <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">

@@ -36,7 +36,7 @@ export default function TodayPage() {
     <div className="min-h-screen bg-theme-soft text-theme-ink">
       <section className="border-b border-theme-border bg-theme-bg px-6 py-14">
         <div className="mx-auto max-w-5xl text-center">
-          <p className="rh-kicker">Daily Market Briefing</p>
+          <p className="rh-kicker">Practice example · Illustrative scores only</p>
           <h1 className="rh-serif mt-3 text-4xl font-normal md:text-5xl">Should You Trade Today?</h1>
 
           <div className="mx-auto mt-8 max-w-2xl rounded-[2rem] border border-theme-border bg-theme-soft p-8">

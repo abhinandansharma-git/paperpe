@@ -41,7 +41,7 @@ export default function MoodPage() {
           <p className="rh-kicker">Sentiment Intelligence</p>
           <h1 className="rh-serif mt-3 text-4xl font-normal md:text-5xl">Market Mood Meter</h1>
           <p className="mt-2 text-sm text-theme-muted">
-            Composite Indian market sentiment tracked across VIX, breadth, PCR, and institutional flows.
+            This example uses fixed sample data for VIX, breadth, PCR and institutional flows.
           </p>
 
           <div className="mx-auto mt-8 max-w-2xl rounded-[2rem] border border-theme-border bg-theme-soft p-8">

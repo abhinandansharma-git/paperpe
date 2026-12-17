@@ -32,7 +32,7 @@ export default function OptionsPage() {
             <div>
               <h1 className="rh-serif text-3xl font-normal md:text-5xl">Options Chain</h1>
               <p className="mt-2 text-sm text-theme-muted">
-                Inspect Call &amp; Put Open Interest, implied volatility, and ATM strike concentration.
+                Practice reading call and put open interest and implied volatility using a fixed sample. For exchange data, see the <a className="underline" href="https://www.nseindia.com/option-chain">NSE option chain</a>.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-4">

@@ -1,12 +1,11 @@
-'use client';
-
+import ShareResource from '@/components/ShareResource';
 import Link from 'next/link';
 import { Clock, Tag, ArrowRight, ChevronRight, TrendingUp } from 'lucide-react';
 import { getPostBySlug, allPosts } from '../posts';
 import { notFound } from 'next/navigation';
 import PaperPeProofBand, { type SeoFaqItem } from '@/components/seo/PaperPeProofBand';
 
-const LOSING_BLOG_CONFIG: Record<
+const BLOG_RESOURCES: Record<
   string,
   { heading: string; summary: string; toolHref: string; toolLabel: string; faqs: SeoFaqItem[] }
 > = {
@@ -114,6 +113,7 @@ function renderContent(content: string) {
       elements.push(
         <h2
           key={i}
+          id={line.slice(3).toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/g, '-').replace(/^-|-$/g, '')}
           className="rh-serif mb-4 mt-12 border-b border-theme-border pb-3 text-3xl font-normal text-theme-ink"
         >
           {line.replace('## ', '')}
@@ -167,6 +167,7 @@ function renderContent(content: string) {
               <tr className="border-b border-theme-border bg-theme-soft">
                 {headers.map((h, hi) => (
                   <th
+                    scope="col"
                     key={hi}
                     className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-theme-ink"
                   >
@@ -251,10 +252,11 @@ export default function BlogPostPage({ params }: PageProps) {
   const post = getPostBySlug(params.slug);
   if (!post) notFound();
 
+  const language = post.category === 'Hindi' ? 'hi-IN' : 'en-IN';
   const related = allPosts.filter((p) => p.slug !== post.slug && p.category === post.category).slice(0, 2);
   const others = allPosts.filter((p) => p.slug !== post.slug && p.category !== post.category).slice(0, 2 - related.length);
   const relatedPosts = [...related, ...others].slice(0, 2);
-  const seoBand = LOSING_BLOG_CONFIG[post.slug];
+  const seoBand = BLOG_RESOURCES[post.slug];
 
   return (
     <div className="min-h-screen bg-theme-bg text-theme-ink transition-colors">
@@ -279,13 +281,12 @@ export default function BlogPostPage({ params }: PageProps) {
             <span className="flex items-center gap-1 text-theme-muted">
               <Clock className="h-3.5 w-3.5" /> {post.readTime} read
             </span>
-            <span className="text-theme-muted">{post.date}</span>
+            <time className="text-theme-muted" dateTime={new Date(post.date + ' UTC').toISOString().slice(0, 10)}>{post.date}</time>
           </div>
 
-          <h1 className="rh-serif text-4xl font-normal leading-[1.06] text-theme-ink md:text-5xl">
+          <h1 lang={language} className="rh-serif text-4xl font-normal leading-[1.06] text-theme-ink md:text-5xl">
             {post.title}
           </h1>
-          <p className="mt-5 text-[18px] leading-7 text-theme-muted">{post.excerpt}</p>
           <p className="mt-4 text-xs text-theme-muted">
             By{' '}
             <Link href="/about" className="font-semibold text-theme-ink underline decoration-theme-border underline-offset-4 hover:text-[#009E04] dark:hover:text-[#CCFF00]">
@@ -297,8 +298,8 @@ export default function BlogPostPage({ params }: PageProps) {
       </section>
 
       <main className="mx-auto max-w-3xl px-6 py-12">
-        <div className="mb-8 rounded-2xl border border-theme-border bg-theme-card p-5">
-          <p className="rh-kicker">Quick Answer</p>
+        <div lang={language} className="mb-8 rounded-2xl border border-theme-border bg-theme-card p-5">
+          <p className="rh-kicker">{language === 'hi-IN' ? 'संक्षेप में' : 'Quick answer'}</p>
           <p className="mt-1.5 text-sm leading-6 text-theme-ink">{post.excerpt}</p>
         </div>
 
@@ -314,7 +315,12 @@ export default function BlogPostPage({ params }: PageProps) {
           </Link>
         </div>
 
-        <article>{renderContent(post.content)}</article>
+        <article lang={language}>{renderContent(post.content)}</article>
+
+        <div className="mt-10 border-y border-theme-border py-5">
+          <ShareResource path={'/blog/' + post.slug} title={post.title} />
+          <Link href="/connect" className="mt-4 inline-block text-sm underline underline-offset-4">Follow PaperPe for more lessons</Link>
+        </div>
 
         {seoBand ? (
           <PaperPeProofBand

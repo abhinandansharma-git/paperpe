@@ -185,7 +185,7 @@ export const ACADEMY_TRACKS: AcademyTrack[] = [
         toolHref: '/tools/drawdown-risk',
         toolLabel: 'Open Drawdown & Risk Calculator',
         blogHref: '/blog/why-95-percent-traders-lose-money',
-        blogLabel: 'Why 95% of F&O Traders Lose',
+        blogLabel: 'Why F&O Traders Lose Money',
         quiz: {
           question: 'If a ₹1,00,000 account suffers a 50% drawdown to ₹50,000, what return is needed just to break even?',
           options: ['+50%', '+75%', '+100%'],
@@ -753,7 +753,7 @@ export const HINDI_GUIDES = [
   },
   {
     slug: 'fo-mein-loss-kyun-hota-hai',
-    title: 'F&O में Loss क्यों होता है? 95% Traders की 7 सबसे बड़ी गलतियाँ',
+    title: 'F&O में नुकसान क्यों होता है? ट्रेडिंग की आम गलतियाँ',
     readTime: '10 min',
     tag: 'Hindi · Psychology',
   },

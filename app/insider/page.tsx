@@ -32,7 +32,7 @@ export default function InsiderPage() {
           </div>
           <h1 className="rh-serif mt-4 text-4xl font-normal md:text-5xl">Insider &amp; Institutional Flow</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-theme-muted">
-            Track exchange-reported bulk deals, promoter transactions, and FII/DII net cash flows across NSE equities.
+            This preview uses illustrative transactions and figures for educational purposes.
           </p>
         </div>
       </section>

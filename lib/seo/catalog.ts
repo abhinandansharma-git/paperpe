@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
 import {
   CALCULATOR_SUBDOMAINS,
   ROOT_DOMAIN,
@@ -23,29 +22,29 @@ export interface RouteSeoEntry {
 export const ROUTE_SEO: Record<string, RouteSeoEntry> = {
   '/': {
     path: '/',
-    title: 'PaperPe — Master Indian Markets with ₹10L Virtual Capital',
+    title: 'Free Paper Trading in India for NSE F&O and MCX | PaperPe',
     description:
-      'Paper-trade NSE NIFTY, BANKNIFTY F&O and MCX commodities risk-free with ₹10 lakh virtual capital, TradingView indicators, and 22 free calculators.',
+      'Practice NIFTY and BANKNIFTY options, MCX gold and crude oil with ₹10 lakh in virtual funds. Try simulated orders, session replay and 22 free calculators.',
     keywords: ['paper trading india', 'virtual trading nse', 'nifty options simulator', 'mcx paper trading'],
   },
   '/trade': {
     path: '/trade',
     title: 'Paper Trading Terminal — NSE F&O & MCX Virtual Desk | PaperPe',
     description:
-      'Practice NIFTY, BANKNIFTY, and MCX commodity trades with ₹10,00,000 virtual capital and real-time order simulation.',
+      'Practice NIFTY, BANKNIFTY, and MCX commodity trades with ₹10,00,000 virtual capital and simulated orders using delayed reference prices.',
     keywords: ['paper trading terminal india', 'virtual f&o simulator', 'practice options trading'],
   },
   '/charts': {
     path: '/charts',
-    title: 'Live TradingView-Style Market Charts — NSE & MCX | PaperPe',
-    description: 'Analyze NIFTY, BANKNIFTY, stocks, and MCX commodities with multi-timeframe candlestick charts.',
+    title: 'NSE & MCX Practice Charts and Strategy Backtesting | PaperPe',
+    description: 'Explore NIFTY, BANKNIFTY, stocks and commodities with candlestick charts, delayed reference prices and simulated trades.',
     keywords: ['nifty live chart', 'banknifty candlestick chart', 'nse technical charts'],
   },
   '/options': {
     path: '/options',
-    title: 'Live NSE Option Chain & OI Analysis (NIFTY / BANKNIFTY) | PaperPe',
-    description: 'Inspect Call/Put Open Interest, Change in OI, IV, and ATM strikes across NSE index options.',
-    keywords: ['nse option chain live', 'nifty open interest', 'banknifty option chain'],
+    title: 'NSE Option Chain Example — Open Interest and IV | PaperPe',
+    description: 'Learn to read calls, puts, changes in open interest and implied volatility by strike using a sample option chain.',
+    keywords: ['nse option chain example', 'nifty open interest', 'banknifty option chain'],
   },
   '/screener': {
     path: '/screener',
@@ -86,6 +85,12 @@ export const ROUTE_SEO: Record<string, RouteSeoEntry> = {
     description: 'Why we built PaperPe to help Indian retail traders master sizing, expiry decay, and discipline risk-free.',
     keywords: ['about paperpe', 'paperpe india'],
   },
+  '/connect': {
+    path: '/connect',
+    title: 'Follow PaperPe — Instagram, YouTube, Telegram and More',
+    description: 'Find PaperPe on Instagram, YouTube, Telegram, Facebook, X and Reddit. Try a free calculator, start a paper trade or explore Hindi and English lessons.',
+    keywords: ['PaperPe social channels', 'PaperPe Instagram', 'PaperPe YouTube'],
+  },
   '/contact': {
     path: '/contact',
     title: 'Contact & Support Desk | PaperPe',
@@ -94,33 +99,37 @@ export const ROUTE_SEO: Record<string, RouteSeoEntry> = {
   },
   '/events': {
     path: '/events',
+    noindex: true,
     title: 'F&O Events Calendar 2026 — RBI MPC, FOMC & NSE Expiry Dates | PaperPe',
     description:
-      'Complete 2026 calendar of NSE F&O expiries, RBI policy meetings, FOMC rate decisions, and market-moving events.',
+      'Sample 2026 calendar of NSE F&O expiries, RBI policy meetings, FOMC rate decisions, and market-moving events.',
     keywords: ['rbi policy dates 2026', 'f&o expiry calendar', 'nse holiday events'],
   },
   '/mood': {
     path: '/mood',
     title: 'India Market Mood Meter (Fear & Greed Index) | PaperPe',
-    description: 'Track real-time Indian equity and F&O market sentiment using VIX, PCR, breadth, and institutional flow signals.',
+    description: 'Explore a sample Indian market sentiment score and the factors behind it, including volatility and the put-call ratio.',
     keywords: ['india fear and greed index', 'nifty market mood', 'market sentiment meter'],
   },
   '/today': {
     path: '/today',
-    title: 'Should I Trade Today? Daily Market Regime Score | PaperPe',
-    description: 'Daily quantitative regime checklist scoring volatility, trend quality, and event risk for Indian F&O traders.',
+    noindex: true,
+    title: 'Should I Trade Today? Sample Market Checklist | PaperPe',
+    description: 'See how a sample checklist groups volatility, market events and institutional activity for a simulated trading session.',
     keywords: ['market outlook today nifty', 'should i trade today', 'daily trading regime'],
   },
   '/news': {
     path: '/news',
-    title: 'Indian Stock Market & F&O Wire | PaperPe News',
-    description: 'Curated macro catalysts, sector rotation, and RBI/SEBI updates impacting NIFTY and MCX.',
+    noindex: true,
+    title: 'Sample Indian Stock Market News Brief | PaperPe',
+    description: 'Explore example market headlines, sector moves and calendar events in a simulated Indian market briefing.',
     keywords: ['nifty market news', 'indian stock market updates', 'sebi rbi trading news'],
   },
   '/insider': {
     path: '/insider',
-    title: 'FII / DII & Institutional Activity Tracker | PaperPe',
-    description: 'Monitor institutional flows, bulk deal trends, and smart-money positioning across Indian equities.',
+    noindex: true,
+    title: 'FII / DII & Institutional Activity Example | PaperPe',
+    description: 'Explore a sample of institutional flows and bulk deals in Indian equities. Learn how to read the FII and DII figures.',
     keywords: ['fii dii data today', 'institutional activity nse', 'bulk deals india'],
   },
   '/leaderboard': {
@@ -157,7 +166,8 @@ export const ROUTE_SEO: Record<string, RouteSeoEntry> = {
     path: '/login',
     title: 'Sign In to Your ₹10L Paper Trading Account | PaperPe',
     description: 'Access your PaperPe virtual trading book, indicator downloads, and saved journal.',
-    keywords: ['paperpe login', 'paper trading login'],
+    keywords: [],
+    noindex: true,
   },
   '/signup': {
     path: '/signup',
@@ -170,6 +180,14 @@ export const ROUTE_SEO: Record<string, RouteSeoEntry> = {
     title: 'Reset Password | PaperPe',
     description: 'Password recovery guidance for PaperPe accounts.',
     keywords: ['paperpe password reset'],
+    noindex: true,
+  },
+  '/reset-password': {
+    path: '/reset-password',
+    title: 'Choose New Password | PaperPe',
+    description: 'Choose a new password for your PaperPe account.',
+    keywords: [],
+    noindex: true,
   },
   '/support': {
     path: '/support',
@@ -242,49 +260,20 @@ for (const sub of CALCULATOR_SUBDOMAINS) {
   };
 }
 
-export function getSubdomainByHost(rawHost: string | null | undefined): SubdomainEntry | undefined {
-  if (!rawHost) return undefined;
-  const host = rawHost.split(',')[0].split(':')[0].trim().toLowerCase();
-  if (host.endsWith(`.${ROOT_DOMAIN}`)) {
-    const sub = host.slice(0, -(`.${ROOT_DOMAIN}`.length));
-    return CALCULATOR_SUBDOMAINS.find((s) => s.subdomain === sub);
-  }
-  return undefined;
+// Calculator subdomains are shortcuts to the same content as these public paths.
+export function canonicalUrlFor(path: string) {
+  return `https://${ROOT_DOMAIN}${path}`;
 }
 
-export async function getRequestCanonical(routePath: string): Promise<{ canonicalUrl: string; host: string; isSubdomain: boolean }> {
-  const hdrs = await headers();
-  const rawHost = (hdrs.get('x-forwarded-host') || hdrs.get('host') || ROOT_DOMAIN)
-    .split(',')[0]
-    .split(':')[0]
-    .trim()
-    .toLowerCase();
-
-  const isLocal = rawHost.includes('localhost') || rawHost.startsWith('127.');
-  const cleanHost = isLocal ? ROOT_DOMAIN : rawHost === `www.${ROOT_DOMAIN}` ? ROOT_DOMAIN : rawHost;
-  const sub = getSubdomainByHost(cleanHost);
-
-  if (sub) {
-    if (sub.subdomain === 'calculators' || sub.subdomain === 'tools') {
-      const normalized = routePath === '/tools' ? '/' : routePath;
-      return { canonicalUrl: `https://${cleanHost}${normalized === '/' ? '' : normalized}`, host: cleanHost, isSubdomain: true };
-    }
-    return { canonicalUrl: `https://${cleanHost}/`, host: cleanHost, isSubdomain: true };
-  }
-
-  const normalizedPath = routePath === '/' ? '' : routePath;
-  return { canonicalUrl: `https://${ROOT_DOMAIN}${normalizedPath}`, host: ROOT_DOMAIN, isSubdomain: false };
-}
-
-export async function buildRouteMetadata(routePath: string): Promise<Metadata> {
-  const entry = ROUTE_SEO[routePath] || ROUTE_SEO['/'];
-  const { canonicalUrl } = await getRequestCanonical(entry.path);
+export function buildRouteMetadata(routePath: string): Metadata {
+  const entry = ROUTE_SEO[routePath];
+  const canonicalUrl = canonicalUrlFor(entry.path);
 
   return {
     title: entry.title,
     description: entry.description,
     keywords: entry.keywords,
-    alternates: entry.noindex ? undefined : { canonical: canonicalUrl },
+    alternates: entry.noindex ? null : { canonical: canonicalUrl },
     robots: entry.noindex
       ? { index: false, follow: false, nocache: true }
       : {
@@ -302,6 +291,7 @@ export async function buildRouteMetadata(routePath: string): Promise<Metadata> {
       description: entry.description,
       url: canonicalUrl,
       siteName: 'PaperPe',
+      locale: 'en_IN',
       type: 'website',
       images: [{ url: '/brand/og-card.png', width: 1200, height: 630, alt: 'PaperPe' }],
     },
@@ -332,10 +322,6 @@ export function buildCalculatorSchema(entry: RouteSeoEntry, canonicalUrl: string
       price: '0',
       priceCurrency: 'INR',
     },
-    publisher: {
-      '@type': 'Organization',
-      name: 'PaperPe',
-      url: `https://${ROOT_DOMAIN}`,
-    },
+    publisher: { '@id': canonicalUrlFor('/#organization') },
   };
 }

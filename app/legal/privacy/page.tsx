@@ -1,7 +1,5 @@
-export const metadata = {
-  title: 'Privacy Policy | PaperPe',
-  description: 'Privacy Policy for PaperPe - Indian Stock Market Tools',
-};
+import { buildRouteMetadata } from '@/lib/seo/catalog';
+export const metadata = buildRouteMetadata('/legal/privacy');
 
 export default function PrivacyPage() {
   return (

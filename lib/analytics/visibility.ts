@@ -1,3 +1,4 @@
+import { summarizeCampaigns } from './campaigns';
 import { getSupabaseAdmin } from '@/lib/firebase/server';
 
 const cleanEnv = (v?: string) => (v || '').replace(/[\uFEFF\r\n]/g, '').replace(/\\n/g, '').trim();
@@ -128,6 +129,7 @@ export interface VisibilityReport {
     uniqueVisitors24h: number;
     uniqueVisitors7d: number;
     sources: Array<{ source: string; count: number; sharePct: number }>;
+    campaigns: ReturnType<typeof summarizeCampaigns>;
     topHosts: Array<{ host: string; count: number }>;
     topPaths: Array<{ path: string; count: number }>;
     devices: Array<{ device: string; count: number }>;
@@ -611,7 +613,7 @@ async function fetchWebsiteTraffic(): Promise<VisibilityReport['websiteTraffic']
 
   const { data, error } = await supabase
     .from('organic_visits')
-    .select('host, path, referrer_source, device_type, visitor_id, created_at')
+    .select('host, path, referrer_source, device_type, visitor_id, created_at, utm_source, utm_medium, utm_campaign')
     .gte('created_at', since7dIso)
     .order('created_at', { ascending: false })
     .limit(5000);
@@ -625,6 +627,7 @@ async function fetchWebsiteTraffic(): Promise<VisibilityReport['websiteTraffic']
       uniqueVisitors24h: 0,
       uniqueVisitors7d: 0,
       sources: [],
+      campaigns: [],
       topHosts: [],
       topPaths: [],
       devices: [],
@@ -712,6 +715,7 @@ async function fetchWebsiteTraffic(): Promise<VisibilityReport['websiteTraffic']
     uniqueVisitors24h: uniq24hSet.size,
     uniqueVisitors7d: uniq7dSet.size,
     sources,
+    campaigns: summarizeCampaigns(rows),
     topHosts,
     topPaths,
     devices,

@@ -230,6 +230,7 @@ export default function ChartsPage() {
 
   return (
     <div className="flex min-h-[calc(100vh-4.5rem)] flex-col bg-theme-soft text-theme-ink">
+      <h1 className="sr-only">NSE and MCX practice charts and strategy backtesting</h1>
       <div className="flex flex-wrap items-center gap-4 border-b border-theme-border bg-theme-bg px-5 py-3">
         <div className="relative flex items-center gap-2">
           <select

@@ -1,3 +1,4 @@
+import { facebookCaption, topicLink } from '@/lib/social/links';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { IG_POST_TEMPLATES, type IgPostSlot } from '@/lib/instagram/content';
@@ -259,6 +260,7 @@ function escapeHtml(text: string): string {
 }
 
 async function publishToTelegramChannel(opts: {
+  slug: string;
   imageUrl: string;
   headline: string;
   caption: string;
@@ -281,14 +283,13 @@ async function publishToTelegramChannel(opts: {
     '',
     escapeHtml(baseBody),
     '',
-    `🌐 Try free: <a href="https://paperpe.in">paperpe.in</a>`,
   ];
   if (opts.igPermalink) {
     lines.push(`📸 Instagram: <a href="${opts.igPermalink}">View &amp; Save Post</a>`);
   }
 
   const rowButtons: Array<{ text: string; url: string }> = [
-    { text: '🚀 Open PaperPe (Free)', url: 'https://paperpe.in' },
+    { text: 'Explore this topic', url: topicLink(opts.slug, 'telegram') },
   ];
   if (opts.igPermalink) {
     rowButtons.push({ text: '📸 Instagram', url: opts.igPermalink });
@@ -317,13 +318,13 @@ async function publishToTelegramChannel(opts: {
   return { success: true, id: messageId };
 }
 
-function buildXTweetCopy(headline: string, caption: string, tags: string[]): string {
+function buildXTweetCopy(slug: string, headline: string, caption: string, tags: string[]): string {
   const cleanBody = caption
     .replace(/\n—\n[\s\S]*$/, '')
     .replace(/\s+/g, ' ')
     .trim();
   const chosenTags = tags.slice(0, 2).join(' ');
-  const footer = `\n\nhttps://paperpe.in${chosenTags ? ` ${chosenTags}` : ''}`;
+  const footer = `\n\n${topicLink(slug, 'x')}${chosenTags ? ` ${chosenTags}` : ''}`;
   const budget = Math.max(80, 276 - footer.length);
 
   let snippet = `${headline}\n\n${cleanBody}`;
@@ -334,6 +335,7 @@ function buildXTweetCopy(headline: string, caption: string, tags: string[]): str
 }
 
 async function publishToXChannel(opts: {
+  slug: string;
   imageUrls: string[];
   headline: string;
   caption: string;
@@ -342,7 +344,7 @@ async function publishToXChannel(opts: {
   if (!isTwitterConfigured()) {
     return { success: false };
   }
-  const tweetText = buildXTweetCopy(opts.headline, opts.caption, opts.tags);
+  const tweetText = buildXTweetCopy(opts.slug, opts.headline, opts.caption, opts.tags);
   const res = await postTweetWithImages(tweetText, opts.imageUrls);
   if (!res.success) {
     return { success: false, error: res.error };
@@ -373,7 +375,7 @@ async function publishSyncedSocialPost(
 
   let fbResult: FacebookSyncResult;
   try {
-    fbResult = await publishToFacebookPage(imageUrls, caption);
+    fbResult = await publishToFacebookPage(imageUrls, facebookCaption(caption, slug));
   } catch (err: any) {
     fbResult = { success: false, error: err?.message || 'Facebook publish failed' };
   }
@@ -381,6 +383,7 @@ async function publishSyncedSocialPost(
   let tgResult: ChannelSyncResult;
   try {
     tgResult = await publishToTelegramChannel({
+      slug,
       imageUrl: imageUrls[0],
       headline,
       caption,
@@ -393,7 +396,7 @@ async function publishSyncedSocialPost(
 
   let xResult: ChannelSyncResult;
   try {
-    xResult = await publishToXChannel({ imageUrls, headline, caption, tags });
+    xResult = await publishToXChannel({ slug, imageUrls, headline, caption, tags });
   } catch (err: any) {
     xResult = { success: false, error: err?.message || 'X cross-share failed' };
   }
@@ -419,7 +422,7 @@ async function publishSyncedSocialPost(
     }
     if (fbResult.success) {
       await sb.from('social_posts').insert({
-        tweet_text: caption,
+        tweet_text: facebookCaption(caption, slug),
         tweet_type: `fb:${slug}`,
         tweet_id: fbResult.postId || null,
         success: true,

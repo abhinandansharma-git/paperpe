@@ -1,9 +1,6 @@
-import type { Metadata } from 'next';
+import { buildRouteMetadata } from '@/lib/seo/catalog';
 
-export const metadata: Metadata = {
-  title: 'Choose New Password | PaperPe',
-  description: 'Set a new password for your PaperPe account.',
-};
+export const metadata = buildRouteMetadata('/reset-password');
 
 export default function ResetPasswordLayout({ children }: { children: React.ReactNode }) {
   return children;

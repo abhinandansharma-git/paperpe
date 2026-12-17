@@ -17,13 +17,13 @@ import { ACADEMY_TRACKS, GLOSSARY_TERMS, HINDI_GUIDES } from '@/lib/learn/curric
 const FEATURED_ARTICLES = [
   {
     slug: 'why-95-percent-traders-lose-money',
-    title: 'Why 95% of F&O Traders Lose Money — And It Is Not About Intelligence',
+    title: 'Why F&O Traders Lose Money Even When They Get the Direction Right',
     category: 'Trading Psychology',
     readTime: '11 min',
   },
   {
     slug: 'how-to-read-option-chain',
-    title: 'How to Actually Read an Option Chain (Most Traders Miss 80% of the Data)',
+    title: 'How to Read an NSE Option Chain by Strike and Expiry',
     category: 'Options',
     readTime: '10 min',
   },

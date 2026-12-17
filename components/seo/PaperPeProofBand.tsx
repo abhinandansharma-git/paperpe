@@ -1,3 +1,5 @@
+import JsonLd from '@/components/JsonLd';
+import { buildFaqSchema } from '@/lib/seo/schemas';
 import Link from 'next/link';
 import { ArrowUpRight, CheckCircle2, ShieldCheck, Camera, MessageSquareQuote, HelpCircle } from 'lucide-react';
 
@@ -67,30 +69,9 @@ export default function PaperPeProofBand({
   primaryToolLabel = 'Practice Free with ₹10L Virtual Capital',
   faqs = [],
 }: PaperPeProofBandProps) {
-  const faqSchema =
-    faqs.length > 0
-      ? {
-          '@context': 'https://schema.org',
-          '@type': 'FAQPage',
-          mainEntity: faqs.map((f) => ({
-            '@type': 'Question',
-            name: f.q,
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: f.a,
-            },
-          })),
-        }
-      : null;
-
   return (
     <section className="mt-12 space-y-8 border-t border-theme-border pt-10">
-      {faqSchema ? (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
-        />
-      ) : null}
+      {faqs.length > 0 && <JsonLd data={buildFaqSchema(faqs)} />}
 
       {/* 1. Topic Context + Real Pricing Comparison */}
       <div className="rh-surface-panel p-6 md:p-8">

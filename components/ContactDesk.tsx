@@ -114,7 +114,7 @@ const SOCIAL_CHANNELS: {
     platform: 'Instagram',
     handle: '@paperpe.in',
     href: 'https://www.instagram.com/paperpe.in/',
-    note: 'Daily 9 AM & 6 PM visual tools & carousels',
+    note: 'Practice exercises, reels and visual guides',
   },
   {
     id: 'telegram',
@@ -135,7 +135,7 @@ const SOCIAL_CHANNELS: {
     platform: 'X (Twitter)',
     handle: '@paperpe_in',
     href: 'https://x.com/paperpe_in',
-    note: 'Daily NIFTY, options & tool threads',
+    note: 'PaperPe updates on X',
   },
 ];
 

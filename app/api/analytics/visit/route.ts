@@ -4,6 +4,11 @@ import { getSupabaseAdmin } from '@/lib/firebase/server';
 const BOT_UA_REGEX = /bot|crawler|spider|slurp|headless|lighthouse|pingdom|uptimerobot|curl|wget|python-requests/i;
 
 const REFERRER_RULES: Array<[RegExp, string]> = [
+  [/^(chatgpt\.com|chat\.openai\.com)$/i, 'chatgpt'],
+  [/^(www\.)?perplexity\.ai$/i, 'perplexity'],
+  [/^claude\.ai$/i, 'claude'],
+  [/^gemini\.google\.com$/i, 'gemini'],
+  [/^copilot\.microsoft\.com$/i, 'copilot'],
   [/^(www\.)?google\./i, 'google'],
   [/^(www\.|m\.)?(youtube\.com|youtu\.be)$/i, 'youtube'],
   [/^(www\.|l\.|m\.)?instagram\.com$/i, 'instagram'],

@@ -1,9 +1,7 @@
+import { buildRouteMetadata } from '@/lib/seo/catalog';
 import Link from 'next/link';
 
-export const metadata = {
-  title: 'Support | PaperPe',
-  description: 'Account and purchase support for PaperPe users.',
-};
+export const metadata = buildRouteMetadata('/support');
 
 export default function SupportPage() {
   return (
