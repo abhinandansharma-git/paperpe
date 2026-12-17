@@ -27,7 +27,7 @@ async function check(label, fn) {
   }
 }
 
-async function countRows(table, label) {
+async function countRows(table, label, path) {
   const db = new URL(env.NEXT_PUBLIC_SUPABASE_URL);
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key || db.protocol !== 'https:' || !db.hostname.endsWith('.supabase.co')) throw Error();
@@ -35,6 +35,7 @@ async function countRows(table, label) {
   for (const [period, from, to] of windows) {
     const url = new URL('/rest/v1/' + table, db);
     url.searchParams.set('select','created_at');
+    if (path) url.searchParams.set('path','eq.'+path);
     url.searchParams.append('created_at','gte.' + new Date(from).toISOString());
     url.searchParams.append('created_at','lt.' + new Date(to).toISOString());
     url.searchParams.set('limit','1');
@@ -81,10 +82,23 @@ async function firebaseCounts() {
   results['Firebase new accounts'] = counts;
   console.log('Accounts with a Firebase sign-in today',loggedIn);
 }
+async function checkAuthDomain() {
+  // Same read-only project configuration lookup used by Firebase popup sign-in.
+  const url = new URL('https://identitytoolkit.googleapis.com/v1/projects');
+  url.searchParams.set('key',env.NEXT_PUBLIC_FIREBASE_API_KEY);
+  const response = await request(url,{headers:{Referer:'https://paperpe.in/'}});
+  const config = await response.json();
+  if (!Array.isArray(config.authorizedDomains)) throw Error();
+  const allowed = config.authorizedDomains.includes('paperpe.in');
+  console.log('Firebase authorizes paperpe.in for sign-in', allowed ? 'YES' : 'NO');
+  if (!allowed) process.exitCode = 1;
+}
+
 async function probe(path) {
   const r = await request('https://paperpe.in'+path);
   if (path === '/__/firebase/init.json') {
-    if ((await r.json()).projectId !== 'paperpe-in') throw Error();
+    const config = await r.json();
+    if (config.projectId !== 'paperpe-in' || config.authDomain !== 'paperpe.in' || !config.apiKey || !config.appId) throw Error();
   } else {
     const body = await r.text();
     if (!body || /Application error:|Internal Server Error/i.test(body)) throw Error();
@@ -95,9 +109,15 @@ async function probe(path) {
 }
 
 await Promise.all([
+  check('Firebase authorized domains', checkAuthDomain),
   check('Firebase accounts', firebaseCounts),
-  ...[['profiles','Supabase new profiles'],['organic_visits','Page views'],['paper_trades','Paper trades']]
-    .map(([table,label])=>check(label,()=>countRows(table,label))),
+  ...[
+    ['profiles','Supabase new profiles'],
+    ['organic_visits','Page views'],
+    ['organic_visits','Signup page views','/signup'],
+    ['organic_visits','Login page views','/login'],
+    ['paper_trades','Paper trades'],
+  ].map(([table,label,path])=>check(label,()=>countRows(table,label,path))),
   ...['/','/login','/signup','/__/auth/iframe','/__/auth/handler','/__/firebase/init.json']
     .map(path=>check(path,()=>probe(path))),
 ]);

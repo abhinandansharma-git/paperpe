@@ -19,7 +19,7 @@ const nextConfig = {
       },
       {
         source: '/__/firebase/init.json',
-        destination: 'https://paperpe-in.firebaseapp.com/__/firebase/init.json',
+        destination: '/api/firebase-init',
       },
     ];
   },

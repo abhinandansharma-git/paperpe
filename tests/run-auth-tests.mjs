@@ -18,12 +18,34 @@ function load(file, env, dependencies = {}, fetch, extra = "") {
     },
   });
   const exports = {};
-  const resolve = name => dependencies[name] ?? require(name);
+  const resolve = name => {
+    if (name === './public-config' || name === '@/lib/firebase/public-config') {
+      return load('lib/firebase/public-config.ts', env);
+    }
+    return dependencies[name] ?? require(name);
+  };
   new Function('exports', 'require', 'process', 'window', 'fetch', outputText)(
     exports, resolve, { env }, { location: { hostname: 'paperpe.in' } }, fetch
   );
   return exports;
 }
+
+const publicEnv = {
+  NEXT_PUBLIC_FIREBASE_API_KEY: 'web-test-key',
+  NEXT_PUBLIC_FIREBASE_APP_ID: 'web-test-app',
+  NEXT_PUBLIC_FIREBASE_PROJECT_ID: 'paperpe-in',
+  FIREBASE_SERVICE_ACCOUNT_KEY: 'private-test-value',
+  SUPABASE_SERVICE_ROLE_KEY: 'private-test-value',
+};
+const init = load('app/api/firebase-init/route.ts', publicEnv).GET();
+assert.equal(init.status, 200);
+assert.deepEqual(await init.json(), {
+  apiKey: 'web-test-key', appId: 'web-test-app', projectId: 'paperpe-in', authDomain: 'paperpe.in',
+  storageBucket: '', messagingSenderId: '',
+});
+assert.equal(load('app/api/firebase-init/route.ts', {}).GET().status, 503);
+const routes = await require('../next.config.js').rewrites();
+assert.equal(routes.find(r => r.source === '/__/firebase/init.json')?.destination, '/api/firebase-init');
 
 for (const flag of ['true', 'false', undefined]) {
   const buttons = load('components/OAuthButtons.tsx', { NEXT_PUBLIC_ENABLE_FACEBOOK_OAUTH: flag });

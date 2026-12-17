@@ -1,5 +1,6 @@
 'use client';
 
+import { publicFirebaseConfig } from './public-config';
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import {
   getAuth,
@@ -35,14 +36,7 @@ function resolveFirebaseAuthDomain(): string {
   return configured;
 }
 
-const firebaseConfig = {
-  apiKey: cleanEnv(process.env.NEXT_PUBLIC_FIREBASE_API_KEY),
-  authDomain: resolveFirebaseAuthDomain(),
-  projectId: cleanEnv(process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID),
-  storageBucket: cleanEnv(process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET),
-  messagingSenderId: cleanEnv(process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID),
-  appId: cleanEnv(process.env.NEXT_PUBLIC_FIREBASE_APP_ID),
-};
+const firebaseConfig = publicFirebaseConfig(resolveFirebaseAuthDomain());
 
 export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.projectId && firebaseConfig.appId
