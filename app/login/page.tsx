@@ -86,6 +86,7 @@ export default function LoginPage() {
       setError('Firebase Auth is not configured in .env.local yet.');
       return;
     }
+    if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
     setOauthLoading(provider);
     setError('');
     setNotFoundEmail('');
@@ -183,7 +184,7 @@ export default function LoginPage() {
             </div>
           )}
 
-          <OAuthButtons loadingProvider={oauthLoading} onSelect={handleOAuthLogin} />
+          <OAuthButtons loadingProvider={oauthLoading} disabled={loading} onSelect={handleOAuthLogin} />
 
           <div className="my-6 flex items-center gap-3">
             <div className="h-px flex-1 bg-theme-border" />
@@ -245,7 +246,7 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || Boolean(oauthLoading)}
               className="rh-pill-dark flex w-full items-center justify-center py-3.5 disabled:opacity-50"
             >
               {loading ? (

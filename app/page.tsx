@@ -147,7 +147,7 @@ const TOOLS = [
 ];
 
 const STEPS = [
-  { step: '01', title: 'Open a free practice book', desc: 'Sign in with Google or email in 30 seconds. Receive ₹10,00,000 virtual capital instantly — zero KYC, zero PAN required.' },
+  { step: '01', title: 'Open a free practice book', desc: 'Choose a sign-in method and open your free account. Receive ₹10,00,000 virtual capital instantly — zero KYC, zero PAN required.' },
   { step: '02', title: 'Trade NSE & MCX contracts', desc: 'Practice NIFTY, BANKNIFTY, FINNIFTY, GOLDM, CRUDEOILM, and NSE cash equities alongside live-style charts and option tools.' },
   { step: '03', title: 'Prove your edge on paper', desc: 'Use our calculators, indicators, and trade journal to verify consistency before risking a single real rupee.' },
 ];

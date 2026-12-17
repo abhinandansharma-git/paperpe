@@ -136,7 +136,8 @@ export default function IndicatorsPage() {
   const [loading, setLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [user, setUser] = useState<any>(null);
-  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState('');
+  const signingIn = useRef(false);
   const selectedProductRef = useRef(selectedProduct);
   selectedProductRef.current = selectedProduct;
 
@@ -172,6 +173,8 @@ export default function IndicatorsPage() {
 
   useEffect(() => {
     const unsub = subscribeAuthState(async (fbUser) => {
+      // The popup handler syncs the session and restores checkout itself.
+      if (signingIn.current) return;
       setUser(fbUser);
       if (fbUser) {
         await syncFirebaseSession(fbUser);
@@ -232,7 +235,8 @@ export default function IndicatorsPage() {
   const handleBuyClick = async (product: { id: string; name: string; price: number }) => {
     setSelectedProduct(product);
     const currentUser = getFirebaseAuth()?.currentUser || user;
-    if (!currentUser) {
+    if (!currentUser?.email?.trim()) {
+      setAuthError('');
       if (typeof window !== 'undefined') {
         window.sessionStorage.setItem(PENDING_PRODUCT_STORAGE_KEY, JSON.stringify(product));
       }
@@ -246,7 +250,8 @@ export default function IndicatorsPage() {
 
   const handleOAuthLogin = async (provider: OAuthProviderType) => {
     setOauthLoading(provider);
-    setAuthLoading(true);
+    signingIn.current = true;
+    setAuthError('');
     try {
       const fbUser = provider === 'facebook' ? await signInWithFacebook() : await signInWithGoogle();
       setUser(fbUser);
@@ -255,10 +260,10 @@ export default function IndicatorsPage() {
       }
     } catch (err: any) {
       const label = provider === 'facebook' ? 'Facebook' : 'Google';
-      alert(formatFirebaseAuthError(err, `${label} sign-in failed. Please try again.`));
+      setAuthError(formatFirebaseAuthError(err, `${label} sign-in failed. Please try again.`));
     } finally {
       setOauthLoading(null);
-      setAuthLoading(false);
+      signingIn.current = false;
     }
   };
 
@@ -667,9 +672,9 @@ export default function IndicatorsPage() {
               </div>
             )}
 
+            {authError && <p role="alert" className="mb-3 text-sm text-[#FF5000]">{authError}</p>}
             <OAuthButtons
               loadingProvider={oauthLoading}
-              disabled={authLoading}
               onSelect={handleOAuthLogin}
               className="mb-3 space-y-2.5"
             />

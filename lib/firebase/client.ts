@@ -100,6 +100,14 @@ async function signInWithOAuthProvider(provider: GoogleAuthProvider | FacebookAu
   const auth = getFirebaseAuth();
   if (!auth) throw new Error('Firebase Auth is not configured.');
   const cred = await signInWithPopup(auth, provider);
+  // PaperPe requires an email to resolve the profile and attach purchases.
+  if (provider === facebookProvider && !cred.user.email?.trim()) {
+    await signOutFirebase();
+    throw new AuthFlowError(
+      'paperpe/facebook-email-required',
+      'Facebook didn’t share an email address. Allow email access in Facebook or continue with Google or email.'
+    );
+  }
   const createdTime = cred.user.metadata.creationTime ? new Date(cred.user.metadata.creationTime).getTime() : 0;
   const lastSignIn = cred.user.metadata.lastSignInTime ? new Date(cred.user.metadata.lastSignInTime).getTime() : 0;
   const isNew = Boolean(createdTime && lastSignIn && Math.abs(lastSignIn - createdTime) < 10_000);
@@ -112,7 +120,14 @@ export async function signInWithGoogle() {
 }
 
 export async function signInWithFacebook() {
-  return signInWithOAuthProvider(facebookProvider);
+  try {
+    return await signInWithOAuthProvider(facebookProvider);
+  } catch (err: any) {
+    if (['auth/operation-not-allowed', 'auth/invalid-credential', 'auth/unauthorized-domain', 'auth/invalid-oauth-client-id'].includes(err?.code)) {
+      throw new AuthFlowError('paperpe/facebook-unavailable', 'Facebook sign-in is unavailable. Continue with Google or email.');
+    }
+    throw err;
+  }
 }
 
 export class AuthFlowError extends Error {
@@ -146,6 +161,8 @@ export function formatFirebaseAuthError(err: any, fallback = 'Authentication fai
       return 'Network error while reaching Firebase Auth. Check your connection and try again.';
     case 'auth/account-exists-with-different-credential':
       return 'An account already exists with this email using another sign-in method (such as Google or Email). Please sign in using that method.';
+    case 'auth/popup-blocked':
+      return 'Your browser blocked the sign-in window. Allow pop-ups for PaperPe and try again.';
     case 'auth/popup-closed-by-user':
     case 'auth/cancelled-popup-request':
       return 'Sign-in popup was closed before completing.';
@@ -272,5 +289,6 @@ export function subscribeAuthState(callback: (user: User | null) => void) {
     callback(null);
     return () => {};
   }
-  return onAuthStateChanged(auth, callback);
+  // Firebase can notify listeners before the Facebook popup promise resolves.
+  return onAuthStateChanged(auth, user => callback(user?.email?.trim() ? user : null));
 }

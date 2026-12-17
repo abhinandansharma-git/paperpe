@@ -495,7 +495,7 @@ export default function ContactDesk() {
                   {
                     href: '/forgot-password',
                     title: 'Account & login recovery',
-                    desc: 'Google OAuth & email password steps',
+                    desc: 'Help with social sign-in and passwords',
                     icon: KeyRound,
                   },
                   {

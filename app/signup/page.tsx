@@ -184,7 +184,7 @@ export default function SignupPage() {
             </div>
           )}
 
-          <OAuthButtons loadingProvider={oauthLoading} onSelect={handleOAuthSignup} />
+          <OAuthButtons loadingProvider={oauthLoading} disabled={loading} onSelect={handleOAuthSignup} />
 
           <div className="my-6 flex items-center gap-3">
             <div className="h-px flex-1 bg-theme-border" />
@@ -247,7 +247,7 @@ export default function SignupPage() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || Boolean(oauthLoading)}
               className="rh-pill-dark flex w-full items-center justify-center py-3.5 disabled:opacity-50"
             >
               {loading ? (

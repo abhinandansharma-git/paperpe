@@ -18,7 +18,7 @@ export default function PrivacyPage() {
             <h2 className="rh-serif mb-3 text-2xl font-normal text-theme-ink">1. Information We Collect</h2>
             <p>When you use PaperPe, we collect the following information:</p>
             <ul className="ml-5 mt-2 list-disc space-y-1">
-              <li><strong className="text-theme-ink">Account Information:</strong> Name, email address (via Firebase Email/Password or Google Sign-In)</li>
+              <li><strong className="text-theme-ink">Account information</strong> includes your name, email address and account identifier. If you sign in with Google or Facebook, we receive your account information through Firebase Authentication.</li>
               <li><strong className="text-theme-ink">Virtual Trading &amp; Journal Data:</strong> Simulated paper orders, emotion/setup tags, challenge progress, and optional AI Coach digest preferences</li>
               <li><strong className="text-theme-ink">Payment Information:</strong> Order ID, payment status (processed by Razorpay — we do not store card details)</li>
               <li><strong className="text-theme-ink">Usage Data:</strong> Pages visited, features used, time spent on platform</li>
@@ -45,7 +45,7 @@ export default function PrivacyPage() {
           <section>
             <h2 className="rh-serif mb-3 text-2xl font-normal text-theme-ink">4. Third-Party Services</h2>
             <ul className="ml-5 mt-2 list-disc space-y-1">
-              <li><strong className="text-theme-ink">Firebase Authentication</strong> — for email/password and Google Sign-In authentication</li>
+              <li><strong className="text-theme-ink">Firebase Authentication</strong> supports email and password, Google Sign-In and Facebook Login.</li>
               <li><strong className="text-theme-ink">Supabase</strong> — for database, virtual trade ledger, and private indicator delivery storage</li>
               <li><strong className="text-theme-ink">Razorpay</strong> — for PCI-DSS compliant indicator checkout and webhook verification</li>
               <li><strong className="text-theme-ink">Resend</strong> — for transactional emails and optional weekly AI Coach digests</li>
@@ -58,7 +58,7 @@ export default function PrivacyPage() {
             <p>We use essential cookies for authentication sessions. We do not use advertising or tracking cookies.</p>
           </section>
 
-          <section>
+          <section id="data-deletion">
             <h2 className="rh-serif mb-3 text-2xl font-normal text-theme-ink">6. Your Rights</h2>
             <ul className="ml-5 mt-2 list-disc space-y-1">
               <li>Access the personal data we hold about you</li>
@@ -70,7 +70,7 @@ export default function PrivacyPage() {
               To exercise these rights, email{' '}
               <a href="mailto:hello@paperpe.in" className="font-semibold text-[#009E04] hover:underline dark:text-[#CCFF00]">
                 hello@paperpe.in
-              </a>
+              </a>. To request deletion of your PaperPe account and data received through Facebook Login, send the request from the email address associated with your PaperPe account. The retention terms below apply to purchase records.
             </p>
           </section>
 

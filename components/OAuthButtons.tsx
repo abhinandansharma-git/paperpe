@@ -4,9 +4,9 @@ import { Loader2 } from 'lucide-react';
 
 export type OAuthProviderType = 'google' | 'facebook';
 
-/** Enable once Meta Business Verification unlocks public_profile/email Advanced Access. */
+/** Set per deployment so Meta app testers can check sign-in before public release. */
 export const isFacebookOAuthEnabled =
-  (process.env.NEXT_PUBLIC_ENABLE_FACEBOOK_OAUTH || '').trim() === 'true';
+  (process.env.NEXT_PUBLIC_ENABLE_FACEBOOK_OAUTH || '').trim().toLowerCase() === 'true';
 
 interface OAuthButtonsProps {
   loadingProvider: OAuthProviderType | null;
@@ -62,7 +62,7 @@ export default function OAuthButtons({
               />
             </svg>
           )}
-          {loadingProvider === 'facebook' ? 'Redirecting...' : 'Continue with Facebook'}
+          {loadingProvider === 'facebook' ? 'Signing in with Facebook…' : 'Continue with Facebook'}
         </button>
       )}
     </div>
