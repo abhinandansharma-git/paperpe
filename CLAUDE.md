@@ -19,13 +19,46 @@ India's first paper trading platform for MCX & F&O. Practice trading with ₹10 
 
 ## Current progress — 17 December 2026
 
+### Reel production through Reel 34
+
+**Upload status.** The owner confirmed that Reels 0–14 are uploaded. **Reel 15 is next for posting.** The [posting folders](saved-posts/post%20repo/) hold 20 local drafts for Reels 15–34. Reel 35 is next for production.
+
+**[Enhanced Reels 15–28](saved-posts/reels-15-28.md)** are complete locally. The index links directly to all 14 MP4s, covers and publishing files. The new cuts kept their filenames in the 18–24 December folders. Odd numbers are in `2-afternoon-100pm-reel/` and even numbers in `4-night-900pm-reel/`. The [original videos and captions](reel-archive/before-series15/) are backed up separately.
+
+Each new cut uses a different story and animation, two Indian English voices, timed captions and music. All 14 passed decoding and timing checks at 1080×1920, 30 fps, H.264 with 48 kHz stereo AAC. The production files are in `build/series15/`. The rebuild left Supabase, the live catalog and the posting schedule unchanged. The automation can still serve the earlier cuts.
+
+Each of the 35 reels has a same-name `.md` beside the MP4 with a YouTube title, YouTube description and Instagram caption. The [export folder for Reels 30–34](saved-posts/PaperPe-Reels-30-34/) also has matching Markdown files. The enhanced reels’ `.txt` captions match their updated Instagram copy.
+
+Before scripting Reel 35, check the [topic tracker](saved-posts/reel-topics.md) for Reels 0–34. Choose a different website feature and a new viewer task. A new character or example alone does not make a lesson distinct. Add each finished reel to the tracker.
+
+Reels 29 and 30 originally both taught slippage. Reel 29 keeps the order book example with the conversational Indian English audio. **Replay Mode replaces the old Reel 30.** Earlier cuts are in [the archive](reel-archive/before-replay/) outside the posting folders.
+
+| Reel | Local draft slot (IST) | Feature and lesson |
+| --- | --- | --- |
+| [29](saved-posts/post%20repo/2026-12-25/2-afternoon-100pm-reel/day-29-market-order-depth-reel.mp4) | 25 Dec · 1 PM | Market depth — why buying 200 shares cost ₹300 extra |
+| [30](saved-posts/post%20repo/2026-12-25/4-night-900pm-reel/day-30-replay-next-candle-reel.mp4) | 25 Dec · 9 PM | Replay Mode — predict and reveal the next simulated NIFTY candle |
+| [31](saved-posts/post%20repo/2026-12-26/2-afternoon-100pm-reel/day-31-screener-sector-rsi-reel.mp4) | 26 Dec · 1 PM | Stock Screener — combine the IT sector filter with RSI ≥ 60 |
+| [32](saved-posts/post%20repo/2026-12-26/4-night-900pm-reel/day-32-jargon-buster-orders-reel.mp4) | 26 Dec · 9 PM | Indian Jargon Buster — distinguish MIS, CNC and NRML |
+| [33](saved-posts/post%20repo/2026-12-27/2-afternoon-100pm-reel/day-33-price-alerts-reel.mp4) | 27 Dec · 1 PM | Price Alerts — save a level and check its status on page reload |
+| [34](saved-posts/post%20repo/2026-12-27/4-night-900pm-reel/day-34-emi-prepayment-reel.mp4) | 27 Dec · 9 PM | Loan EMI Calculator — compare 240 and 187 monthly payments in a prepayment example |
+
+Each of these six drafts has an MP4, JPEG cover and caption in its dated folder, with a daily `schedule-index.txt`. The [Reels 30–34 ZIP](saved-posts/PaperPe-Reels-30-34.zip) contains all 15 files for the replacement and four new videos. These six drafts have not been uploaded, scheduled or published. The automated catalog ends at Reel 28.
+
+Keep the conversational Indian English dialogue, timed captions, quiet music and supplied logo. Reels 29–34 passed playback checks at 1080×1920, 30 fps, H.264 and 48 kHz stereo AAC. The five new mixes measured −16.0 to −16.1 LUFS. Local production files are in `build/reel-audio-29-30/` and `build/feature-studio/`. These ignored folders depend on `../ReelStudio-29-30/`. The old studio’s Reel 30 script is superseded.
+
+### Approved PaperPe logo
+
+Use [the supplied artwork](public/brand/logo-cleaned.png) everywhere, including dark backgrounds. Preserve the light background, gold and black artwork, wordmark and tagline. Use `public/brand/paperpe.png` for compact placements. Run `node scripts/brand-assets.mjs` to regenerate the web assets, icons and legacy aliases.
+
+Local updates cover the website, emails, scorecards, social templates, icons and reel branding. Light and dark previews, TypeScript, SEO and distribution checks passed. The website changes are pending deployment.
+
 ### Release status
 
 Vercel marked [`8d79d27`](https://github.com/abhinandansharma-git/paperpe/commit/8d79d27f100926fa4f7490112785191bfa8ffba4) ready for production on 17 December. The [homepage](https://paperpe.in), [signup page](https://paperpe.in/signup) and [sender logo](https://paperpe.in/brand/bimi-logo.svg) returned HTTP 200. GitHub, Vercel, Firebase and Supabase were reachable.
 
 ### Sender logo for `@paperpe.in`
 
-- **Live asset** — `public/brand/bimi-logo.svg` uses the black-and-gold PaperPe emblem on white without the wordmark. It passed the BIMI Group's SVG Tiny PS schema and circular crop checks. The live file matched the validated SVG.
+- **Sender artwork** — The earlier production emblem passed the BIMI Group's SVG Tiny PS schema and circular crop checks. The new local `public/brand/bimi-logo.svg` traces the full supplied logo, including its wordmark and tagline. Repeat those checks on this version before deployment.
 - **Delivery settings** — Resend verified SPF and DKIM. All 16 messages in the available DMARC report passed both. The owner chose to keep Resend, DNS and DMARC unchanged. The existing `default._bimi` record points to the logo.
 - **Gmail avatar pending** — DMARC remains in monitoring mode (`p=none`), and no mark certificate is published. [Gmail](https://workspaceupdates.googleblog.com/2024/09/gmail-additional-bimi-protections.html) requires a CMC or VMC and [DMARC enforcement](https://bimigroup.org/implementation-guide/) before the domain qualifies for a sender avatar.
 
@@ -115,11 +148,17 @@ All public pages, 22 trading & wealth calculators, auth flows (navbar user menu,
 - [x] **Legacy cleanup** — Removed unused `components/Header.tsx`, `components/Navigation.tsx`, shadowing `tailwind.config.js`, and outdated static `public/robots.txt` & `public/sitemap.xml`
 - [x] **Education, Market Views, Auth & Legal** — `charts`, `options`, `screener`, `today`, `mood`, `news`, `events`, `insider`, `leaderboard`, `contests`, `journal`, `analytics`, `alerts`, `brokers`, `learn`, `blog`, `blog/[slug]`, `login`, `signup`, `forgot-password`, `auth/callback`, `about`, `support`, `legal/*`
 
+- [x] **[Reels 15–28](saved-posts/reels-15-28.md)** — Rebuilt and verified 14 local videos, added covers and updated the publishing copy. Reels 0–14 and 29–34 kept their existing video files.
+- [x] **Reels 29–34** — Reviewed the library for repeated lessons, replaced Reel 30, and verified the [six local drafts](#reel-production-through-reel-34).
+- [x] **Day-14 Reel Backfill, Live Product Hunt Launch & `r/PaperPe` Bookmarks / Morning Scheduler (Dec 17–18)** — Verified `day-14-payoff-iron-condor` live across Instagram Reel (`reel/DhDgsJXhs2V/`), Facebook Reel (`1079199664579422`), and YouTube Shorts (`T8GOTlsv1_g`), published missing Instagram Story (`17911360491412844`) & Telegram (`1353`), logged all 5 channels in `social_posts`, and moved `day-14` to `saved-posts/uploaded/` (`15` uploaded MP4s `0–14` vs `20` remaining MP4s `15–34` in `post repo/`, with `day-15`–`day-28` uploaded in Supabase Storage). Verified Product Hunt **live** on the `2026/12/17` daily leaderboard (`producthunt.com/products/paperpe`, Maker First Comment pinned), added 5 **Community Bookmarks** to `r/PaperPe` right sidebar (`paperpe.in/trade`, `paperpe.in/connect`, `paperpe.in/tools`, YouTube `@PaperPe_in`, Instagram `@paperpe.in` — zero `t.me/` URLs), and natively scheduled the **Dec 18, 8:55 AM IST** pre-market NIFTY/VIX/Spread post (`scheduled_post_id=5122826`).
+
 ### Remaining / Next:
 1. Check the trading and Telegram links on [a published article](https://paperpe.in/blog/nifty-options-trading). Complete an end-to-end signup from the article with a test account, verify email delivery and confirm Admin > Visibility credits exactly one new profile.
 2. Review the seven-day button report alongside signup page views, distinct browser IDs and registrations. Use the read-only scripts below to compare today's activity with yesterday through the same time in India.
 3. Keep public Facebook Login disabled until Meta confirms access to `email` and `public_profile`. Then enable the flag in Vercel Production, rebuild and test with an account without an app role.
-4. Optionally notify IndexNow (`node scripts/indexnow.mjs --submit`) for updated URLs. Monitor Days 14–28 Reel & Carousel crons (covered through Dec 24 night — render & upload `day-29+` Reels before Dec 25), Product Hunt launch (Dec 17, 2026 12:01 AM PST), and AlternativeTo approval; optionally add X API credentials (or native X scheduler), `GEMINI_API_KEY`, or a non-expiring Business System User Meta token (`instagram_manage_insights`). (IFTTT X/Twitter & Reddit removed on Dec 16, 2026 after exhausting free IFTTT credits; `/admin -> visibility` updated accordingly.)
+4. Optionally notify IndexNow (`node scripts/indexnow.mjs --submit`) for updated URLs. Monitor the Reel and Carousel crons (`day-15`–`day-28` live in Supabase Storage; upload `day-29`–`day-34` to Supabase & wire `lib/instagram/reels.ts` before Dec 25), track Dec 17 Product Hunt launch engagement and AlternativeTo approval, and verify the Dec 18 8:55 AM IST `r/PaperPe` scheduled post goes live cleanly. Optionally add X API credentials (or native X scheduler), `GEMINI_API_KEY`, or a non-expiring Business System User Meta token (`instagram_manage_insights`). (IFTTT X/Twitter & Reddit removed on Dec 16, 2026 after exhausting free IFTTT credits; `/admin -> visibility` updated accordingly.)
+   - **Reels 15–28.** Before the next automated post, check which reels have already published. When authorized, sync the remaining [enhanced MP4s and copy](saved-posts/reels-15-28.md) to the corresponding Supabase storage keys and `lib/instagram/reels.ts` entries. Verify served playback and captions, starting with Reel 15.
+   - Publishing is pending for Reels 29–34. When authorized, upload the six final MP4s from the Dec 25–27 post folders to the Supabase `reels` bucket, add their entries to `lib/instagram/reels.ts`, deploy and verify playback. Use Replay Mode for Reel 30. Start new production at Reel 35.
 5. Finish optional branding uploads. Upload `public/brand/oauth-logo.png` and select **Verify branding** in Google Cloud Auth Branding (`paperpe-in`). Upload `public/brand/trustpilot-logo-400x300.png` in Trustpilot Business.
 6. Optionally collect & curate real trader replies from `hello@paperpe.in` (or Trustpilot/G2 verified profile) into `PaperPeProofBand.tsx` once genuine user reviews arrive, and run one end-to-end live/test checkout → `/dashboard` `.zip` download verification.
 7. Monitor Google Search Console (`paperpe.in` Domain property) + Bing Webmaster Tools (`https://paperpe.in/`) as `"Page with redirect"` (`5` pages, `Started`) validation completes and the `36` *Discovered - currently not indexed* / `8` *Crawled - currently not indexed* URLs move into the index.
@@ -148,7 +187,9 @@ middleware.ts             # Rate limits, auth checks, & 23 calculator subdomain 
 vercel.json               # Telegram M-F crons + 4x daily IST crons: 9:07 AM post, 1:00 PM Reel, 5:30 PM post, 9:00 PM Reel
 public/fonts/             # Bundled Geist & GeistMono TTF fonts for Satori serverless rendering
 public/social/plates/     # 6 custom 1080x1350 Nano Banana backdrop plates (sky-bull, bear-alert, emerald-bull, chalk-slate, color-tiles, neon-growth)
-saved-posts/              # Local archives split into uploaded/ (reel-0..day-13, 14 MP4s & 70 JPEGs) and post repo/ (day-14..28 Reels, 15 MP4s & 69 JPEGs through Dec 24)
+saved-posts/              # uploaded/ has 15 MP4s and 70 JPEGs (0–14). post repo/ has 20 MP4s and 89 JPEGs (15–34). Each MP4 has a matching Markdown file.
+saved-posts/reels-15-28.md # Direct links to the 14 enhanced videos, covers and publishing copy
+saved-posts/reel-topics.md # Check the lesson and feature before scripting the next reel
 agents/social/twitter.ts  # X (@paperpe_in) OAuth 1.0a media upload & tweet publisher adapter
 agents/social/youtube.ts  # YouTube Shorts (@PaperPe_in) OAuth refresh & resumable MP4 uploader
 scripts/youtube-oauth.mjs # One-shot local OAuth flow saving YOUTUBE_REFRESH_TOKEN to .env.local
@@ -171,7 +212,7 @@ app/
 └── api/                  # NSE, market quotes, Razorpay payment, Firebase/account sync, social card/post/rss & admin APIs
 
 components/
-├── BrandLogo.tsx         # Theme-aware PaperPe logo mark component (Light/Dark PNG derivatives)
+├── BrandLogo.tsx         # Uses the same approved PaperPe artwork in both themes
 ├── JsonLd.tsx            # Reusable Schema.org JSON-LD injector
 ├── RouteSeoShell.tsx     # Calculator WebApplication structured data wrapper
 ├── ThemeProvider.tsx     # Light/Dark context & localStorage persistence
@@ -196,7 +237,7 @@ lib/
 ├── instagram/card-element.tsx # Satori JSX layout for 1080x1350 feed & 1080x1920 9:16 story cards, dual-line vertex-dot charts & headline/row stock logos
 ├── instagram/gemini.ts   # Optional GEMINI_API_KEY full Nano Banana poster generator + PaperPe corner badge
 ├── instagram/market-topics.ts # 20-post non-repeating rotation (6 core live NSE topics + 8 live sector watchlists + 6 dual-line graph carousels)
-├── instagram/reels.ts    # 28-day scheduled Reels catalog (Supabase public bucket URLs, YT SEO metadata & 1 PM / 9 PM IST resolver)
+├── instagram/reels.ts    # Scheduled reels through Day 28 (Supabase URLs, YouTube metadata and next-unposted resolver)
 ├── seo/subdomains.ts     # Client-safe registry of all 23 calculator subdomains
 ├── seo/catalog.ts        # Host-aware metadata, self-canonical URLs & Schema.org builders
 └── supabase.ts           # Supabase client + cleanEnv + isSupabaseConfigured safe fallback
