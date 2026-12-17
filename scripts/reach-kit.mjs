@@ -23,6 +23,7 @@ const colors = ['#C9FF38', '#ACA2FF', '#6ADCE8', '#FFC470', '#FF978B', '#9AECC1'
 const dark = '#101312';
 const light = '#F5F5ED';
 const files = [];
+const lessons = [];
 for (const [i, topic] of topics.entries()) {
   const [slug, name] = topic;
   const [path, tool, tags] = topic.slice(-3);
@@ -76,6 +77,29 @@ for (const [i, topic] of topics.entries()) {
     'YOUTUBE SHORT OR REEL SCRIPT', script + ' Try the exercise on PaperPe.',
     'ALT TEXT', ...alt.map((text, idx) => (idx+1) + '. ' + text),
   ];
+  const copy = {};
+  let section;
+  for (const line of captions) {
+    if (/^[A-Z ]+$/.test(line)) {
+      section = line;
+      copy[section] = '';
+    } else {
+      copy[section] = (copy[section] + '\n\n' + line).trim();
+    }
+  }
+  lessons.push({ folder: dir.split('/').pop(), name, copy });
   writeFileSync(dir+'/captions.txt',captions.join('\n\n')+'\n');
 }
 console.log('Rendered', files.length, 'slides');
+
+const template = readFileSync('scripts/reach-template.html','utf8');
+writeFileSync(out+'/Start.html',template.replace('__DATA__', () => JSON.stringify(lessons).replaceAll('<','\\u003c')));
+const rows = ['Day,Topic,Channel,Format,URL,Check at,Reach,Non-follower reach,Saves,Shares,Profile visits,New followers,Tagged browsers,Notes'];
+for (const [i,item] of lessons.entries()) {
+  for (const channel of ['Instagram','YouTube','Facebook','Telegram','X','LinkedIn']) {
+    for (const time of ['24 hours','7 days']) {
+      rows.push([i+1,item.name,channel,channel==='YouTube'?'Short':channel==='Instagram'?'Carousel':'Post','',time,...Array(8).fill('')].join(','));
+    }
+  }
+}
+writeFileSync(out+'/Tracking.csv',rows.join('\r\n')+'\r\n');
