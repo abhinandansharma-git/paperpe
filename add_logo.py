@@ -3,7 +3,7 @@ from PIL import Image
 import os
 
 # Paths
-logo_path = "public/logo.png"
+logo_path = "public/brand/paperpe.png"
 screenshots_dir = "public/screenshots"
 output_dir = "public/screenshots/branded"
 
@@ -14,7 +14,7 @@ os.makedirs(output_dir, exist_ok=True)
 logo = Image.open(logo_path).convert("RGBA")
 
 # Resize logo to ~15% of image width
-def add_watermark(image_path, output_path, logo, position="bottom-right", padding=20, opacity=0.9):
+def add_watermark(image_path, output_path, logo, position="bottom-right", padding=20, opacity=1):
     """Add logo watermark to image"""
     img = Image.open(image_path).convert("RGBA")
     

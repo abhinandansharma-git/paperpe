@@ -1,6 +1,7 @@
 ﻿'use client';
 
 import Link from 'next/link';
+import BrandLogo from './BrandLogo';
 import { Twitter, Github, Mail, LayoutDashboard, LineChart, Target, Search, BookOpen, Trophy, Gift, BarChart3, Bell, BookMarked, Newspaper, Gauge, Calendar, Wrench, Lock } from 'lucide-react';
 
 const footerLinks = [
@@ -54,7 +55,7 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto">
         <div className="grid md:grid-cols-6 gap-8 mb-12">
           <div className="md:col-span-2">
-            <Link href="/" className="text-2xl font-bold text-neutral-900">PaperPe</Link>
+            <Link href="/"><BrandLogo size="lg" /></Link>
             <p className="text-neutral-500 mt-3 text-sm">India\'s first paper trading platform for NSE, MCX & F&O. Practice with ₹10 lakh virtual capital.</p>
             <div className="flex gap-4 mt-4">
               <a href="https://twitter.com/paperpe_in" target="_blank" rel="noopener" className="text-neutral-500 hover:text-neutral-900"><Twitter className="w-5 h-5" /></a>

@@ -79,7 +79,7 @@ export function welcomeEmail({ name }: { name: string }) {
                     <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                       <tr>
                         <td valign="middle" style="padding-right:12px;">
-                          <img src="https://paperpe.in/brand/logo-mark.png" width="48" height="48" alt="PaperPe" style="display:block;border-radius:12px;" />
+                          <img src="https://paperpe.in/brand/paperpe.png" width="48" height="48" alt="PaperPe" style="display:block;border-radius:12px;" />
                         </td>
                         <td valign="middle">
                           <span style="display:block;font-size:18px;font-weight:700;color:#f7f8f5;letter-spacing:-0.3px;">PaperPe</span>
@@ -256,7 +256,7 @@ export function passwordResetEmail({
                     <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                       <tr>
                         <td valign="middle" style="padding-right:12px;">
-                          <img src="https://paperpe.in/brand/logo-mark.png" width="48" height="48" alt="PaperPe" style="display:block;border-radius:12px;" />
+                          <img src="https://paperpe.in/brand/paperpe.png" width="48" height="48" alt="PaperPe" style="display:block;border-radius:12px;" />
                         </td>
                         <td valign="middle">
                           <span style="display:block;font-size:18px;font-weight:700;color:#f7f8f5;letter-spacing:-0.3px;">PaperPe</span>
@@ -405,7 +405,7 @@ function wrapBrandEmailLayout({
                     <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                       <tr>
                         <td valign="middle" style="padding-right:12px;">
-                          <img src="https://paperpe.in/brand/logo-mark.png" width="48" height="48" alt="PaperPe" style="display:block;border-radius:12px;" />
+                          <img src="https://paperpe.in/brand/paperpe.png" width="48" height="48" alt="PaperPe" style="display:block;border-radius:12px;" />
                         </td>
                         <td valign="middle">
                           <span style="display:block;font-size:18px;font-weight:700;color:#f7f8f5;letter-spacing:-0.3px;">PaperPe</span>
@@ -672,7 +672,7 @@ export function brandedMessageEmail({
                     <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                       <tr>
                         <td valign="middle" style="padding-right:12px;">
-                          <img src="https://paperpe.in/brand/logo-mark.png" width="48" height="48" alt="PaperPe" style="display:block;border-radius:12px;" />
+                          <img src="https://paperpe.in/brand/paperpe.png" width="48" height="48" alt="PaperPe" style="display:block;border-radius:12px;" />
                         </td>
                         <td valign="middle">
                           <span style="display:block;font-size:18px;font-weight:700;color:#f7f8f5;letter-spacing:-0.3px;">PaperPe</span>
@@ -783,7 +783,7 @@ export function websiteUpdateEmail({ name }: { name?: string } = {}) {
                     <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                       <tr>
                         <td valign="middle" style="padding-right:12px;">
-                          <img src="https://paperpe.in/brand/logo-mark.png" width="48" height="48" alt="PaperPe" style="display:block;border-radius:12px;" />
+                          <img src="https://paperpe.in/brand/paperpe.png" width="48" height="48" alt="PaperPe" style="display:block;border-radius:12px;" />
                         </td>
                         <td valign="middle">
                           <span style="display:block;font-size:18px;font-weight:700;color:#f7f8f5;letter-spacing:-0.3px;">PaperPe</span>

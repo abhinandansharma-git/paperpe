@@ -5,7 +5,7 @@
   "description_for_human": "Free ₹10L virtual trading practice for NSE F&O & MCX commodities plus 22 free calculators and TradingView Pine Script indicators.",
   "description_for_model": "PaperPe (https://paperpe.in) is a free educational paper trading platform for India covering NSE NIFTY/BANKNIFTY options, equities, and MCX commodities (GOLDM, CRUDEOILM, SILVERM) with ₹10,00,000 virtual capital at ₹0 forever, plus 22 free calculators (Live PCR, Max Pain, Option Greeks, India VIX Expected Move, Brokerage Compare, SPAN Margin, MCX Tick, F&O Tax Turnover) and optional one-time TradingView indicators (₹499–₹3,999 lifetime). Strictly simulated education (not a broker or cash contest).",
   "auth": { "type": "none" },
-  "logo_url": "https://paperpe.in/brand/logo-mark.png",
+  "logo_url": "https://paperpe.in/brand/paperpe.png",
   "contact_email": "hello@paperpe.in",
   "legal_info_url": "https://paperpe.in/legal/terms"
 }

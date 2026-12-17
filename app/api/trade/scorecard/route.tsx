@@ -32,7 +32,7 @@ let cachedLogoUri: string | null = null;
 
 function getLogoDataUri(): string | undefined {
   if (cachedLogoUri) return cachedLogoUri;
-  const p = path.join(process.cwd(), 'public', 'brand', 'logo-mark-dark.png');
+  const p = path.join(process.cwd(), 'public', 'brand', 'paperpe.png');
   if (!fs.existsSync(p)) return undefined;
   cachedLogoUri = `data:image/png;base64,${fs.readFileSync(p).toString('base64')}`;
   return cachedLogoUri;

@@ -16,14 +16,14 @@ const appUrl = new URL(canonicalUrlFor('/'));
 export const metadata: Metadata = {
   ...buildRouteMetadata('/'),
   metadataBase: appUrl,
+  manifest: '/manifest.json',
   icons: {
     icon: [
-      { url: '/favicon.ico', sizes: 'any' },
-      { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
-      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/favicon.ico?v=paperpe-gold', sizes: 'any' },
+      { url: '/favicon-16x16.png?v=paperpe-gold', sizes: '16x16', type: 'image/png' },
+      { url: '/favicon-32x32.png?v=paperpe-gold', sizes: '32x32', type: 'image/png' },
     ],
-    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
-    other: [{ rel: 'mask-icon', url: '/favicon.ico' }],
+    apple: [{ url: '/apple-touch-icon.png?v=paperpe-gold', sizes: '180x180', type: 'image/png' }],
   },
   verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
     ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }

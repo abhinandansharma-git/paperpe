@@ -98,7 +98,7 @@ export async function compositePaperPeCornerBadge(
   height: number,
   bgFill = '#080A08'
 ): Promise<Buffer> {
-  const logoPath = path.join(process.cwd(), 'public', 'brand', 'logo-mark.png');
+  const logoPath = path.join(process.cwd(), 'public', 'brand', 'paperpe.png');
   const badgeSize = 120;
   const radiusMask = Buffer.from(
     `<svg width="${badgeSize}" height="${badgeSize}"><rect x="0" y="0" width="${badgeSize}" height="${badgeSize}" rx="20" ry="20" fill="#ffffff"/></svg>`

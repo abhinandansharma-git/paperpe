@@ -28,7 +28,7 @@ def get_font(size, bold=False):
 
 def add_logo(img, position="bottom-right", size=150):
     """Add PaperPe logo to image"""
-    logo = Image.open("public/logo.png").convert("RGBA")
+    logo = Image.open("public/brand/paperpe.png").convert("RGBA")
     logo = logo.resize((size, int(size * logo.height / logo.width)), Image.Resampling.LANCZOS)
     
     if position == "bottom-right":

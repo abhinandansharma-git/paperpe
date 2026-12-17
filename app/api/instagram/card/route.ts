@@ -141,7 +141,7 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const logoPath = path.join(process.cwd(), 'public', 'brand', 'logo-mark.png');
+    const logoPath = path.join(process.cwd(), 'public', 'brand', 'paperpe.png');
     const logoDataUri = `data:image/png;base64,${fs.readFileSync(logoPath).toString('base64')}`;
 
     const topicPlateMap: Record<string, string> = {

@@ -13,7 +13,7 @@ const topics = [
   ['win-rate', 'Win rate', 'Seven wins in ten. Still down?', 'Suppose seven practice trades make ₹100 each. The other three lose ₹300 each.', '70%', 'WIN RATE', 'Compare the totals.', 'The seven wins add ₹700. The three losses take away ₹900. Costs are excluded.', '−₹200', 'TOTAL RESULT', 'Average all ten trades.', 'That’s a ₹20 loss per trade. What if each loss was ₹200?', '−₹20', 'AVERAGE PER TRADE', '/tools/expectancy', 'Expectancy calculator', '#TradingJournal #TradingMath'],
   ['compounding', 'Compounding', 'Two years at 10%. Is that 20%?', 'Use ₹10,000 and a hypothetical 10% annual rate. No fees, tax or extra deposits.', '₹10,000', 'STARTING AMOUNT', 'Year one adds ₹1,000.', 'With annual compounding, year two starts at ₹11,000. The next 10% adds ₹1,100.', '₹12,100', 'END OF YEAR TWO', 'The first gain earns too.', 'The total gain is ₹2,100 over two years. Compare it with simple interest using the same inputs.', '21%', 'TOTAL EXAMPLE GROWTH', '/tools/interest', 'Interest calculator', '#FinancialLiteracy #Compounding'],
 ];
-const logo = 'data:image/png;base64,' + readFileSync('public/brand/logo-mark.png').toString('base64');
+const logo = 'data:image/png;base64,' + readFileSync('public/brand/paperpe.png').toString('base64');
 const fonts = [['Geist-Regular', 400], ['Geist-Bold', 700]].map(([name, weight]) => ({
   name: 'Geist', data: readFileSync('public/fonts/' + name + '.ttf'), weight, style: 'normal',
 }));

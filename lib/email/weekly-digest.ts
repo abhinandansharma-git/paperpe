@@ -57,7 +57,7 @@ export function weeklyCoachDigestEmail(params: {
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td>
-                    <img src="https://paperpe.in/brand/logo-mark.png" width="42" height="42" alt="PaperPe" style="vertical-align:middle;border-radius:10px;margin-right:10px;" />
+                    <img src="https://paperpe.in/brand/paperpe.png" width="42" height="42" alt="PaperPe" style="vertical-align:middle;border-radius:10px;margin-right:10px;" />
                     <strong style="font-size:18px;color:#ffffff;vertical-align:middle;">PaperPe AI Coach</strong>
                   </td>
                   <td align="right">

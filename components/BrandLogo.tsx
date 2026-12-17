@@ -9,9 +9,9 @@ interface BrandLogoProps {
 }
 
 const SIZE_MAP = {
-  sm: { img: 'h-9 w-9', px: 36, text: 'text-lg' },
-  md: { img: 'h-10 w-10', px: 40, text: 'text-[19px]' },
-  lg: { img: 'h-11 w-11', px: 44, text: 'text-xl' },
+  sm: { img: 'h-10 w-10', px: 40, text: 'text-lg' },
+  md: { img: 'h-12 w-12', px: 48, text: 'text-[19px]' },
+  lg: { img: 'h-14 w-14', px: 56, text: 'text-xl' },
 } as const;
 
 export default function BrandLogo({
@@ -26,8 +26,8 @@ export default function BrandLogo({
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       <img
-        src="/brand/logo-mark.png"
-        alt="PaperPe logo"
+        src="/brand/paperpe.png"
+        alt={showWordmark ? '' : 'PaperPe'}
         width={s.px}
         height={s.px}
         className={`${s.img} shrink-0 rounded-xl object-contain transition-transform duration-200 group-hover:scale-105`}
