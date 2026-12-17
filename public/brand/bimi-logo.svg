@@ -1,12 +1,35 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny-ps" viewBox="0 0 512 512" width="512" height="512">
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny-ps" viewBox="0 0 458 458" width="458" height="458">
   <title>PaperPe</title>
-  <rect x="0" y="0" width="512" height="512" rx="96" ry="96" fill="#0B0D0B"/>
-  <rect x="112" y="252" width="44" height="148" rx="12" fill="#00C805"/>
-  <rect x="130" y="218" width="8" height="216" fill="#00C805"/>
-  <rect x="196" y="196" width="44" height="204" rx="12" fill="#CCFF00"/>
-  <rect x="214" y="162" width="8" height="272" fill="#CCFF00"/>
-  <rect x="280" y="144" width="44" height="256" rx="12" fill="#00C805"/>
-  <rect x="298" y="110" width="8" height="324" fill="#00C805"/>
-  <path d="M356 122 H408 C428 122 440 136 440 156 C440 176 428 190 408 190 H374 V232 H356 Z M374 140 V172 H404 C414 172 420 166 420 156 C420 146 414 140 404 140 Z" fill="#CCFF00"/>
+  <desc>PaperPe's black and gold P with a rising arrow.</desc>
+  <defs>
+    <linearGradient id="ring" gradientUnits="userSpaceOnUse" x1="106" y1="202" x2="162" y2="291">
+      <stop offset="0" stop-color="#ccb994"/>
+      <stop offset="1" stop-color="#e6af43"/>
+    </linearGradient>
+    <linearGradient id="arrow" gradientUnits="userSpaceOnUse" x1="195" y1="211" x2="143" y2="279">
+      <stop offset="0" stop-color="#281e11"/>
+      <stop offset="0.65" stop-color="#cf9020"/>
+      <stop offset="1" stop-color="#ecc271"/>
+    </linearGradient>
+    <linearGradient id="bowl" gradientUnits="userSpaceOnUse" x1="165" y1="342" x2="223" y2="266">
+      <stop offset="0" stop-color="#e7b652"/>
+      <stop offset="0.5" stop-color="#c58c22"/>
+      <stop offset="1" stop-color="#241b0e"/>
+    </linearGradient>
+    <linearGradient id="arc" gradientUnits="userSpaceOnUse" x1="184" y1="348" x2="233" y2="355">
+      <stop offset="0" stop-color="#c68b1b"/>
+      <stop offset="1" stop-color="#251c10"/>
+    </linearGradient>
+  </defs>
+  <rect width="458" height="458" fill="#ffffff"/>
+  <g transform="translate(-27 28)">
+    <path fill="url(#ring)" d="M357 66C328 43 293 30 255 30C162 30 91 108 91 202C91 226 96 250 106 271L123 262C114 243 109 223 109 202C109 117 173 47 255 47C284 47 312 56 336 71Z"/>
+    <path fill="#251c10" d="M192 203V111H275C292 111 308 118 320 129L306 144C297 136 287 132 275 132H213V180Z"/>
+    <path fill="url(#arrow)" d="M105 269C116 294 148 297 165 277L248 185L280 219L378 108L393 124L405 63L347 79L363 95L279 189L247 155L150 265C142 274 128 273 122 260Z"/>
+    <path fill="url(#bowl)" d="M343 162C359 214 319 261 275 261H238C224 261 213 272 213 286V294C213 323 190 343 157 340L150 318C176 324 192 312 192 294V286C192 260 212 240 238 240H275C306 240 329 214 326 181Z"/>
+    <path fill="url(#arc)" d="M177 350C200 363 228 372 256 372C349 372 421 295 421 202C421 176 414 149 403 126L400 145L385 130C397 153 403 176 403 202C403 287 338 355 256 355C236 355 217 349 198 341C192 346 185 349 177 350Z"/>
+    <path fill="#c9ad77" d="M106 281L111 285L108 290L104 287ZM116 292L122 294L119 300L114 298ZM129 293L136 294L132 301L126 300ZM143 304Q151 300 145 311Q135 323 143 304ZM154 306Q163 293 162 301Q157 314 154 309ZM107 322Q114 307 116 315Q115 326 107 324ZM121 318Q128 321 129 331Q120 329 121 318ZM129 319Q144 323 142 329Q136 331 129 319ZM110 341Q120 329 122 335Q118 344 110 343ZM94 355Q105 343 106 350Q100 359 93 357ZM126 344Q132 354 127 359Q123 358 126 344ZM136 346Q145 343 151 350Q142 353 136 346Z"/>
+    <path fill="#d7a13b" d="M147 317L152 322L146 325L143 320ZM150 330L155 332L152 338L147 336ZM137 335L141 337L138 340L135 338ZM159 345L166 346L165 350L160 350ZM171 347L175 348L172 351L169 350ZM117 277L123 281L120 286L115 282Z"/>
+  </g>
 </svg>
