@@ -77,23 +77,32 @@ export async function syncFirebaseSession(
   user: User,
   opts?: { fullName?: string; isNew?: boolean }
 ): Promise<string> {
-  const token = await user.getIdToken();
-  try {
-    await fetch('/api/auth/sync', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        fullName: opts?.fullName || user.displayName || undefined,
-        isNew: Boolean(opts?.isNew),
-      }),
-    });
-  } catch {
-    // Non-blocking sync; API routes still verify Firebase token directly
+  const body = JSON.stringify({
+    fullName: opts?.fullName || user.displayName || undefined,
+    isNew: Boolean(opts?.isNew),
+  });
+  let refresh = false;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const token = await user.getIdToken(refresh);
+      const res = await fetch('/api/auth/sync', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body,
+        signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(12000) : undefined,
+      });
+      if (res.ok && (await res.json()).profile?.id) return token;
+      refresh = res.status === 401;
+      if (!refresh && res.status < 500) break;
+    } catch {
+      // A dropped response can leave a saved profile. Retry the sync only.
+    }
+    if (!attempt && !refresh) await new Promise(resolve => setTimeout(resolve, 400));
   }
-  return token;
+  throw new AuthFlowError(
+    'paperpe/profile-sync',
+    'You’re signed in, but your PaperPe profile couldn’t load. Retry without creating another account.'
+  );
 }
 
 async function signInWithOAuthProvider(provider: GoogleAuthProvider | FacebookAuthProvider) {
@@ -237,12 +246,12 @@ export async function signUpWithEmail(name: string, email: string, password: str
       // ignore force-refresh error; syncFirebaseSession passes fullName explicitly
     }
   }
-  await syncFirebaseSession(cred.user, { fullName: cleanName, isNew: true });
   try {
     await sendEmailVerification(cred.user);
   } catch {
     // non-critical if verification email fails
   }
+  await syncFirebaseSession(cred.user, { fullName: cleanName, isNew: true });
   return cred.user;
 }
 

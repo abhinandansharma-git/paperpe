@@ -8,8 +8,8 @@ const require = createRequire(import.meta.url);
 const firebase = require('firebase/auth');
 
 // Exercise the real provider and UI without opening a popup or contacting Firebase.
-function load(file, env, dependencies = {}, fetch) {
-  const { outputText } = ts.transpileModule(readFileSync(file, 'utf8'), {
+function load(file, env, dependencies = {}, fetch, extra = "") {
+  const { outputText } = ts.transpileModule(readFileSync(file, 'utf8') + extra, {
     fileName: file,
     compilerOptions: {
       jsx: ts.JsxEmit.ReactJSX,
@@ -66,7 +66,7 @@ const client = load('lib/firebase/client.ts', {
   },
 }, async (url, options) => {
   requests.push({ url, ...options });
-  return { ok: true };
+  return Response.json({ profile: { id: 'test-id' } });
 });
 
 const states = [];
@@ -106,4 +106,130 @@ failure = undefined;
 assert.equal(await client.signInWithGoogle(), account);
 assert.equal(provider.providerId, 'google.com');
 assert.match(client.formatFirebaseAuthError({ code: 'auth/invalid-credential' }), /password/);
-console.log('Facebook sign-in, session sync, recovery and Google regression tests passed.');
+// A retry must never create another Firebase account or resend verification.
+let created = 0, verified = 0;
+const refreshes = [];
+const savedUser = { ...account, getIdToken: async force => {
+  refreshes.push(force);
+  return force ? 'fresh' : 'initial';
+} };
+const replies = [];
+const synced = [];
+const syncClient = load('lib/firebase/client.ts', {
+  NEXT_PUBLIC_FIREBASE_API_KEY: 'test',
+  NEXT_PUBLIC_FIREBASE_APP_ID: 'test',
+  NEXT_PUBLIC_FIREBASE_PROJECT_ID: 'test',
+}, {
+  'firebase/app': { getApps: () => [], initializeApp: config => config },
+  'firebase/auth': {
+    ...firebase, getAuth: config => config,
+    createUserWithEmailAndPassword: async () => { created++; return { user: savedUser }; },
+    signInWithEmailAndPassword: async () => ({ user: savedUser }),
+    signInWithPopup: async () => ({ user: savedUser }),
+    updateProfile: async () => {},
+    sendEmailVerification: async () => { verified++; },
+  },
+}, async (_, options) => {
+  synced.push(options.headers.Authorization);
+  const status = replies.shift();
+  if (!status) throw new Error('offline');
+  return Response.json(status === 200 ? {profile: {id:'saved'}} : {}, {status});
+});
+const syncError = { code: 'paperpe/profile-sync' };
+replies.push(503, 503);
+await assert.rejects(syncClient.signUpWithEmail('Test', account.email, 'example'), syncError);
+assert.equal(synced.length, 2);
+replies.push(401, 200);
+assert.equal(await syncClient.syncFirebaseSession(savedUser), 'fresh');
+assert.deepEqual(refreshes.slice(-2), [false, true]);
+assert.deepEqual(synced.slice(-2), ['Bearer initial', 'Bearer fresh']);
+assert.equal(created, 1);
+assert.equal(verified, 1);
+replies.push(401, 401);
+await assert.rejects(syncClient.signInWithEmail(account.email, 'example'), syncError);
+replies.push(500, 500);
+await assert.rejects(syncClient.signInWithGoogle(), syncError);
+replies.push(403);
+await assert.rejects(syncClient.signInWithFacebook(), syncError);
+replies.push(null, 200);
+assert.equal(await syncClient.syncFirebaseSession(savedUser), 'initial');
+assert.equal(replies.length, 0);
+
+const failureResult = {error:{code:'TEST',message:'private failure'},count:null,data:null};
+const profile = {id:'one',email:account.email};
+let mode = 'lookup-error';
+let creates = 0;
+const db = {
+  auth: {admin: {
+    createUser: async () => {
+      creates++;
+      return mode === 'recover' ? {error:{code:'email_exists'}} : {data:{user:profile}};
+    },
+    listUsers: async ({page}) => ({data:page === 1 ? {users:[],nextPage:2} : {users:[profile]}}),
+  }},
+  from: table => {
+    let offset = 0;
+    return {
+      select(){return this}, ilike(){return this}, eq(){return this}, gte(){return this},
+      order(){return this}, upsert(){return this}, update(){return this},
+      range(start){offset = start;return this},
+      maybeSingle:async () => mode === 'lookup-error' ? failureResult : {data:mode === 'update-error' ? profile : null},
+      single:async () => mode === 'recover' ? {data:profile} : failureResult,
+      then(resolve){
+        if (table === 'profiles' && mode === 'lookup-error') return resolve(failureResult);
+        if (mode === 'pages' && table === 'profiles') {
+          return resolve({data:[{created_at:new Date(Date.now()-offset*86400000).toISOString()}],count:2});
+        }
+        return resolve({data:[],count:0});
+      },
+    };
+  },
+};
+const server = load('lib/firebase/server.ts', {}, { '@supabase/supabase-js':{createClient:()=>db} });
+const identity = {uid:'one', email:account.email, fullName:'Test'};
+await assert.rejects(server.resolveSupabaseProfileWithMeta(identity), /lookup failed/);
+assert.equal(creates,0);
+mode = 'update-error';
+await assert.rejects(server.resolveSupabaseProfileWithMeta(identity), /update failed/);
+mode = 'write-error';
+await assert.rejects(server.resolveSupabaseProfileWithMeta(identity), /write failed/);
+mode = 'recover';
+assert.deepEqual((await server.resolveSupabaseProfileWithMeta(identity)).profile, profile);
+
+const dependencies = {
+  '@/lib/firebase/server': { ...server, verifyAdminUser:async()=>true, verifyFirebaseToken:async()=>identity },
+  '@/lib/email/resend': {}, '@/lib/email/templates': {}, './campaigns': {},
+};
+const stats = load('app/api/admin/stats/route.ts', {}, dependencies);
+const sync = load('app/api/auth/sync/route.ts', {}, dependencies);
+const visibility = load('lib/analytics/visibility.ts', {}, dependencies, undefined, '\nexport {fetchProductFunnel};');
+const req = {headers:new Headers({authorization:'Bearer test'}),json:async()=>({})};
+mode = 'lookup-error';
+const expectedErrors = [];
+const log = console.error;
+try {
+  console.error = (...args) => expectedErrors.push(args);
+  const unavailable = await stats.GET(req);
+  assert.equal(unavailable.status,503);
+  assert.equal((await unavailable.json()).stats,undefined);
+  await assert.rejects(visibility.fetchProductFunnel(), /unavailable/);
+  mode = 'write-error';
+  const failedSync = await sync.POST(req);
+  assert.equal(failedSync.status,503);
+  assert.equal(failedSync.headers.get('set-cookie'),null);
+  assert.doesNotMatch(await failedSync.text(),/private failure/);
+} finally {
+  console.error = log;
+}
+assert.doesNotMatch(JSON.stringify(expectedErrors),/private failure/);
+mode = 'empty';
+assert.equal((await (await stats.GET(req)).json()).stats.totalUsers,0);
+assert.equal((await visibility.fetchProductFunnel()).signups24h,0);
+mode = 'pages';
+assert.equal((await visibility.fetchProductFunnel()).signups7d,2);
+mode = 'recover';
+const ok = await sync.POST(req);
+assert.equal(ok.status,200);
+assert.equal((await ok.json()).profile.id,profile.id);
+assert.ok(ok.headers.get('set-cookie'));
+console.log('Auth, profile recovery, admin stats, zero counts and paginated signup tests passed.');

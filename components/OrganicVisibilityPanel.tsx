@@ -20,6 +20,7 @@ import {
   Users,
   Youtube,
 } from 'lucide-react';
+import { getFirebaseAuth } from '@/lib/firebase/client';
 import type { VisibilityReport } from '@/lib/analytics/visibility';
 
 const MIGRATION_SQL = `CREATE TABLE IF NOT EXISTS organic_visits (
@@ -63,12 +64,8 @@ function shortDateLabel(yyyyMmDd: string): string {
   return `${parts[2]}/${parts[1]}`;
 }
 
-interface Props {
-  authHeaders: () => Record<string, string>;
-}
-
 /** Real-time multi-channel organic visibility dashboard panel for PaperPe Admin. */
-export default function OrganicVisibilityPanel({ authHeaders }: Props) {
+export default function OrganicVisibilityPanel() {
   const [report, setReport] = useState<VisibilityReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -79,8 +76,10 @@ export default function OrganicVisibilityPanel({ authHeaders }: Props) {
   const loadVisibility = useCallback(async (manual = false) => {
     if (manual) setRefreshing(true);
     try {
+      const token = await getFirebaseAuth()?.currentUser?.getIdToken();
+      if (!token) throw new Error('Sign in again to refresh activity.');
       const res = await fetch('/api/admin/visibility', {
-        headers: authHeaders(),
+        headers: { Authorization: 'Bearer ' + token },
         cache: 'no-store',
       });
       const json = await res.json();
@@ -96,7 +95,7 @@ export default function OrganicVisibilityPanel({ authHeaders }: Props) {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [authHeaders]);
+  }, []);
 
   useEffect(() => {
     loadVisibility(false);
@@ -158,6 +157,7 @@ export default function OrganicVisibilityPanel({ authHeaders }: Props) {
 
   return (
     <div className="space-y-6">
+      {error && <p role="alert" className="text-amber-600">{error} Showing the last successful report.</p>}
       {/* Live Status & Controls Header */}
       <div className="rh-surface-panel p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -178,7 +178,7 @@ export default function OrganicVisibilityPanel({ authHeaders }: Props) {
               </span>
             </div>
             <p className="text-xs text-theme-muted mt-0.5">
-              Synced live at {formatIstTime(report.generatedAt)} IST · Zero simulated numbers
+              Last updated {formatIstTime(report.generatedAt)} IST
             </p>
           </div>
         </div>
@@ -322,18 +322,18 @@ export default function OrganicVisibilityPanel({ authHeaders }: Props) {
         {/* Organic Signups & Product Activation */}
         <div className="rh-card-light p-5">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-semibold uppercase tracking-wider text-theme-muted">Organic Signups</span>
+            <span className="text-xs font-semibold uppercase tracking-wider text-theme-muted">Registered accounts</span>
             <Users className="w-4 h-4 text-[#009E04] dark:text-[#CCFF00]" />
           </div>
           <p className="rh-mono text-2xl font-bold text-theme-ink">
             {productFunnel.totalUsers.toLocaleString('en-IN')}
           </p>
           <p className="text-xs text-[#009E04] dark:text-[#CCFF00] mt-1">
-            +{productFunnel.signups24h} (24h) · +{productFunnel.signups7d} (7d)
+            {productFunnel.dailySignups.at(-1)?.signups} today (IST) · {productFunnel.signups24h} in 24h · {productFunnel.signups7d} in 7d
           </p>
           <div className="mt-3 pt-2.5 border-t border-theme-border flex items-center justify-between text-xs text-theme-muted">
-            <span>{productFunnel.totalPaperTrades.toLocaleString('en-IN')} paper trades</span>
-            <span>{productFunnel.downloadsCount} downloads</span>
+            <span>{productFunnel.totalPaperTrades?.toLocaleString('en-IN') ?? 'Unavailable'} paper trades</span>
+            <span>{productFunnel.downloadsCount ?? 'Unavailable'} downloads</span>
           </div>
         </div>
       </div>
@@ -436,19 +436,19 @@ export default function OrganicVisibilityPanel({ authHeaders }: Props) {
             <div className="bg-theme-soft rounded-xl p-3 border border-theme-border">
               <p className="text-[11px] text-theme-muted">Paper Trades (7d)</p>
               <p className="rh-mono text-base font-bold text-theme-ink mt-0.5">
-                {productFunnel.trades7d.toLocaleString('en-IN')}
+                {productFunnel.trades7d?.toLocaleString('en-IN') ?? 'Unavailable'}
               </p>
             </div>
             <div className="bg-theme-soft rounded-xl p-3 border border-theme-border">
               <p className="text-[11px] text-theme-muted">Waitlist Leads</p>
               <p className="rh-mono text-base font-bold text-theme-ink mt-0.5">
-                {productFunnel.waitlistCount.toLocaleString('en-IN')}
+                {productFunnel.waitlistCount?.toLocaleString('en-IN') ?? 'Unavailable'}
               </p>
             </div>
             <div className="bg-theme-soft rounded-xl p-3 border border-theme-border">
               <p className="text-[11px] text-theme-muted">Tool Downloads</p>
               <p className="rh-mono text-base font-bold text-theme-ink mt-0.5">
-                {productFunnel.downloadsCount.toLocaleString('en-IN')}
+                {productFunnel.downloadsCount?.toLocaleString('en-IN') ?? 'Unavailable'}
               </p>
             </div>
           </div>

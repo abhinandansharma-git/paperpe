@@ -36,6 +36,7 @@ export default function DashboardPage() {
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [profile, setProfile] = useState<any>(null);
   const [orders, setOrders] = useState<any[]>([]);
+  const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('overview');
   const [paymentSuccess, setPaymentSuccess] = useState(false);
@@ -54,22 +55,22 @@ export default function DashboardPage() {
         return;
       }
       setUser(fbUser);
-      const token = await syncFirebaseSession(fbUser);
       try {
+        const token = await syncFirebaseSession(fbUser);
         const res = await fetch('/api/account/me', {
           headers: { Authorization: `Bearer ${token}` },
         });
-        if (res.ok) {
-          const data = await res.json();
-          setProfile(data.profile || null);
-          setProfileForm({
-            fullName: data.profile?.full_name || fbUser.displayName || '',
-            phone: data.profile?.phone || '',
-          });
-          setOrders(data.orders || []);
-        }
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        setProfile(data.profile || null);
+        setProfileForm({
+          fullName: data.profile?.full_name || fbUser.displayName || '',
+          phone: data.profile?.phone || '',
+        });
+        setOrders(data.orders || []);
+        setLoadError(false);
       } catch {
-        // fallback handled cleanly
+        setLoadError(true);
       }
       setLoading(false);
     });
@@ -121,6 +122,14 @@ export default function DashboardPage() {
     ? new Date(user.metadata.creationTime).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
     : '';
   const hasDownload = (order: any) => Boolean(order.product?.file_url);
+
+  if (loadError) return (
+    <div role="alert" className="mx-auto my-16 max-w-md p-6 text-theme-ink">
+      <p>Your account data is unavailable. Please try again.</p>
+      <button className="mt-4 underline" onClick={() => window.location.reload()}>Retry</button>
+      <button className="ml-4 underline" onClick={handleLogout}>Sign out</button>
+    </div>
+  );
 
   if (loading) {
     return (

@@ -175,10 +175,17 @@ export default function IndicatorsPage() {
     const unsub = subscribeAuthState(async (fbUser) => {
       // The popup handler syncs the session and restores checkout itself.
       if (signingIn.current) return;
-      setUser(fbUser);
       if (fbUser) {
-        await syncFirebaseSession(fbUser);
+        try {
+          await syncFirebaseSession(fbUser);
+        } catch (err) {
+          setUser(null);
+          setAuthError(formatFirebaseAuthError(err));
+          if (window.sessionStorage.getItem(PENDING_PRODUCT_STORAGE_KEY)) setShowAuthModal(true);
+          return;
+        }
       }
+      setUser(fbUser);
       if (restorePendingCheckout(fbUser)) return;
       if (fbUser && selectedProductRef.current) {
         syncCheckoutToUser(fbUser, selectedProductRef.current);
@@ -234,9 +241,9 @@ export default function IndicatorsPage() {
 
   const handleBuyClick = async (product: { id: string; name: string; price: number }) => {
     setSelectedProduct(product);
-    const currentUser = getFirebaseAuth()?.currentUser || user;
+    const currentUser = user;
     if (!currentUser?.email?.trim()) {
-      setAuthError('');
+      if (!getFirebaseAuth()?.currentUser) setAuthError('');
       if (typeof window !== 'undefined') {
         window.sessionStorage.setItem(PENDING_PRODUCT_STORAGE_KEY, JSON.stringify(product));
       }
@@ -672,7 +679,11 @@ export default function IndicatorsPage() {
               </div>
             )}
 
-            {authError && <p role="alert" className="mb-3 text-sm text-[#FF5000]">{authError}</p>}
+            {authError && (
+              <p role="alert" className="mb-3 text-sm text-[#FF5000]">
+                {authError} <button onClick={() => window.location.reload()} className="underline">Retry</button>
+              </p>
+            )}
             <OAuthButtons
               loadingProvider={oauthLoading}
               onSelect={handleOAuthLogin}

@@ -28,12 +28,15 @@ export async function POST(req: NextRequest) {
     body = {};
   }
 
-  const fullName = body.fullName || fbUser.name || null;
-  const { profile, createdNow } = await resolveSupabaseProfileWithMeta({
-    uid: fbUser.uid,
-    email: fbUser.email,
-    fullName,
-  });
+  const fullName = (typeof body?.fullName === 'string' && body.fullName.trim()) || fbUser.name || null;
+  let result;
+  try {
+    result = await resolveSupabaseProfileWithMeta({ uid: fbUser.uid, email: fbUser.email, fullName });
+  } catch {
+    console.error('PaperPe profile sync failed');
+    return NextResponse.json({ error: 'Profile sync is temporarily unavailable.' }, { status: 503 });
+  }
+  const { profile, createdNow } = result;
 
   if (createdNow && process.env.RESEND_API_KEY) {
     try {

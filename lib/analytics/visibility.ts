@@ -115,11 +115,11 @@ export interface VisibilityReport {
     signups24h: number;
     signups7d: number;
     dailySignups: Array<{ date: string; signups: number }>;
-    totalPaperTrades: number;
-    trades24h: number;
-    trades7d: number;
-    waitlistCount: number;
-    downloadsCount: number;
+    totalPaperTrades: number | null;
+    trades24h: number | null;
+    trades7d: number | null;
+    waitlistCount: number | null;
+    downloadsCount: number | null;
   };
   websiteTraffic: {
     tableReady: boolean;
@@ -557,6 +557,22 @@ async function fetchPublishingStats(): Promise<VisibilityReport['publishing']> {
   };
 }
 
+async function fetchRecentProfiles(db: ReturnType<typeof getSupabaseAdmin>, since: string) {
+  // Supabase may cap the rows returned even when more profiles match.
+  const rows: { created_at: string }[] = [];
+  for (;;) {
+    const { data, count, error } = await db.from('profiles')
+      .select('created_at', { count: 'exact' })
+      .gte('created_at', since)
+      .order('created_at').order('id')
+      .range(rows.length, rows.length + 999);
+    if (error || !data || count == null) throw new Error('Signup history unavailable');
+    rows.push(...data);
+    if (rows.length >= count) return rows;
+    if (!data.length) throw new Error('Incomplete signup history');
+  }
+}
+
 async function fetchProductFunnel(): Promise<VisibilityReport['productFunnel']> {
   const supabase = getSupabaseAdmin();
   const since7dIso = new Date(Date.now() - 7 * 86_400_000).toISOString();
@@ -565,7 +581,7 @@ async function fetchProductFunnel(): Promise<VisibilityReport['productFunnel']> 
 
   const [
     totalUsersRes,
-    recentProfilesRes,
+    recentProfiles,
     totalTradesRes,
     trades7dRes,
     trades24hRes,
@@ -573,7 +589,7 @@ async function fetchProductFunnel(): Promise<VisibilityReport['productFunnel']> 
     downloadsRes,
   ] = await Promise.all([
     supabase.from('profiles').select('id', { count: 'exact', head: true }),
-    supabase.from('profiles').select('created_at').gte('created_at', since7dIso),
+    fetchRecentProfiles(supabase, since7dIso),
     supabase.from('paper_trades').select('id', { count: 'exact', head: true }),
     supabase.from('paper_trades').select('id', { count: 'exact', head: true }).gte('created_at', since7dIso),
     supabase.from('paper_trades').select('id', { count: 'exact', head: true }).gte('created_at', since24hIso),
@@ -582,10 +598,11 @@ async function fetchProductFunnel(): Promise<VisibilityReport['productFunnel']> 
   ]);
 
   const cutoff24hMs = Date.now() - 86_400_000;
+  if (totalUsersRes.error || totalUsersRes.count == null) throw new Error('Account count unavailable');
   const signupDayMap = new Map<string, number>(dayKeys.map((k) => [k, 0]));
   let signups24h = 0;
 
-  for (const row of recentProfilesRes.data || []) {
+  for (const row of recentProfiles) {
     if (!row.created_at) continue;
     if (new Date(row.created_at).getTime() >= cutoff24hMs) signups24h += 1;
     const dk = istDateKey(row.created_at);
@@ -595,15 +612,15 @@ async function fetchProductFunnel(): Promise<VisibilityReport['productFunnel']> 
   }
 
   return {
-    totalUsers: totalUsersRes.count || 0,
+    totalUsers: totalUsersRes.count,
     signups24h,
-    signups7d: recentProfilesRes.data?.length || 0,
+    signups7d: recentProfiles.length,
     dailySignups: dayKeys.map((date) => ({ date, signups: signupDayMap.get(date) || 0 })),
-    totalPaperTrades: totalTradesRes.count || 0,
-    trades24h: trades24hRes.count || 0,
-    trades7d: trades7dRes.count || 0,
-    waitlistCount: waitlistRes.count || 0,
-    downloadsCount: downloadsRes.count || 0,
+    totalPaperTrades: totalTradesRes.error ? null : totalTradesRes.count,
+    trades24h: trades24hRes.error ? null : trades24hRes.count,
+    trades7d: trades7dRes.error ? null : trades7dRes.count,
+    waitlistCount: waitlistRes.error ? null : waitlistRes.count,
+    downloadsCount: downloadsRes.error ? null : downloadsRes.count,
   };
 }
 
@@ -618,6 +635,7 @@ async function fetchWebsiteTraffic(): Promise<VisibilityReport['websiteTraffic']
     .order('created_at', { ascending: false })
     .limit(5000);
 
+  if (error && !['PGRST205', '42P01'].includes(error.code)) throw new Error('Page views unavailable');
   if (error) {
     return {
       tableReady: false,

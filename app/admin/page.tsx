@@ -9,7 +9,6 @@ import {
   getFirebaseAuth,
   signOutFirebase,
   subscribeAuthState,
-  syncFirebaseSession,
 } from '@/lib/firebase/client';
 import {
   buildOrderMailtoLink,
@@ -45,6 +44,7 @@ export default function AdminPage() {
   const [activeTab, setActiveTab] = useState('overview');
   const [data, setData] = useState<any>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [statsError, setStatsError] = useState('');
   const [token, setToken] = useState('');
   const [orderQuery, setOrderQuery] = useState('');
   const [paymentFilter, setPaymentFilter] = useState('all');
@@ -98,9 +98,7 @@ export default function AdminPage() {
         router.push('/dashboard');
         return;
       }
-      const nextToken = await syncFirebaseSession(fbUser);
-      setToken(nextToken);
-      await fetchData(nextToken);
+      await fetchData();
     });
     return () => unsub();
   }, [router]);
@@ -149,22 +147,31 @@ export default function AdminPage() {
     setActiveTab('email');
   };
 
-  const fetchData = async (overrideToken?: string) => {
+  const fetchData = async () => {
     setRefreshing(true);
-    let activeToken = overrideToken || token;
-    const auth = getFirebaseAuth();
-    if (!activeToken && auth?.currentUser) {
-      activeToken = await auth.currentUser.getIdToken();
+    try {
+      const activeToken = await getFirebaseAuth()?.currentUser?.getIdToken();
+      if (!activeToken) throw new Error();
       setToken(activeToken);
-    }
-    if (!activeToken) {
+      const res = await fetch('/api/admin/stats', {
+        headers: { Authorization: `Bearer ${activeToken}` }, cache: 'no-store',
+      });
+      if (!res.ok) {
+        setStatsError(res.status === 401 || res.status === 403
+          ? 'Admin access could not be verified. Sign in again with your verified admin account.'
+          : 'Could not refresh admin stats. Please retry.');
+        return;
+      }
+      const result = await res.json();
+      if (result?.stats?.totalUsers == null) throw new Error();
+      setData(result);
+      setStatsError('');
+    } catch {
+      setStatsError('Could not load admin stats. Check your connection and retry.');
+    } finally {
+      setLoading(false);
       setRefreshing(false);
-      return;
     }
-    const res = await fetch('/api/admin/stats', { headers: { Authorization: `Bearer ${activeToken}` } });
-    if (res.ok) setData(await res.json());
-    setLoading(false);
-    setRefreshing(false);
   };
 
   // ── Product CRUD ──
@@ -367,6 +374,14 @@ export default function AdminPage() {
     </div>
   );
 
+  if (!data) return (
+    <div role="alert" className="mx-auto my-16 max-w-md p-6 text-theme-ink">
+      <p>{statsError || 'Admin stats are unavailable.'}</p>
+      <button className="mt-4 underline" disabled={refreshing} onClick={() => fetchData()}>Retry</button>
+      <button className="ml-4 underline" onClick={handleLogout}>Sign out</button>
+    </div>
+  );
+
   const statCards = [
     { label: 'Total Revenue', value: `₹${(stats?.totalRevenue || 0).toLocaleString('en-IN')}`, icon: IndianRupee, color: '#00C805', sub: `${stats?.totalOrders || 0} paid orders` },
     { label: 'Total Users', value: stats?.totalUsers || 0, icon: Users, color: '#3b82f6', sub: 'Registered accounts' },
@@ -424,6 +439,7 @@ export default function AdminPage() {
       </header>
 
       <div className="max-w-7xl mx-auto px-4 md:px-6 py-8">
+        {statsError && <p role="alert" className="mb-4 text-amber-600">{statsError} Showing the last successful overview.</p>}
         {/* Tabs */}
         <div className="flex gap-1 bg-theme-bg border border-theme-border rounded-xl p-1 mb-8 w-fit overflow-x-auto">
           {['overview', 'visibility', 'orders', 'users', 'products', 'email', 'instagram'].map(tab => (
@@ -745,7 +761,7 @@ export default function AdminPage() {
 
         {/* Organic Visibility */}
         {activeTab === 'visibility' && (
-          <OrganicVisibilityPanel authHeaders={authHeaders} />
+          <OrganicVisibilityPanel />
         )}
 
         {/* Products */}

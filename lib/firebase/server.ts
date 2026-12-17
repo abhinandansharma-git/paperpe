@@ -76,17 +76,18 @@ export async function resolveSupabaseProfileWithMeta(user: {
   const normalizedEmail = user.email.trim().toLowerCase();
   const isHardcodedAdmin = normalizedEmail === ADMIN_EMAIL;
 
-  const { data: existingProfile } = await supabaseAdmin
+  const { data: existingProfile, error: lookupError } = await supabaseAdmin
     .from('profiles')
     .select('*')
-    .ilike('email', normalizedEmail)
+    .ilike('email', normalizedEmail.replace(/[\\%_]/g, '\\$&'))
     .maybeSingle();
 
+  if (lookupError) throw new Error('Profile lookup failed');
   if (existingProfile) {
     const needsNameUpdate = Boolean(user.fullName && !existingProfile.full_name);
     const needsAdminUpdate = isHardcodedAdmin && !existingProfile.is_admin;
     if (needsNameUpdate || needsAdminUpdate) {
-      const { data: updated } = await supabaseAdmin
+      const { data: updated, error: updateError } = await supabaseAdmin
         .from('profiles')
         .update({
           ...(needsNameUpdate ? { full_name: user.fullName } : {}),
@@ -95,7 +96,8 @@ export async function resolveSupabaseProfileWithMeta(user: {
         .eq('id', existingProfile.id)
         .select('*')
         .single();
-      return { profile: updated || existingProfile, createdNow: false };
+      if (updateError || !updated?.id) throw new Error('Profile update failed');
+      return { profile: updated, createdNow: false };
     }
     return { profile: existingProfile, createdNow: false };
   }
@@ -111,17 +113,23 @@ export async function resolveSupabaseProfileWithMeta(user: {
   });
 
   let profileId = createdAuth?.user?.id;
-  if (!profileId && createErr) {
-    const { data: listed } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-    const match = listed?.users?.find((u) => u.email?.toLowerCase() === normalizedEmail);
-    profileId = match?.id;
+  // A previous request may have created the auth user before its profile write failed.
+  if (!profileId && (createErr?.code === 'email_exists' || createErr?.code === 'user_already_exists' || createErr?.status === 422)) {
+    let page = 1;
+    while (!profileId) {
+      const { data, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 1000 });
+      if (error) throw new Error('Profile recovery failed');
+      profileId = data.users.find(u => u.email?.trim().toLowerCase() === normalizedEmail)?.id;
+      if (!data.nextPage || data.nextPage <= page) break;
+      page = data.nextPage;
+    }
   }
 
   if (!profileId) {
-    throw new Error(createErr?.message || 'Could not resolve Supabase profile ID');
+    throw new Error('Could not resolve Supabase profile ID');
   }
 
-  const { data: upserted } = await supabaseAdmin
+  const { data: upserted, error: writeError } = await supabaseAdmin
     .from('profiles')
     .upsert(
       {
@@ -135,10 +143,8 @@ export async function resolveSupabaseProfileWithMeta(user: {
     .select('*')
     .single();
 
-  return {
-    profile: upserted || { id: profileId, email: normalizedEmail, full_name: user.fullName || null },
-    createdNow: true,
-  };
+  if (writeError || !upserted?.id) throw new Error('Profile write failed');
+  return { profile: upserted, createdNow: true };
 }
 
 export async function resolveSupabaseProfile(user: {

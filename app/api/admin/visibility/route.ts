@@ -18,10 +18,10 @@ export async function GET(req: NextRequest) {
         'Cache-Control': 'no-store, max-age=0',
       },
     });
-  } catch (err: any) {
+  } catch {
     return NextResponse.json(
-      { error: err?.message || 'Failed to load organic visibility metrics' },
-      { status: 500 }
+      { error: 'Could not refresh activity data. Please retry.' },
+      { status: 503 }
     );
   }
 }

@@ -1,22 +1,28 @@
 'use client';
 
-import { useEffect } from 'react';
+import ProfileSyncRetry from '@/components/ProfileSyncRetry';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { subscribeAuthState, syncFirebaseSession } from '@/lib/firebase/client';
 
 export default function AuthCallbackPage() {
   const router = useRouter();
+  const [retryPath, setRetryPath] = useState('');
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const requestedRedirect = params.get('redirect') || '/dashboard';
-    const safeRedirect = requestedRedirect.startsWith('/') ? requestedRedirect : '/dashboard';
+    const safeRedirect = /^\/(?![\\/])/.test(requestedRedirect) ? requestedRedirect : '/dashboard';
 
     const unsub = subscribeAuthState(async (user) => {
       if (user) {
-        await syncFirebaseSession(user);
-        router.replace(safeRedirect);
+        try {
+          await syncFirebaseSession(user);
+          router.replace(safeRedirect);
+        } catch {
+          setRetryPath(safeRedirect);
+        }
       } else {
         router.replace('/login');
       }
@@ -24,6 +30,8 @@ export default function AuthCallbackPage() {
 
     return () => unsub();
   }, [router]);
+
+  if (retryPath) return <ProfileSyncRetry destination={retryPath} />;
 
   return (
     <div className="flex min-h-[calc(100vh-4.5rem)] items-center justify-center bg-theme-bg text-theme-ink">

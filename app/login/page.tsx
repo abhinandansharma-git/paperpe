@@ -14,6 +14,7 @@ import {
 } from '@/lib/firebase/client';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { Mail, Lock, Loader2, Check, ArrowRight } from 'lucide-react';
+import ProfileSyncRetry from '@/components/ProfileSyncRetry';
 import BrandLogo from '@/components/BrandLogo';
 import OAuthButtons, { isFacebookOAuthEnabled, type OAuthProviderType } from '@/components/OAuthButtons';
 
@@ -23,6 +24,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [oauthLoading, setOauthLoading] = useState<OAuthProviderType | null>(null);
+  const [syncFailed, setSyncFailed] = useState(false);
   const [error, setError] = useState('');
   const [notFoundEmail, setNotFoundEmail] = useState('');
   const [notice, setNotice] = useState('');
@@ -33,7 +35,7 @@ export default function LoginPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const redirect = params.get('redirect');
-    if (redirect && redirect.startsWith('/')) {
+    if (redirect && /^\/(?![\\/])/.test(redirect)) {
       setRedirectPath(redirect);
     }
     const qEmail = params.get('email');
@@ -64,6 +66,7 @@ export default function LoginPage() {
       await signInWithEmail(cleanEmail, password);
       router.push(redirectPath);
     } catch (err: any) {
+      if (err?.code === 'paperpe/profile-sync') return setSyncFailed(true);
       const isUserMissing = err?.code === 'paperpe/user-not-found' || err?.code === 'auth/user-not-found';
       if (isUserMissing) {
         setError(`No account found for ${cleanEmail}. Switching you to Sign up...`);
@@ -99,11 +102,14 @@ export default function LoginPage() {
       }
       router.push(redirectPath);
     } catch (err: any) {
+      if (err?.code === 'paperpe/profile-sync') return setSyncFailed(true);
       const label = provider === 'facebook' ? 'Facebook' : 'Google';
       setError(formatFirebaseAuthError(err, `${label} sign-in failed. Please try again.`));
       setOauthLoading(null);
     }
   };
+
+  if (syncFailed) return <ProfileSyncRetry destination={redirectPath} />;
 
   return (
     <div className="grid min-h-[calc(100vh-4.5rem)] lg:grid-cols-2">

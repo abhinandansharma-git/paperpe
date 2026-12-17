@@ -14,29 +14,32 @@ export async function GET(req: NextRequest) {
   }
 
   const [
-    { data: orders },
-    { data: users },
-    { data: products },
+    { data: orders, error: ordersError },
+    { data: users, count: totalUsers, error: usersError },
+    { data: products, error: productsError },
   ] = await Promise.all([
     supabaseAdmin.from('orders').select('*, product:products(name, slug, file_url), user:profiles(full_name, email, phone)').order('created_at', { ascending: false }),
-    supabaseAdmin.from('profiles').select('*').order('created_at', { ascending: false }),
+    supabaseAdmin.from('profiles').select('*', { count: 'exact' }).order('created_at', { ascending: false }),
     supabaseAdmin.from('products').select('*').order('created_at', { ascending: false }),
   ]);
 
-  const paidOrders = (orders || []).filter((o: any) => o.status === 'paid');
+  if (ordersError || usersError || productsError || !orders || !users || !products || totalUsers == null) {
+    console.error('Admin stats query failed', { orders: ordersError?.code, profiles: usersError?.code, products: productsError?.code });
+    return NextResponse.json({ error: 'Admin stats are temporarily unavailable.' }, { status: 503 });
+  }
+
+  const paidOrders = orders.filter((o: any) => o.status === 'paid');
   const totalRevenue = paidOrders.reduce((sum: number, o: any) => sum + (o.amount || 0), 0);
   const pendingDeliveries = paidOrders.filter((o: any) => o.fulfillment_status !== 'delivered').length;
 
   return NextResponse.json({
-    orders: orders || [],
-    users: users || [],
-    products: products || [],
+    orders, users, products,
     stats: {
       totalRevenue,
       totalOrders: paidOrders.length,
-      totalUsers: (users || []).length,
-      totalProducts: (products || []).length,
-      pendingOrders: (orders || []).filter((o: any) => o.status === 'created').length,
+      totalUsers,
+      totalProducts: products.length,
+      pendingOrders: orders.filter((o: any) => o.status === 'created').length,
       pendingDeliveries,
     }
   });

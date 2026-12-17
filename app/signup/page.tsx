@@ -12,6 +12,7 @@ import {
   signUpWithEmail,
 } from '@/lib/firebase/client';
 import { Mail, Lock, User, Loader2, CheckCircle, Check, ArrowRight } from 'lucide-react';
+import ProfileSyncRetry from '@/components/ProfileSyncRetry';
 import BrandLogo from '@/components/BrandLogo';
 import OAuthButtons, { type OAuthProviderType } from '@/components/OAuthButtons';
 
@@ -22,6 +23,7 @@ export default function SignupPage() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [oauthLoading, setOauthLoading] = useState<OAuthProviderType | null>(null);
+  const [syncFailed, setSyncFailed] = useState(false);
   const [error, setError] = useState('');
   const [existsEmail, setExistsEmail] = useState('');
   const [switchedNotice, setSwitchedNotice] = useState('');
@@ -33,7 +35,7 @@ export default function SignupPage() {
     const qEmail = params.get('email');
     const reason = params.get('reason');
     const redirect = params.get('redirect');
-    if (redirect && redirect.startsWith('/')) {
+    if (redirect && /^\/(?![\\/])/.test(redirect)) {
       setRedirectPath(redirect);
     }
     if (qEmail) {
@@ -62,6 +64,7 @@ export default function SignupPage() {
       await signUpWithEmail(name, cleanEmail, password);
       setSuccess(true);
     } catch (err: any) {
+      if (err?.code === 'paperpe/profile-sync') return setSyncFailed(true);
       if (err?.code === 'auth/email-already-in-use') {
         setExistsEmail(cleanEmail);
       }
@@ -87,11 +90,14 @@ export default function SignupPage() {
       }
       router.push(redirectPath);
     } catch (err: any) {
+      if (err?.code === 'paperpe/profile-sync') return setSyncFailed(true);
       const label = provider === 'facebook' ? 'Facebook' : 'Google';
       setError(formatFirebaseAuthError(err, `${label} sign-in failed. Please try again.`));
       setOauthLoading(null);
     }
   };
+
+  if (syncFailed) return <ProfileSyncRetry destination={redirectPath} />;
 
   if (success) {
     return (
