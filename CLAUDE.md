@@ -17,7 +17,46 @@ India's first paper trading platform for MCX & F&O. Practice trading with ₹10 
 **Twitter:** @paperpe_in
 **Reddit:** r/PaperPe (https://www.reddit.com/r/PaperPe/) · u/Inside-Librarian-621
 
-## Current Progress: Robinhood Redesign, Multi-Domain SEO, Auth/Resend Emails & Nano Banana Social Infographics
+## Current progress — 17 December 2026
+
+### Release status
+
+Vercel marked [`8d79d27`](https://github.com/abhinandansharma-git/paperpe/commit/8d79d27f100926fa4f7490112785191bfa8ffba4) ready for production on 17 December. The [homepage](https://paperpe.in), [signup page](https://paperpe.in/signup) and [sender logo](https://paperpe.in/brand/bimi-logo.svg) returned HTTP 200. GitHub, Vercel, Firebase and Supabase were reachable.
+
+### Sender logo for `@paperpe.in`
+
+- **Live asset** — `public/brand/bimi-logo.svg` uses the black-and-gold PaperPe emblem on white without the wordmark. It passed the BIMI Group's SVG Tiny PS schema and circular crop checks. The live file matched the validated SVG.
+- **Delivery settings** — Resend verified SPF and DKIM. All 16 messages in the available DMARC report passed both. The owner chose to keep Resend, DNS and DMARC unchanged. The existing `default._bimi` record points to the logo.
+- **Gmail avatar pending** — DMARC remains in monitoring mode (`p=none`), and no mark certificate is published. [Gmail](https://workspaceupdates.googleblog.com/2024/09/gmail-additional-bimi-protections.html) requires a CMC or VMC and [DMARC enforcement](https://bimigroup.org/implementation-guide/) before the domain qualifies for a sender avatar.
+
+### Signup verification
+
+- **Production checks** (`e7ed6d8`) — All 131 desktop and mobile signup navigation checks passed in Chrome. These included both signup links on all 27 articles (108 clicks) and 23 other checks. Google opened the PaperPe sign-in screen from signup, login and indicator checkout on both layouts. Email validation and error handling passed with requests intercepted. No account was created or verification email sent.
+
+- **Blog signup flow** — All 27 articles end with **Create Free Account** → `/signup`, **Try Paper Trading** → `/trade` and **Join Telegram** → `https://t.me/paperpe_in`. More Guides remains a text link.
+- **Measurement** — Admin → Visibility → End-of-article buttons reports clicks, new profiles and signup rates over a rolling seven days. A new profile is credited to the last signup or trading click in the same tab within 30 minutes. Telegram measures outbound clicks only. Exclude paths starting with `/api/` from page-view queries on `organic_visits` to avoid counting button events as visits.
+- **Account recovery** (`c6a4ac7`) — Profile sync retries once and refreshes the Firebase token on HTTP 401. Users can retry with the existing account. Failed profile writes return an error. Admin reports distinguish zero registrations from unavailable or stale data and show today's IST count separately from the last 24 hours.
+- **Firebase configuration** (`60a7f72`) — [Live Firebase configuration](https://paperpe.in/__/firebase/init.json) returned HTTP 200 for project `paperpe-in`. Firebase authorizes `paperpe.in`, and the auth handler returned HTTP 200. Supabase Auth and zero-row queries on `profiles` and `organic_visits` also returned HTTP 200.
+- **Facebook Login** (`15690e7`) — Firebase has the provider enabled. Vercel Production did not list `NEXT_PUBLIC_ENABLE_FACEBOOK_OAUTH`, and the button was absent from signup, login and indicator checkout. Meta Security Centre showed **Eligible for verification** and **Start verification**. Public access remains unconfirmed. See [Facebook Login setup](docs/ops/facebook-login.md).
+- **Distribution** (`9c26b18`, `a5a387c`) — Shipped the social hub, campaign attribution, RSS and LLM reference routes. The seven-day Practice Week kit includes [the offline planner](PaperPe-Reach/Start.html) and [campaign tracker](PaperPe-Reach/Tracking.csv).
+- **Local verification** — The production build generated 113 pages. Commerce, simulated auth and attribution, SEO and distribution tests passed. Coverage included 70 sitemap URLs, 27 articles, 74 FAQ pairs, 23 calculator subdomains and 58 campaign destinations.
+
+### Signup baseline before the article button change
+
+The owner's read-only checks compared the same time window on both days. Page views include repeat visits.
+
+| Metric through 13:49:58 IST | 16 Dec 2026 | 17 Dec 2026 |
+| --- | ---: | ---: |
+| Page views | 118 | 61 |
+| Signup page views | 14 | 1 |
+| Login page views | 3 | 12 |
+| New Firebase accounts | 5 | 0 |
+| New Supabase profiles | 5 | 0 |
+| Paper trades | 0 | 0 |
+
+One account signed in on 17 December by the cutoff. Firebase and Supabase agreed on new account counts. The cause of the decline is unconfirmed. Compare equivalent IST windows after seven full days of button tracking.
+
+### Project overview
 
 All public pages, 22 trading & wealth calculators, auth flows (navbar user menu, email-not-found signup switch, hardcoded `data.abhinandan73@gmail.com` admin nav & profile enforcement, and Resend-powered password reset), Robinhood-themed transactional emails & `/admin` branded Resend replies, real-time Organic Visibility dashboard (`Admin -> visibility`) + first-party subdomain analytics beacon (`organic_visits`), contact desk (with Instagram, Telegram, Facebook & X app icons), PaperPe Academy (`/learn` with 6 tracks, 18 interactive lessons, 3 live sandboxes, quizzes & Hindi guides), **AI Trading OS** (Interactive Candlestick+VWAP+RSI(14) Chart with Click-a-Candle AI X-Ray, Historical Replay Mode, Option Chain Click-to-Trade + Live Expiry Payoff Curve, AI Trading Coach, Mistake Detector, Personal Rule Lockout Mode, Emotion Tracker, Daily Challenges, Fitbit-style `/journal` with Shareable Discipline Scorecard PNG + Sunday AI Coach Digest, live `/analytics`, and risk-adjusted `/contests` + `/leaderboard` Community Battles synced to Supabase `paper_trades`), blog routes, and admin dashboard use the Robinhood-inspired editorial design system with Light & Dark themes, unified `logo_cleaned.png` PaperPe branding, dynamic host-aware sitemaps/SEO across all 23 calculator subdomains, Firebase Auth (`paperpe-in`) synced to Supabase Postgres (`zsxubslaqamfsovkbxhi`), and synchronized 4x-daily social automation (**9:07 AM IST** 3-slide Carousel post, **1:00 PM IST** Reel/Short, **5:30 PM IST** 3-slide Carousel post, and **9:00 PM IST** Reel/Short across 20 non-repeating post topics + Days 1–28 Reels on Instagram Feed/Reels/Story + Facebook Page + YouTube Shorts `@PaperPe_in` with Education SEO tags + Telegram `@paperpe_in` + public RSS feeds at `/api/social/rss`; IFTTT X/Reddit applets disconnected Dec 16, 2026) — deployed live on Vercel (`https://paperpe.in`, updated via Razorpay webhook + P0–P3 trust, realism, Lightweight Charts, live screener, backtester & AEO/SEO/GEO upgrades) and backed by `abhinandansharma-git/paperpe` (`master`).
 
@@ -67,8 +106,9 @@ All public pages, 22 trading & wealth calculators, auth flows (navbar user menu,
 - [x] **P0–P3 Trust, Realism Engine, Lightweight Charts, Backtester, Live Screener & Campus Rooms (`61a9e19`, `ff71e67`)** — Added delayed-feed provenance + founder identity on `/about`, `SiteFooter.tsx`, `/trade`, and updated Privacy (`December 2026` + Firebase Auth) & homepage (`65/30` lots, `22+` tools, MCX & weekly-options headline); removed unimported legacy landing components; added `simulateOrderExecution` (slippage/spread/depth caps), short-option SPAN + MTM margin shock, `AUTO_MIS_1515` replay square-off & `computeOptionExpirySettlement` (ITM/OTM); unified `Ready to Go Live` meter (`≥ 25` closed trades + `/learn#readiness` checklist) + `consistencyStreakDays` across `lib/trading/coach.ts`, `/analytics`, `/learn`, and `/trade`; replaced mock `/charts` with `lightweight-charts` (`components/trading/LightweightProChart.tsx`, H-Lines, Trendlines, `5m/15m/1h/1d`, X-Ray) + `lib/trading/backtest.ts` + synced `/alerts` (`lib/trading/alerts-store.ts`); launched Campus/Creator Contest Rooms (`/contests?room=CODE`, `/trade?room=CODE`, `/api/battles?room=CODE`), 10 NSE desk equities, and real Yahoo OHLCV RSI(14)/MACD `/api/screener` across 16 NIFTY stocks.
 - [x] **End-to-End Security, Payment & RLS Hardening + Social Backfill + Digital Product Packages + Live Sitemap/GSC Audit (`b7d29a7`, `74b554b`)** — Added authoritative Razorpay order/payment validation (`lib/commerce/razorpay.ts`, `validateAuthoritativeRazorpayRecord` in `lib/commerce/checkout.js`, `lib/commerce/orders.ts`, `/api/payment/verify`, `/api/payment/webhook`) and removed unused legacy `app/api/payment/route.ts`; hardened `app/api/trade/route.ts` with server-side execution price bands, virtual margin checks (`computeServerAvailableMargin`), bounded quantities (`1..50,000`), atomic `.eq('status', 'OPEN')` close lock (`409`), and full closed-trade balance reconciliation; enforced `emailVerified` and newly-created-profile checks across `lib/firebase/server.ts`, `/api/auth/sync`, `/api/account/me`, and `/api/download/[orderId]` (pre-insert `10`-download quota & fail-closed logging); sanitized upload filenames + UUID `productId` (`/api/admin/upload`), restricted `/api/nse` to the 4 index symbols, used `crypto.timingSafeEqual` + masked `500`s on `/api/email/send`, and suppressed `x-error` noise when direct Twitter env keys are absent (`/api/instagram/post`). Executed `supabase/migrations/004_security_rls_hardening.sql` live on `zsxubslaqamfsovkbxhi` (RLS enabled on `social_posts`, dropped public `products` `SELECT` policy, revoked `file_url` grants; live `anon` probe verified `401` on `social_posts` & `0` rows across `products`/sensitive tables; `npm test` `12/12`, `tsc`, and `next build` `78/78` passing). Uploaded and verified signed download URLs for all 5 indicator `.zip` packages (`aria-supreme.zip`, `oi-pulse.zip`, `fear-greed.zip`, `smart-sr.zip`, `complete-bundle.zip`) in private Supabase `products` Storage; backfilled missing channels on `day-9-expiry-max-pain`, `day-10-pcr-bull-trap`, `day-6-drawdown-math`, and Dec 16 `day-12-options-greeks-iv-crush` (`ig-reel-story` + `tg-reel` `1341`), and updated `app/api/instagram/reel/route.ts` with Supabase CDN edge range pre-warming + a wall-clock `49s` Meta video polling budget inside Vercel's `60s` limit. Verified live reachability (`75/75` `sitemap.xml` URLs + `24/24` `sitemap-index.xml` child sitemaps returning `HTTP 200`; `/alerts`, `/analytics`, `/journal` intentionally `noindex: true` in `catalog.ts`) and live Google Search Console (`Dec 15, 2026` `Success` on `sitemap-index.xml` 115 pages & `sitemap.xml` 75 pages; `106` indexed, `108` not indexed including `36` Discovered + `8` Crawled; `/contests`, `/about`, and `/learn` confirmed `URL is on Google`).
 - [x] **AEO, SEO & GEO Architecture Upgrade (Waves 1–3: `167c768`, `199e9b4`, `add806e`, `af42d53`, `0ac841a`)** — Updated stale `75/35/65` NSE lot sizes to `65/30/60` across `app/tools/margin`, `app/tools/position-size`, `app/options-pl-calculator`, `app/brokerage-calculator` (consolidated via `noindex`), and all English + Hindi guides in `app/blog/posts.ts`; rewrote `public/llms.txt` and added `public/llms-full.txt` + `<link rel="alternate" type="text/plain">` discovery in `app/layout.tsx` + explicit AI crawler directives (`OAI-SearchBot`, `ChatGPT-User`, `PerplexityBot`, `Google-Extended`, `ClaudeBot`, `Applebot-Extended`) in `app/robots.txt/route.ts`; built `lib/seo/schemas.ts` & upgraded `components/RouteSeoShell.tsx` enriching `Organization` (`founder`, `contactPoint`, 6-channel `sameAs`), `SoftwareApplication`/`WebApplication`/`ItemList`/`Course`/`AboutPage`/`FAQPage`/`BreadcrumbList` across `/`, `/trade`, `/learn`, `/indicators`, `/about`, `/brokers`, `/options`, `/charts`, `/screener`, `/contests`, `/leaderboard`, all `17` `/tools/*` calculator subdomains + `5` market-intel pages (`/today`, `/mood`, `/news`, `/events`, `/insider`) with visible Formulas & Quick Answers FAQ sections; added semantic `<table>` comparison + indexable FAQ DOM on `/`; deduplicated blog/tools `BreadcrumbList` (`app/blog/layout.tsx` -> `app/blog/page.tsx`, `app/tools/layout.tsx` -> `app/tools/page.tsx`) and added visible `Abhinandan Sharma` E-E-A-T byline, Quick Answer summary card, and `@paperpe_in` Telegram CTA across `/blog/[slug]`.
-- [x] **Telegram Community CTAs & Live Morning/Closing Briefs + Platform Citations, Reddit & Bing/GSC (`f7e9ee5`, `2e3f5da`, `49bdf93` + Dec 17 Community & Launch Setup)** — Added `Join @paperpe_in Telegram` links across `components/SiteFooter.tsx`, `components/seo/PaperPeProofBand.tsx` (`/max-pain`, `/pcr`, `/tools`, calculators & top blogs), `components/RouteSeoShell.tsx` (17 calculator subdomains + 5 market-intel pages), `/trade` toolbar (`@paperpe_in Briefs`), and `/blog/[slug]`; upgraded `app/api/telegram/post/route.ts` with live parallel NIFTY 50, BANKNIFTY, India VIX (1-SD daily range pts), and NIFTY PCR/Max Pain snapshots, canonical subdomain links (`maxpain.paperpe.in`, `pcr.paperpe.in`, `vix.paperpe.in`, `brokerage.paperpe.in`, `position-size.paperpe.in`, `payoff.paperpe.in`), and `crypto.timingSafeEqual` `CRON_SECRET` validation; published the official PaperPe intro + social channel directory to `@paperpe_in` (`message_id: 1342`) and as a YouTube `@PaperPe_in` Community Post (`youtube.com/post/Ugkxgrk3EpZXsOiyVEpg59PKkF2g2zYnthwN`). Launched `r/PaperPe` (`reddit.com/r/PaperPe/`), published & pinned the welcome post under **Community highlights** (`1ymw164`), and actively engaged in `r/IndianStreetBets` (`1ymel7b`, mod-approved educational NIFTY options math thread with zero-link replies to `OptionsPassport`, `Dry-Lemon2391`, and `TimeVendor`). Archived/removed IFTTT X applets (`YNcdsLXF`, `zYDApErm`, after IFTTT hit `1,000/1,000` free credits), cleaned IFTTT references across `lib/analytics/visibility.ts`, `components/OrganicVisibilityPanel.tsx`, and `app/api/social/rss/route.ts`, claimed & configured `paperpe.in` on Trustpilot Business (`trustpilot.com/review/paperpe.in`), scheduled Product Hunt launch (`producthunt.com/posts/paperpe/edit` — Dec 17, 2026 12:01 AM PST with 4 gallery images, description & maker first comment), submitted PaperPe to AlternativeTo (`alternativeto.net/software/paperpe/`, ID `678ef891-1d6f-4d9b-be5b-3747e0c3a3f5`, pending review), confirmed `margin.paperpe.in/` + `paperpe.in/trade` as `URL is on Google` + requested GSC indexing for `/tools/brokerage`, `/tools/vix-range`, and `calculators.paperpe.in/tools/margin`, and imported/verified `https://paperpe.in/` in **Bing Webmaster Tools** via GSC (`sitemap.xml` `75` URLs + `sitemap-index.xml` `24` child sitemaps both `Success` on Dec 16, 2026, plus 5 priority URLs submitted). (TradingView Basic plan blocks public Pine Script publishing.)
-- [x] **Social Hub `/connect`, Campaign Attribution, IndexNow & Automated SEO/Distribution Suites** — Added `app/connect/page.tsx` (`lib/social/profiles.ts`, `lib/social/links.ts`, `components/ShareResource.tsx`), UTM campaign tracking (`lib/analytics/campaigns.ts`, `app/api/analytics/visit/route.ts`, `app/api/instagram/*`, `app/api/telegram/post/route.ts`, `components/OrganicVisibilityPanel.tsx`), dynamic RSS/LLM routes (`app/feed.xml/route.ts`, `app/llms.txt/route.ts`, `app/llms-full.txt/route.ts`, replacing static `public/llms*.txt`), IndexNow verification & CLI (`public/d47c05464ea85fce5d95c92837763dbd.txt`, `scripts/indexnow.mjs`, `scripts/reach-kit.mjs`), `lib/seo/reference.ts`, and automated test suites `tests/run-seo-tests.mjs` (`70` sitemap URLs, `27` articles, `74` FAQ pairs, `23` calculator subdomains) & `tests/run-distribution-tests.mjs` (`58` post & reel campaign destinations) alongside `tsc`, `npm test` `12/12`, and `next build` `112` pages passing.
+- [x] **Telegram Community CTAs & Live Morning/Closing Briefs + Platform Citations, Reddit & Bing/GSC (`f7e9ee5`, `2e3f5da`, `49bdf93` + Dec 17 Community & Launch Setup)** — Added `Join @paperpe_in Telegram` links across `components/SiteFooter.tsx`, `components/seo/PaperPeProofBand.tsx` (`/max-pain`, `/pcr`, `/tools`, calculators & top blogs), `components/RouteSeoShell.tsx` (17 calculator subdomains + 5 market-intel pages), `/trade` toolbar (`@paperpe_in Briefs`), and `/blog/[slug]`; upgraded `app/api/telegram/post/route.ts` with live parallel NIFTY 50, BANKNIFTY, India VIX (1-SD daily range pts), and NIFTY PCR/Max Pain snapshots, canonical subdomain links (`maxpain.paperpe.in`, `pcr.paperpe.in`, `vix.paperpe.in`, `brokerage.paperpe.in`, `position-size.paperpe.in`, `payoff.paperpe.in`), and `crypto.timingSafeEqual` `CRON_SECRET` validation; published the official PaperPe intro + social channel directory to `@paperpe_in` (`message_id: 1342`) and as a YouTube `@PaperPe_in` Community Post (`youtube.com/post/Ugkxgrk3EpZXsOiyVEpg59PKkF2g2zYnthwN`). Launched `r/PaperPe` (`reddit.com/r/PaperPe/`), published & pinned the welcome post under **Community highlights** (`1ymw164`), and actively engaged in `r/IndianStreetBets` (`1ymel7b`, mod-approved educational NIFTY options math thread with zero-link replies to `OptionsPassport`, `Old-Hope4634`, `Dry-Lemon2391`, and `TimeVendor`, `17` live comments). Backfilled `day-13-mcx-goldm-crude` Instagram Reel (`reel/DhDR3zxwMW4/`), Instagram Story (`17926211403462909`), and Telegram `1348` log alongside Dec 17 posts (`direction-right-still-lost` & `energy-defense-pillars`), and sorted `saved-posts/` into `uploaded/` (`14` MP4s `reel-0`–`day-13`, `70` JPEGs) and `post repo/` (`15` MP4s `day-14`–`day-28`, `69` JPEGs — **7.5 days** of Reels covered through Dec 24 night, plus endless live Satori carousels on cron). Archived/removed IFTTT X applets (`YNcdsLXF`, `zYDApErm`, after IFTTT hit `1,000/1,000` free credits), cleaned IFTTT references across `lib/analytics/visibility.ts`, `components/OrganicVisibilityPanel.tsx`, and `app/api/social/rss/route.ts`, claimed & configured `paperpe.in` on Trustpilot Business (`trustpilot.com/review/paperpe.in`), scheduled Product Hunt launch (`producthunt.com/posts/paperpe/edit` — Dec 17, 2026 12:01 AM PST with 4 gallery images, description & maker first comment), submitted PaperPe to AlternativeTo (`alternativeto.net/software/paperpe/`, ID `678ef891-1d6f-4d9b-be5b-3747e0c3a3f5`, pending review), confirmed `margin.paperpe.in/` + `paperpe.in/trade` as `URL is on Google` + requested GSC indexing for `/tools/brokerage`, `/tools/vix-range`, and `calculators.paperpe.in/tools/margin`, and imported/verified `https://paperpe.in/` in **Bing Webmaster Tools** via GSC (`sitemap.xml` `75` URLs + `sitemap-index.xml` `24` child sitemaps both `Success` on Dec 16, 2026, plus 5 priority URLs submitted). (TradingView Basic plan blocks public Pine Script publishing.)
+- [x] **Social Hub `/connect`, Campaign Attribution, IndexNow & Automated SEO/Distribution Suites (`9c26b18`)** — Added `app/connect/page.tsx` (`lib/social/profiles.ts`, `lib/social/links.ts`, `components/ShareResource.tsx`), UTM campaign tracking (`lib/analytics/campaigns.ts`, `app/api/analytics/visit/route.ts`, `app/api/instagram/*`, `app/api/telegram/post/route.ts`, `components/OrganicVisibilityPanel.tsx`), dynamic RSS/LLM routes (`app/feed.xml/route.ts`, `app/llms.txt/route.ts`, `app/llms-full.txt/route.ts`, replacing static `public/llms*.txt`), IndexNow verification & CLI (`public/d47c05464ea85fce5d95c92837763dbd.txt`, `scripts/indexnow.mjs`, `scripts/reach-kit.mjs`), `lib/seo/reference.ts`, and automated test suites `tests/run-seo-tests.mjs` (`70` sitemap URLs, `27` articles, `74` FAQ pairs, `23` calculator subdomains) & `tests/run-distribution-tests.mjs` (`58` post & reel campaign destinations) alongside `tsc`, `npm test` `12/12`, and `next build` `112` pages passing.
+- [x] **Supabase IST Generated Timestamp Columns (`0cdd115`)** — Added `supabase/migrations/005_ist_timestamp_columns.sql` and executed live on `zsxubslaqamfsovkbxhi` adding stored `TIMESTAMP` columns in `Asia/Kolkata` (`created_at_ist`, `closed_at_ist`, `posted_at_ist`) across `profiles`, `users`, `paper_trades`, `orders`, `social_posts`, and `waitlist` while preserving UTC `TIMESTAMPTZ` columns for app queries.
 - [x] **Unified `@paperpe.in` Email Brand Logo, BIMI DNS & Full Lifecycle Suite (`9dfda5a`)** — Created BIMI Tiny PS 1.2 logo `public/brand/bimi-logo.svg` + added `default._bimi.paperpe.in` TXT record (`v=BIMI1; l=https://paperpe.in/brand/bimi-logo.svg;`) via Vercel DNS; unified `purchaseEmail`, `newsletterEmail`, and `promoEmail` onto `wrapBrandEmailLayout()` so every `@paperpe.in` email carries the PaperPe Obsidian header & logo (`logo-mark.png`); added missing lifecycle templates (`orderDeliveredEmail`, `paymentFailedEmail`, `waitlistConfirmationEmail`, `supportTicketReplyEmail`, `contestBadgeEmail`) in `lib/email/templates.ts`; expanded role senders (`hello@`, `support@`, `office@`, `billing@`, `founder@`, `partners@`, `admin@`, `security@`, `legal@`, `press@`, `noreply@`) in `lib/email/addresses.ts` + `/admin -> Email` composer + `/api/email/send`; and wired automatic emails on `/api/waitlist`, `/api/admin/orders` (`delivered`), and `/api/payment/webhook` (`payment.failed`).
 - [x] **Sign in with Facebook OAuth & Custom `paperpe.in` Auth Domain (`5c45d20`, `5fc2f62`, `d28d6c8`)** — Added `FacebookAuthProvider`, `signInWithFacebook()`, shared `signInWithOAuthProvider()`, and `auth/account-exists-with-different-credential` error messaging in `lib/firebase/client.ts`; routed Firebase Auth through `paperpe.in/__/auth/*` via `next.config.js` rewrites & dynamic `authDomain` (`resolveFirebaseAuthDomain`) so Google Sign-In displays `to continue to paperpe.in`; configured Google Auth Platform Branding (`PaperPe`) + Web Client `https://paperpe.in/__/auth/handler`; created `components/OAuthButtons.tsx` across `app/login/page.tsx`, `app/signup/page.tsx`, and `app/indicators/page.tsx`; enabled **Facebook** provider in Firebase (`paperpe-in`) & saved Meta redirect URIs on `1901643440992501`, and gated the visible Facebook button behind `NEXT_PUBLIC_ENABLE_FACEBOOK_OAUTH=true` until Meta Business Verification (`paperpe_in` `2323795821446617`) completes.
 - [x] **Homepage, Commerce, Account & Admin** — `app/page.tsx`, `app/indicators/page.tsx` (Razorpay + Supabase), `app/dashboard/page.tsx`, `app/trade/page.tsx`, and `app/admin/page.tsx`
@@ -76,11 +116,14 @@ All public pages, 22 trading & wealth calculators, auth flows (navbar user menu,
 - [x] **Education, Market Views, Auth & Legal** — `charts`, `options`, `screener`, `today`, `mood`, `news`, `events`, `insider`, `leaderboard`, `contests`, `journal`, `analytics`, `alerts`, `brokers`, `learn`, `blog`, `blog/[slug]`, `login`, `signup`, `forgot-password`, `auth/callback`, `about`, `support`, `legal/*`
 
 ### Remaining / Next:
-1. Optionally notify IndexNow (`node scripts/indexnow.mjs --submit`) once the deployment is live, and monitor Days 13–28 Reel & Carousel crons, Product Hunt launch (Dec 17, 2026 12:01 AM PST), and AlternativeTo approval; optionally add X API credentials (or native X scheduler), `GEMINI_API_KEY`, or a non-expiring Business System User Meta token (`instagram_manage_insights`). (IFTTT X/Twitter & Reddit removed on Dec 16, 2026 after exhausting free IFTTT credits; `/admin -> visibility` updated accordingly.)
-2. Finish optional manual branding uploads & OAuth toggle: upload `public/brand/oauth-logo.png` + click **Verify branding** in Google Cloud Auth Branding (`paperpe-in`), upload `public/brand/trustpilot-logo-400x300.png` in Trustpilot Business, and set `NEXT_PUBLIC_ENABLE_FACEBOOK_OAUTH=true` once Meta Business Verification (`paperpe_in` `2323795821446617`) completes.
-3. Optionally collect & curate real trader replies from `hello@paperpe.in` (or Trustpilot/G2 verified profile) into `PaperPeProofBand.tsx` once genuine user reviews arrive, and run one end-to-end live/test checkout → `/dashboard` `.zip` download verification.
-4. Monitor Google Search Console (`paperpe.in` Domain property) + Bing Webmaster Tools (`https://paperpe.in/`) as `"Page with redirect"` (`5` pages, `Started`) validation completes and the `36` *Discovered - currently not indexed* / `8` *Crawled - currently not indexed* URLs move into the index.
-5. Next simulator upgrades: optional Gemini natural-language deep-dive on top of deterministic AI Coach metrics (`GEMINI_API_KEY`) and TradingView Pine Script webhook bridge.
+1. Check the trading and Telegram links on [a published article](https://paperpe.in/blog/nifty-options-trading). Complete an end-to-end signup from the article with a test account, verify email delivery and confirm Admin > Visibility credits exactly one new profile.
+2. Review the seven-day button report alongside signup page views, distinct browser IDs and registrations. Use the read-only scripts below to compare today's activity with yesterday through the same time in India.
+3. Keep public Facebook Login disabled until Meta confirms access to `email` and `public_profile`. Then enable the flag in Vercel Production, rebuild and test with an account without an app role.
+4. Optionally notify IndexNow (`node scripts/indexnow.mjs --submit`) for updated URLs. Monitor Days 14–28 Reel & Carousel crons (covered through Dec 24 night — render & upload `day-29+` Reels before Dec 25), Product Hunt launch (Dec 17, 2026 12:01 AM PST), and AlternativeTo approval; optionally add X API credentials (or native X scheduler), `GEMINI_API_KEY`, or a non-expiring Business System User Meta token (`instagram_manage_insights`). (IFTTT X/Twitter & Reddit removed on Dec 16, 2026 after exhausting free IFTTT credits; `/admin -> visibility` updated accordingly.)
+5. Finish optional branding uploads. Upload `public/brand/oauth-logo.png` and select **Verify branding** in Google Cloud Auth Branding (`paperpe-in`). Upload `public/brand/trustpilot-logo-400x300.png` in Trustpilot Business.
+6. Optionally collect & curate real trader replies from `hello@paperpe.in` (or Trustpilot/G2 verified profile) into `PaperPeProofBand.tsx` once genuine user reviews arrive, and run one end-to-end live/test checkout → `/dashboard` `.zip` download verification.
+7. Monitor Google Search Console (`paperpe.in` Domain property) + Bing Webmaster Tools (`https://paperpe.in/`) as `"Page with redirect"` (`5` pages, `Started`) validation completes and the `36` *Discovered - currently not indexed* / `8` *Crawled - currently not indexed* URLs move into the index.
+8. Next simulator upgrades: optional Gemini natural-language deep-dive on top of deterministic AI Coach metrics (`GEMINI_API_KEY`) and TradingView Pine Script webhook bridge.
 
 ### Design Philosophy
 **Robinhood-inspired Editorial Finance + High-Contrast Clarity**
@@ -95,7 +138,7 @@ All public pages, 22 trading & wealth calculators, auth flows (navbar user menu,
 - **Language:** TypeScript
 - **Styling:** Tailwind CSS (`darkMode: 'class'`) + CSS custom properties
 - **Database:** Supabase PostgreSQL (`zsxubslaqamfsovkbxhi`)
-- **Authentication:** Firebase Auth (`paperpe-in` — Google OAuth, Facebook OAuth & Email/Password) synced to Supabase `profiles`
+- **Authentication** — Firebase Auth (`paperpe-in`) syncs Google and email/password accounts to Supabase `profiles`. Facebook Login is feature-flagged.
 - **Payments:** Razorpay (`app/api/payment/*`)
 
 ## Key Files
@@ -105,14 +148,14 @@ middleware.ts             # Rate limits, auth checks, & 23 calculator subdomain 
 vercel.json               # Telegram M-F crons + 4x daily IST crons: 9:07 AM post, 1:00 PM Reel, 5:30 PM post, 9:00 PM Reel
 public/fonts/             # Bundled Geist & GeistMono TTF fonts for Satori serverless rendering
 public/social/plates/     # 6 custom 1080x1350 Nano Banana backdrop plates (sky-bull, bear-alert, emerald-bull, chalk-slate, color-tiles, neon-growth)
-saved-posts/              # Local archives split into uploaded/ (reel-0..day-7, Dec 9-12 & preview JPEGs) and post repo/ (day-8..28 Reels + Dec 14-24 JPEGs)
+saved-posts/              # Local archives split into uploaded/ (reel-0..day-13, 14 MP4s & 70 JPEGs) and post repo/ (day-14..28 Reels, 15 MP4s & 69 JPEGs through Dec 24)
 agents/social/twitter.ts  # X (@paperpe_in) OAuth 1.0a media upload & tweet publisher adapter
 agents/social/youtube.ts  # YouTube Shorts (@PaperPe_in) OAuth refresh & resumable MP4 uploader
 scripts/youtube-oauth.mjs # One-shot local OAuth flow saving YOUTUBE_REFRESH_TOKEN to .env.local
 app/
 ├── layout.tsx            # Root layout, anti-flash theme script, Organization/WebSite JSON-LD, GSC meta support
 ├── robots.txt/           # Dynamic host-aware robots.txt route handler
-├── sitemap.xml/          # Dynamic host-aware sitemap (75 URLs on main domain, scoped per subdomain)
+├── sitemap.xml/          # Dynamic host-aware sitemap (70 URLs on main domain, scoped per subdomain)
 ├── sitemap-index.xml/    # Master sitemap index covering paperpe.in + all 23 subdomains
 ├── globals.css           # Light (:root) & Dark (html.dark) CSS vars + .rh-* utilities
 ├── page.tsx              # Redesigned landing page
@@ -136,12 +179,16 @@ components/
 ├── ContactDesk.tsx       # Department-routed message composer, FAQs & branded social channels
 ├── OrganicTracker.tsx    # Silent first-party organic pageview & referrer beacon (app/layout.tsx)
 ├── OAuthButtons.tsx      # Shared Google + Facebook OAuth sign-in buttons
+├── ArticleActions.tsx     # End-of-article signup, trading and Telegram links
+├── ProfileSyncRetry.tsx   # Recover a profile with an existing Firebase account
 ├── OrganicVisibilityPanel.tsx # Real-time Organic Visibility dashboard panel (Admin -> visibility)
 ├── SiteNav.tsx           # Active navbar + BrandLogo + Light/Dark toggle + Admin shortcut
 └── SiteFooter.tsx        # Active theme-aware footer + all 23 subdomain crawl links
 
 lib/
 ├── analytics/visibility.ts # Real-time multi-channel IG/FB/YT/TG/Supabase visibility aggregator
+├── analytics/blog-actions.ts # Temporary click IDs and article attribution window
+├── firebase/public-config.ts # Browser-visible Firebase configuration
 ├── email/templates.ts    # Obsidian/#CCFF00 PaperPe HTML templates (welcomeEmail, passwordResetEmail, brandedMessageEmail, etc.)
 ├── firebase/client.ts    # Firebase Auth client helpers + /api/auth/sync session cookie bridge
 ├── firebase/server.ts    # RS256 Firebase JWKS auth, Supabase profile sync & Identity Toolkit reset links
@@ -155,17 +202,31 @@ lib/
 └── supabase.ts           # Supabase client + cleanEnv + isSupabaseConfigured safe fallback
 
 tests/
-└── run-commerce-tests.mjs # Commerce & admin fulfillment tests
+├── run-auth-tests.mjs        # Firebase and Supabase sync, recovery and admin counts
+├── run-blog-actions-tests.mjs # Click deduplication, expiry, registration credit and page-view isolation
+├── run-commerce-tests.mjs    # Commerce and admin fulfillment
+├── run-seo-tests.mjs         # Sitemap, metadata, schema, article buttons and subdomains
+└── run-distribution-tests.mjs # Campaign attribution and social destinations
 ```
 
 ## Commands
-Run commands from inside the nested project root (`D:\Antigravity\paperpe-master\paperpe-master`):
+Run from the nested project root (`D:\Antigravity\paperpe-master\paperpe-master`). Build before running the SEO and distribution suites.
 ```bash
-npm run dev       # Dev server (http://localhost:3001)
-npm test          # Commerce unit tests (12/12 passing)
-npm run test:seo  # End-to-end SEO suite (70 sitemap URLs, 27 articles, 74 FAQ pairs, 23 subdomains passing)
-npx tsc --noEmit  # TypeScript check (passing)
-npm run build     # Production build (112 static/SSG pages + dynamic/API routes passing)
+npm run dev                 # Local app at http://localhost:3001
+npm test                    # Commerce
+npm run test:auth           # Account recovery and article attribution
+npx tsc --noEmit            # TypeScript
+npm run build               # Production build
+npm run test:seo
+npm run test:distribution
+```
+
+### Read-only production checks
+Run in a network-enabled terminal with the project's ignored `.env.local`. Both scripts print aggregate results. Treat `UNAVAILABLE` as unknown.
+
+```bash
+node scripts/check-account-activity.mjs  # Firebase, Supabase, routes and page counts
+node scripts/check-signup-paths.mjs      # Main-domain browser counts and consecutive page views
 ```
 
 ## Owner
