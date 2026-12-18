@@ -23,23 +23,20 @@ export function ReelCoverElement({
         height: '1920px',
         display: 'flex',
         flexDirection: 'column',
-        justifyContent: 'center',
+        justifyContent: 'space-between',
         alignItems: 'center',
         backgroundColor: '#060B09',
         backgroundImage:
           'radial-gradient(circle at 50% 28%, rgba(16, 185, 129, 0.28) 0%, rgba(6, 11, 9, 0) 62%), radial-gradient(circle at 80% 78%, rgba(204, 255, 0, 0.14) 0%, rgba(6, 11, 9, 0) 55%)',
         fontFamily: 'Geist',
-        position: 'relative',
-        padding: '80px',
+        paddingTop: '200px',
+        paddingBottom: '200px',
       }}
     >
       <div
         style={{
-          position: 'absolute',
-          top: '210px',
           display: 'flex',
           alignItems: 'center',
-          gap: '12px',
           padding: '12px 26px',
           borderRadius: '9999px',
           backgroundColor: 'rgba(16, 185, 129, 0.14)',
@@ -57,11 +54,11 @@ export function ReelCoverElement({
       <div
         style={{
           width: '920px',
-          minHeight: '860px',
+          height: '880px',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          padding: '54px',
+          padding: '50px',
           borderRadius: '38px',
           backgroundColor: 'rgba(13, 24, 19, 0.94)',
           border: '3px solid #10B981',
@@ -172,8 +169,7 @@ export function ReelCoverElement({
 
       <div
         style={{
-          position: 'absolute',
-          bottom: '210px',
+          display: 'flex',
           color: '#9CA3AF',
           fontSize: '24px',
           fontWeight: 600,
