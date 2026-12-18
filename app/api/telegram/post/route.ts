@@ -161,7 +161,7 @@ ${expiryAlert ? expiryAlert + '\n' : ''}${todayEvents ? todayEvents + '\n' : ''}
 🧪 <b>Practice Risk-Free (₹10L Virtual + AI Coach)</b>
 👉 ${taggedTool('/trade', 'morning')}
 
-<i>All tools are ₹0 free forever. No broker login required.</i>
+<i>All tools are ₹0 free forever. No broker login required. Forward this pre-market brief to a trading friend · @paperpe_in</i>
 
 #NIFTY #BankNifty #OptionsTrading #FnO #PaperPe`;
 }
@@ -187,7 +187,7 @@ Did brokerage, STT, or slippage eat into your intraday edge today?
 📊 Options P&amp;L Payoff Matrix
 👉 ${taggedTool('/options-pl-calculator', 'evening')}
 
-<i>₹0 forever. Zero login. Built for Indian F&amp;O &amp; MCX learners.</i>
+<i>₹0 forever. Zero login. Forward this closing check to a friend who overtrades · @paperpe_in</i>
 
 #Trading #OptionsTrading #NIFTY #FnO #PaperPe`;
 }

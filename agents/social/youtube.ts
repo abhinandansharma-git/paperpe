@@ -43,13 +43,17 @@ export interface YouTubeUploadResult {
 }
 
 const DEFAULT_YT_TAGS = [
-  'PaperPe',
-  'Nifty50',
+  'Nifty Options Trading',
+  'Bank Nifty',
+  'Intraday Trading India',
+  'Option Trading for Beginners',
+  'Share Market India',
   'OptionsTradingIndia',
+  'Nifty50',
   'StockMarketIndia',
-  'NSE',
   'TradingPsychology',
   'RiskManagement',
+  'PaperPe',
   'Shorts',
 ];
 
@@ -98,11 +102,11 @@ export async function uploadYouTubeShortFromUrl(opts: {
       : `${baseTitle.slice(0, 91).trimEnd()} #Shorts`;
 
     const cleanDesc = opts.description.trim();
-    const ctaSuffix = '\n\nPractice free NSE F&O & MCX with ₹10L virtual capital on paperpe.in — Subscribe for daily 60s Indian market lessons.';
+    const ctaSuffix = '\n\nSubscribe for daily 60s Indian market & F&O math breakdowns — PaperPe';
     const withCta = /subscribe/i.test(cleanDesc) ? cleanDesc : `${cleanDesc}${ctaSuffix}`;
     const shortDescription = /#shorts\b/i.test(withCta)
       ? withCta.slice(0, 4950)
-      : `${withCta.slice(0, 4930)}\n\n#Shorts`;
+      : `${withCta.slice(0, 4900)}\n\n#Nifty50 #OptionsTradingIndia #ShareMarketIndia #Shorts`;
 
     const metadata = {
       snippet: {

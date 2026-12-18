@@ -45,6 +45,13 @@ export function topicLink(slug: string, source: string) {
 }
 
 export function facebookCaption(caption: string, slug: string) {
-  const body = caption.split('\n—\n')[0].trim();
-  return body + '\n\nExplore this topic on PaperPe\n' + topicLink(slug, 'facebook');
+  const [rawBody, rawTags] = caption.split('\n—\n');
+  const body = (rawBody || '').trim();
+  const hashtags = (rawTags || '')
+    .split(/\s+/)
+    .filter((t) => t.startsWith('#') && !/^#paperpe$/i.test(t))
+    .slice(0, 4)
+    .join(' ');
+  const footer = hashtags ? `\n\n${hashtags}` : '';
+  return `${body}\n\nExplore this topic on PaperPe\n${topicLink(slug, 'facebook')}${footer}`;
 }

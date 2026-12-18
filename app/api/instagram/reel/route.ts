@@ -48,7 +48,7 @@ async function graphPost(path: string, params: Record<string, string>) {
   return json;
 }
 
-async function waitForVideoContainer(containerId: string, accessToken: string, maxWaitMs = 49_000) {
+async function waitForVideoContainer(containerId: string, accessToken: string, maxWaitMs = 42_000) {
   const startedAt = Date.now();
   while (Date.now() - startedAt < maxWaitMs) {
     const res = await fetch(
@@ -71,7 +71,8 @@ async function publishIgVideo(
   accessToken: string,
   mediaType: 'REELS' | 'STORIES',
   videoUrl: string,
-  caption?: string
+  caption?: string,
+  coverUrl?: string
 ): Promise<{ mediaId: string; permalink?: string }> {
   const params: Record<string, string> = {
     media_type: mediaType,
@@ -81,8 +82,21 @@ async function publishIgVideo(
   if (mediaType === 'REELS') {
     params.caption = caption || '';
     params.share_to_feed = 'true';
+    if (coverUrl) {
+      params.cover_url = coverUrl;
+    }
   }
-  const created = await graphPost(`/${igUserId}/media`, params);
+  let created: any;
+  try {
+    created = await graphPost(`/${igUserId}/media`, params);
+  } catch (err: any) {
+    if (params.cover_url && /cover/i.test(String(err?.message || ''))) {
+      delete params.cover_url;
+      created = await graphPost(`/${igUserId}/media`, params);
+    } else {
+      throw err;
+    }
+  }
   await waitForVideoContainer(created.id, accessToken);
   const published = await graphPost(`/${igUserId}/media_publish`, {
     creation_id: created.id,
@@ -209,6 +223,21 @@ async function publishTgVideo(
   return { success: true, messageId: String(tgJson.result.message_id) };
 }
 
+async function logSocialPost(
+  sb: ReturnType<typeof getSupabaseAdmin>,
+  row: { tweet_text: string; tweet_type: string; tweet_id: string | null; success: boolean }
+) {
+  if (!sb) return;
+  try {
+    await sb.from('social_posts').insert({
+      ...row,
+      posted_at: new Date().toISOString(),
+    });
+  } catch (err) {
+    console.error(`Failed to log social_posts (${row.tweet_type}):`, err);
+  }
+}
+
 async function publishScheduledReel(reel: ScheduledReel) {
   const igUserId = (process.env.INSTAGRAM_USER_ID || '').trim();
   const accessToken = (process.env.INSTAGRAM_ACCESS_TOKEN || '').trim();
@@ -216,12 +245,21 @@ async function publishScheduledReel(reel: ScheduledReel) {
     throw new Error('Missing INSTAGRAM_USER_ID or INSTAGRAM_ACCESS_TOKEN');
   }
 
+  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://paperpe.in').replace(/\/$/, '');
   const videoUrl = getReelPublicUrl(reel.storageKey);
-  // Pre-warm Supabase Storage CDN edge cache before Meta/Facebook/YouTube fetch concurrently
-  await fetch(videoUrl, {
-    headers: { Range: 'bytes=0-1023' },
-    signal: AbortSignal.timeout(2500),
-  }).catch(() => {});
+  const coverUrl = `${baseUrl}/api/instagram/reel-cover?slug=${encodeURIComponent(reel.slug)}`;
+
+  // Pre-warm Supabase Storage CDN edge cache and Satori Reel cover before Meta/YouTube fetch concurrently
+  await Promise.allSettled([
+    fetch(videoUrl, {
+      headers: { Range: 'bytes=0-1023' },
+      signal: AbortSignal.timeout(2500),
+    }),
+    fetch(coverUrl, {
+      signal: AbortSignal.timeout(2500),
+    }).then((r) => r.arrayBuffer()),
+  ]);
+
   const sb = getSupabaseAdmin();
   const doneTypes = new Set<string>();
 
@@ -242,29 +280,69 @@ async function publishScheduledReel(reel: ScheduledReel) {
   const skipYt = doneTypes.has(`yt-short:${reel.slug}`);
   const skipTg = doneTypes.has(`tg-reel:${reel.slug}`);
 
+  const cleanCaptionLead = reel.caption.split('\n—\n')[0].trim().slice(0, 420);
   const youtubeDescription = [
     reel.headline,
-    reel.caption.split('\n')[0],
-    'Try the example in the PaperPe simulator or calculators. Educational simulations use virtual funds.',
-    'Practice page: ' + topicLink(reel.slug, 'youtube').split('?')[0],
-    'Subscribe for more Indian market examples.',
-  ].join('\n\n');
+    '',
+    cleanCaptionLead,
+    '',
+    `Run this exact math free (Zero Login): ${topicLink(reel.slug, 'youtube')}`,
+    'Practice NSE F&O & MCX risk-free with ₹10L virtual capital on paperpe.in',
+  ].join('\n');
 
-  // Run only unposted channels concurrently so retries never duplicate already-live posts
+  // Run unposted channels concurrently and persist each success immediately on completion
+  // so partial slowdowns on one platform never cause duplicate uploads on another.
   const [igSettled, storySettled, fbResult, ytResult] = await Promise.all([
     skipIg
       ? Promise.resolve({ success: true as const, skipped: true })
-      : publishIgVideo(igUserId, accessToken, 'REELS', videoUrl, reel.caption).then(
-          (r) => ({ success: true as const, ...r }),
-          (e: any) => ({ success: false as const, error: e?.message || 'Instagram Reel publish failed' })
+      : publishIgVideo(igUserId, accessToken, 'REELS', videoUrl, reel.caption, coverUrl).then(
+          async (r) => {
+            await logSocialPost(sb, {
+              tweet_text: reel.caption,
+              tweet_type: `ig-reel:${reel.slug}`,
+              tweet_id: r.mediaId,
+              success: true,
+            });
+            return { success: true as const, ...r };
+          },
+          async (e: any) => {
+            const error = e?.message || 'Instagram Reel publish failed';
+            await logSocialPost(sb, {
+              tweet_text: error.slice(0, 1000),
+              tweet_type: `ig-reel-error:${reel.slug}`,
+              tweet_id: null,
+              success: false,
+            });
+            return { success: false as const, error };
+          }
         ),
     skipStory
       ? Promise.resolve({ success: true as const, skipped: true })
       : publishIgVideo(igUserId, accessToken, 'STORIES', videoUrl).then(
-          (r) => ({ success: true as const, ...r }),
+          async (r) => {
+            await logSocialPost(sb, {
+              tweet_text: reel.caption,
+              tweet_type: `ig-reel-story:${reel.slug}`,
+              tweet_id: r.mediaId,
+              success: true,
+            });
+            return { success: true as const, ...r };
+          },
           (e: any) => ({ success: false as const, error: e?.message || 'Story publish failed' })
         ),
-    skipFb ? Promise.resolve({ success: true as const, skipped: true }) : publishFbVideo(igUserId, accessToken, videoUrl, reel),
+    skipFb
+      ? Promise.resolve({ success: true as const, skipped: true })
+      : publishFbVideo(igUserId, accessToken, videoUrl, reel).then(async (r) => {
+          if (r.success && r.videoId) {
+            await logSocialPost(sb, {
+              tweet_text: facebookCaption(reel.caption, reel.slug),
+              tweet_type: `fb-reel:${reel.slug}`,
+              tweet_id: r.videoId,
+              success: true,
+            });
+          }
+          return r;
+        }),
     skipYt
       ? Promise.resolve({ success: true as const, skipped: true })
       : uploadYouTubeShortFromUrl({
@@ -272,34 +350,25 @@ async function publishScheduledReel(reel: ScheduledReel) {
           title: reel.youtubeTitle || reel.title,
           description: youtubeDescription,
           tags: reel.tags,
+        }).then(async (r) => {
+          if (r.success && r.videoId) {
+            await logSocialPost(sb, {
+              tweet_text: youtubeDescription,
+              tweet_type: `yt-short:${reel.slug}`,
+              tweet_id: r.videoId,
+              success: true,
+            });
+          } else if (isYouTubeConfigured() && r.error) {
+            await logSocialPost(sb, {
+              tweet_text: r.error.slice(0, 1000),
+              tweet_type: `yt-short-error:${reel.slug}`,
+              tweet_id: null,
+              success: false,
+            });
+          }
+          return r;
         }),
   ]);
-
-  const nowIso = new Date().toISOString();
-
-  // Persist IG/FB/YT results immediately so slow Telegram uploads cannot prevent deduplication logging
-  if (sb) {
-    await Promise.all([
-      skipIg
-        ? Promise.resolve()
-        : sb.from('social_posts').insert(
-            igSettled.success && 'mediaId' in igSettled
-              ? { tweet_text: reel.caption, tweet_type: `ig-reel:${reel.slug}`, tweet_id: igSettled.mediaId, success: true, posted_at: nowIso }
-              : { tweet_text: ('error' in igSettled ? igSettled.error : 'IG Reel failed').slice(0, 1000), tweet_type: `ig-reel-error:${reel.slug}`, tweet_id: null, success: false, posted_at: nowIso }
-          ),
-      !skipStory && storySettled.success && 'mediaId' in storySettled
-        ? sb.from('social_posts').insert({ tweet_text: reel.caption, tweet_type: `ig-reel-story:${reel.slug}`, tweet_id: storySettled.mediaId, success: true, posted_at: nowIso })
-        : Promise.resolve(),
-      !skipFb && fbResult.success && 'videoId' in fbResult && fbResult.videoId
-        ? sb.from('social_posts').insert({ tweet_text: facebookCaption(reel.caption, reel.slug), tweet_type: `fb-reel:${reel.slug}`, tweet_id: fbResult.videoId, success: true, posted_at: nowIso })
-        : Promise.resolve(),
-      !skipYt && ytResult.success && 'videoId' in ytResult && ytResult.videoId
-        ? sb.from('social_posts').insert({ tweet_text: youtubeDescription, tweet_type: `yt-short:${reel.slug}`, tweet_id: ytResult.videoId, success: true, posted_at: nowIso })
-        : !skipYt && isYouTubeConfigured() && 'error' in ytResult && ytResult.error
-          ? sb.from('social_posts').insert({ tweet_text: ytResult.error.slice(0, 1000), tweet_type: `yt-short-error:${reel.slug}`, tweet_id: null, success: false, posted_at: nowIso })
-          : Promise.resolve(),
-    ]);
-  }
 
   const tgResult = skipTg
     ? { success: true, skipped: true }
@@ -311,13 +380,12 @@ async function publishScheduledReel(reel: ScheduledReel) {
         'permalink' in ytResult ? ytResult.permalink : undefined
       );
 
-  if (sb && !skipTg && tgResult.success && 'messageId' in tgResult && tgResult.messageId) {
-    await sb.from('social_posts').insert({
+  if (!skipTg && tgResult.success && 'messageId' in tgResult && tgResult.messageId) {
+    await logSocialPost(sb, {
       tweet_text: reel.caption,
       tweet_type: `tg-reel:${reel.slug}`,
       tweet_id: tgResult.messageId,
       success: true,
-      posted_at: new Date().toISOString(),
     });
   }
 

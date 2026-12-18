@@ -328,7 +328,7 @@ Always visualize Breakeven, Max Profit & Max Loss BEFORE entering any F&O leg:
     storageKey: 'day-15.mp4',
     title: 'Wide vs Narrow CPR: Stop Guessing Support & Resistance Lines',
     youtubeTitle: 'Narrow CPR vs Wide CPR Trading Strategy | Nifty Pivot Levels India #Shorts',
-    tags: ['CPRTrading', 'CentralPivotRange', 'PivotPoints', 'IntradayTradingIndia', 'PriceAction', 'PaperPe'],
+    tags: ['CPRTrading', 'CentralPivotRange', 'PivotPoints', 'IntradayTradingIndia', 'Nifty50', 'OptionsTradingIndia'],
     headline: 'Why do your support lines keep failing in morning chop?',
     caption: `Dev drew random support lines every morning and got stopped out 3 times before 11 AM.
 
@@ -344,7 +344,7 @@ Map exact CPR, R1/R2 & S1/S2 levels in 5 seconds before 9:15 AM:
 💬 Comment "CPR" if you mark Pivots every morning before market open!
 
 —
-#CPR #PivotPoints #IntradayLevels #Nifty50 #PaperPe`,
+#CPR #PivotPoints #IntradayTradingIndia #Nifty50 #OptionsTradingIndia #ShareMarketIndia`,
   },
   {
     day: 16,
@@ -353,7 +353,7 @@ Map exact CPR, R1/R2 & S1/S2 levels in 5 seconds before 9:15 AM:
     storageKey: 'day-16.mp4',
     title: '70% Win-Rate Traders STILL Lose Money (Expectancy Math)',
     youtubeTitle: 'Why 70% Win Rate Still Loses Money | Trading Expectancy Formula #Shorts',
-    tags: ['TradingExpectancy', 'RiskRewardRatio', 'WinRate', 'TradingPsychology', 'StockMarketIndia', 'PaperPe'],
+    tags: ['TradingExpectancy', 'RiskRewardRatio', 'WinRate', 'TradingPsychology', 'StockMarketIndia', 'OptionsTradingIndia'],
     headline: '7 wins out of 10 trades… yet your ledger is STILL red?',
     caption: `Sneha won ₹1,000 seven times in a row (+₹7,000), feeling unstoppable. Then she held one stubborn loser hoping it would bounce — closing at -₹12,000.
 
@@ -367,7 +367,7 @@ Audit your strategy's real mathematical edge in 10 seconds:
 💬 Comment "RR" if one big loss ever erased an entire winning week!
 
 —
-#TradingExpectancy #RiskReward #WinRate #TradingPsychology #PaperPe`,
+#TradingExpectancy #RiskReward #TradingPsychology #OptionsTradingIndia #Nifty50 #StockMarketIndia`,
   },
   {
     day: 17,
@@ -376,7 +376,7 @@ Audit your strategy's real mathematical edge in 10 seconds:
     storageKey: 'day-17.mp4',
     title: 'Holding 4X MTF Swing Stocks 90 Days? Check Interest Drain',
     youtubeTitle: 'MTF Margin Trading Interest Trap India | Zerodha Groww Dhan Charges #Shorts',
-    tags: ['MTFTrading', 'MarginTradingFacility', 'SwingTradingIndia', 'StockMarketIndia', 'BrokerCharges', 'PaperPe'],
+    tags: ['MTFTrading', 'MarginTradingFacility', 'SwingTradingIndia', 'StockMarketIndia', 'ShareMarketIndia', 'Nifty50'],
     headline: 'Bought a swing stock on 4X MTF? Your broker charges daily!',
     caption: `Aarav put ₹1,00,000 of his own money into a ₹4,00,000 swing trade using 4X Margin Trading Facility (MTF), borrowing ₹3,00,000 at ~18% annual interest.
 
@@ -390,7 +390,7 @@ Check how many days you can afford MTF leverage BEFORE buying:
 💬 Comment "MTF" if margin interest ever surprised you at exit!
 
 —
-#MTFTrading #MarginTrading #SwingTradingIndia #StockMarketIndia #PaperPe`,
+#MTFTrading #MarginTrading #SwingTradingIndia #StockMarketIndia #ShareMarketIndia #Nifty50`,
   },
   {
     day: 18,
@@ -399,7 +399,7 @@ Check how many days you can afford MTF leverage BEFORE buying:
     storageKey: 'day-18.mp4',
     title: 'The 30-Trade Paper Challenge That Saves ₹1,00,000+ Tuition',
     youtubeTitle: 'How to Learn Options Trading Without Losing Money | 30-Trade Paper Rule #Shorts',
-    tags: ['PaperTradingIndia', 'LearnTrading', 'TradingJournal', 'BeginnersStockMarket', 'Nifty50', 'PaperPe'],
+    tags: ['PaperTradingIndia', 'LearnTrading', 'TradingJournal', 'BeginnersStockMarket', 'Nifty50', 'OptionsTradingIndia'],
     headline: 'Why pay ₹1,00,000 in Month-1 losses just to learn execution?',
     caption: `Over 80% of beginners deposit real savings into F&O on Day 1 — and lose ₹50,000 to ₹1,00,000 in "tuition fees" from panic exits, wrong lot sizes, and unlogged mistakes.
 
@@ -411,7 +411,7 @@ Take the 30-Trade Paper Challenge instead:
 💬 Comment "30" if you're starting the 30-Trade Paper Challenge this week!
 
 —
-#PaperTrading #LearnTrading #Nifty50 #TradingJournal #PaperPe`,
+#PaperTrading #LearnTrading #Nifty50 #OptionsTradingIndia #StockMarketIndia #ShareMarketIndia`,
   },
   {
     day: 19,
@@ -420,7 +420,7 @@ Take the 30-Trade Paper Challenge instead:
     storageKey: 'day-19.mp4',
     title: '₹12,000 Net Profit… How Did F&O Tax Turnover Hit ₹1.4 Crore?',
     youtubeTitle: 'F&O Trading Turnover Calculation Explained | How Tax Audit Works India #Shorts',
-    tags: ['FnOTaxIndia', 'TradingTurnover', 'ITR3', 'OptionsTaxIndia', 'NiftyOptions', 'PaperPe'],
+    tags: ['FnOTaxIndia', 'TradingTurnover', 'ITR3', 'OptionsTaxIndia', 'NiftyOptions', 'OptionsTradingIndia'],
     headline: '₹12,000 net profit… why did F&O tax turnover hit ₹1.4 Crore?',
     caption: `Rohan took 400 quick NIFTY & BankNifty scalps all year — finishing at just +₹12,000 net profit.
 
@@ -433,7 +433,7 @@ Always know your exact F&O Turnover & STT footprint BEFORE filing:
 💬 Comment "TAX" if absolute turnover math surprised you!
 
 —
-#FnOTax #TradingTurnover #NiftyOptions #IndianStockMarket #PaperPe`,
+#FnOTax #TradingTurnover #NiftyOptions #IndianStockMarket #OptionsTradingIndia #ShareMarketIndia`,
   },
   {
     day: 20,
@@ -442,7 +442,7 @@ Always know your exact F&O Turnover & STT footprint BEFORE filing:
     storageKey: 'day-20.mp4',
     title: 'Option Sell Auto-Squared Off Mid-Spike? (SPAN Margin Shortfall)',
     youtubeTitle: 'Peak Margin Shortfall Penalty & Auto Square-Off in Option Selling #Shorts',
-    tags: ['OptionSellingIndia', 'SPANMargin', 'MarginCall', 'BankNiftyOptions', 'PeakMargin', 'PaperPe'],
+    tags: ['OptionSellingIndia', 'SPANMargin', 'MarginCall', 'BankNiftyOptions', 'PeakMargin', 'OptionsTradingIndia'],
     headline: 'Using 100% margin selling options? One VIX spike locks you out.',
     caption: `Neha deployed ₹2,10,000 selling BankNifty Strangles with zero spare cash buffer. At 1:45 PM, India VIX spiked +12% — raising live SPAN + Exposure requirement by ₹42,000 instantly!
 
@@ -455,7 +455,7 @@ Always keep a 20%–30% volatility cash buffer and check SPAN + Exposure margin 
 💬 Comment "BUFFER" if RMS ever squared off your trade mid-spike!
 
 —
-#OptionSelling #MarginCall #SPANMargin #BankNifty #PaperPe`,
+#OptionSelling #MarginCall #SPANMargin #BankNifty #OptionsTradingIndia #StockMarketIndia`,
   },
   {
     day: 21,
@@ -464,7 +464,7 @@ Always keep a 20%–30% volatility cash buffer and check SPAN + Exposure margin 
     storageKey: 'day-21.mp4',
     title: 'Why ₹15 "Cheap" OTM Calls Barely Move on a +100 Pt NIFTY Rally',
     youtubeTitle: 'Why Cheap Far OTM Options Never Give Profit | Option Delta Explained #Shorts',
-    tags: ['OptionDelta', 'OTMOptions', 'OptionGreeks', 'NiftyOptions', 'OptionBuying', 'PaperPe'],
+    tags: ['OptionDelta', 'OTMOptions', 'OptionGreeks', 'NiftyOptions', 'OptionBuying', 'OptionsTradingIndia'],
     headline: 'NIFTY jumped +100 points… so why did your ₹15 Call only gain ₹3?',
     caption: `Karan bought a 500-point far-OTM NIFTY Call at ₹15 because it looked cheap and "low risk".
 
@@ -477,7 +477,7 @@ Cheap premium ≠ good risk-reward. Check strike Delta & Probability ITM BEFORE 
 💬 Comment "DELTA" if you used to pick options by cheapest price first!
 
 —
-#OptionDelta #OTMOptions #Nifty50 #OptionsTradingIndia #PaperPe`,
+#OptionDelta #OTMOptions #Nifty50 #OptionsTradingIndia #BankNifty #ShareMarketIndia`,
   },
   {
     day: 22,
@@ -486,7 +486,7 @@ Cheap premium ≠ good risk-reward. Check strike Delta & Probability ITM BEFORE 
     storageKey: 'day-22.mp4',
     title: 'Why 2% Risk Per Trade Beats Half-Account Bets Every Time',
     youtubeTitle: '2% Risk Management Rule | Why 3 Losses Wipe Unsized Traders #Shorts',
-    tags: ['PositionSizing', 'RiskManagement', 'CapitalProtection', 'NiftyOptions', 'StockMarketIndia', 'PaperPe'],
+    tags: ['PositionSizing', 'RiskManagement', 'CapitalProtection', 'NiftyOptions', 'StockMarketIndia', 'OptionsTradingIndia'],
     headline: 'Even top strategies take 3 losses in a row — will your account survive?',
     caption: `Tanvi took ₹1,00,000 capital and risked 35% per trade after two wins. A totally normal 3-loss streak crushed her capital down to ₹27,462 (-72.5% gone)!
 
@@ -499,7 +499,7 @@ Lock exact quantity and rupee stop-loss BEFORE pressing Buy:
 💬 Comment "2%" if capital survival is your #1 rule!
 
 —
-#RiskManagement #PositionSizing #CapitalProtection #StockMarketIndia #PaperPe`,
+#RiskManagement #PositionSizing #CapitalProtection #StockMarketIndia #OptionsTradingIndia #Nifty50`,
   },
   {
     day: 23,
@@ -508,7 +508,7 @@ Lock exact quantity and rupee stop-loss BEFORE pressing Buy:
     storageKey: 'day-23.mp4',
     title: 'Burning ₹5K/Mo on Live Expiry vs 14% SIP + Free Practice',
     youtubeTitle: '₹5000 Monthly SIP Return in 10 Years vs Unpracticed F&O Losses #Shorts',
-    tags: ['SIPCompounding', 'MutualFundsIndia', 'WealthBuildingIndia', 'PaperTradingIndia', 'Nifty50', 'PaperPe'],
+    tags: ['SIPCompounding', 'MutualFundsIndia', 'WealthBuildingIndia', 'PaperTradingIndia', 'Nifty50', 'ShareMarketIndia'],
     headline: 'Burning ₹5,000/month "testing" live expiry trades? See the 10-yr cost!',
     caption: `Two friends start with ₹5,000/month spare cash:
 • Friend A keeps "testing" live options without practice — burning -₹6,00,000 in 10 years.
@@ -521,7 +521,7 @@ Keep real money compounding while sharpening trading skill with ₹0 real loss:
 💬 Comment "WEALTH" if you pair long-term SIPs with risk-free F&O practice!
 
 —
-#SIPCompounding #WealthBuildingIndia #PaperTrading #Nifty50 #PaperPe`,
+#SIPCompounding #WealthBuildingIndia #PaperTrading #Nifty50 #MutualFundsIndia #ShareMarketIndia`,
   },
   {
     day: 24,
@@ -530,7 +530,7 @@ Keep real money compounding while sharpening trading skill with ₹0 real loss:
     storageKey: 'day-24.mp4',
     title: 'Why +24% Total Return Might Be Only 7.4% True CAGR',
     youtubeTitle: 'CAGR vs Absolute Return vs XIRR Explained | Mutual Fund Math #Shorts',
-    tags: ['CAGR', 'XIRR', 'MutualFundsIndia', 'InvestingIndia', 'PersonalFinanceIndia', 'PaperPe'],
+    tags: ['CAGR', 'XIRR', 'MutualFundsIndia', 'InvestingIndia', 'PersonalFinanceIndia', 'ShareMarketIndia'],
     headline: 'Broker app showing +24% green? Check the hidden time trap!',
     caption: `Siddharth celebrated "+24% total return" inside his demat holdings — until he realized he had held that capital locked for 3 full years!
 
@@ -543,7 +543,7 @@ Always judge returns by annualized CAGR or XIRR, never raw absolute percentage:
 💬 Comment "CAGR" if you always check annualized returns instead of absolute %!
 
 —
-#CAGR #XIRR #InvestingIndia #MutualFundsIndia #PaperPe`,
+#CAGR #XIRR #InvestingIndia #MutualFundsIndia #ShareMarketIndia #PersonalFinanceIndia`,
   },
   {
     day: 25,
@@ -552,7 +552,7 @@ Always judge returns by annualized CAGR or XIRR, never raw absolute percentage:
     storageKey: 'day-25.mp4',
     title: 'Lost ₹2K at 9:45 AM → -₹19K by Close (Revenge Tilt Rule)',
     youtubeTitle: 'How to Stop Revenge Trading | The 2-Loss Daily Kill Switch Rule #Shorts',
-    tags: ['RevengeTrading', 'TradingPsychology', 'TradingJournal', 'StopOvertrading', 'Nifty50', 'PaperPe'],
+    tags: ['RevengeTrading', 'TradingPsychology', 'TradingJournal', 'StopOvertrading', 'Nifty50', 'OptionsTradingIndia'],
     headline: 'Small -₹2,000 morning loss turning into -₹19,000 by 3:15 PM?',
     caption: `Manav took a completely normal -₹2,000 stop-loss at 9:45 AM. Instead of pausing, ego took over: he doubled lots 4 times chasing "recovery before lunch" — burning -₹19,000 by close.
 
@@ -565,7 +565,7 @@ Build emotional control BEFORE trading real money:
 💬 Comment "PAUSE" if revenge trading ever wiped out a good week!
 
 —
-#RevengeTrading #TradingPsychology #TradingJournal #Nifty50 #PaperPe`,
+#RevengeTrading #TradingPsychology #TradingJournal #Nifty50 #OptionsTradingIndia #StockMarketIndia`,
   },
   {
     day: 26,
@@ -574,7 +574,7 @@ Build emotional control BEFORE trading real money:
     storageKey: 'day-26.mp4',
     title: 'Why 2:30 PM Expiry Moves 5X Faster Than Morning (Gamma Blast)',
     youtubeTitle: 'Expiry Day Gamma Blast Explained | Why Option Selling Spikes After 2 PM #Shorts',
-    tags: ['GammaBlast', 'ExpiryDay', 'OptionSellingIndia', 'NiftyOptions', 'OptionGreeks', 'PaperPe'],
+    tags: ['GammaBlast', 'ExpiryDay', 'OptionSellingIndia', 'NiftyOptions', 'OptionGreeks', 'OptionsTradingIndia'],
     headline: 'Selling options after 2 PM on Thursday expiry? Beware Gamma!',
     caption: `Isha sold an unhedged ATM straddle at 2:15 PM expiry thinking the market had stalled for the day. One sudden 80-point NIFTY spike exploded her option loss -₹15,400 in just 6 minutes!
 
@@ -587,7 +587,7 @@ Check live Gamma acceleration BEFORE expiry selling & always cap tails:
 💬 Comment "GAMMA" if a 2:30 PM expiry candle ever shocked your MTM!
 
 —
-#GammaBlast #ExpiryDay #OptionSelling #NiftyOptions #PaperPe`,
+#GammaBlast #ExpiryDay #OptionSelling #NiftyOptions #OptionsTradingIndia #BankNifty`,
   },
   {
     day: 27,
@@ -596,7 +596,7 @@ Check live Gamma acceleration BEFORE expiry selling & always cap tails:
     storageKey: 'day-27.mp4',
     title: 'Stop Forcing Monthly Salary Out of Weekly Options (SWP + Skill)',
     youtubeTitle: 'Monthly Income from Trading vs SWP Mutual Fund Strategy India #Shorts',
-    tags: ['SWP', 'MonthlyIncomeIndia', 'TradingPsychology', 'OptionsTradingIndia', 'PersonalFinanceIndia', 'PaperPe'],
+    tags: ['SWP', 'MonthlyIncomeIndia', 'TradingPsychology', 'OptionsTradingIndia', 'PersonalFinanceIndia', 'ShareMarketIndia'],
     headline: 'Trying to force ₹35K/month salary out of weekly options?',
     caption: `Rakesh quit his safety cushion trying to extract fixed ₹35,000 monthly bills from weekly options. Whenever the week started choppy, rent pressure forced bad overtraded entries — turning target-chasing into losses.
 
@@ -607,7 +607,7 @@ Markets pay in uneven clusters, never on monthly payroll dates. Build predictabl
 💬 Comment "CALM" if removing bill pressure improved your trading!
 
 —
-#SWP #FinancialFreedomIndia #TradingPsychology #OptionsTrading #PaperPe`,
+#SWP #FinancialFreedomIndia #TradingPsychology #OptionsTradingIndia #ShareMarketIndia #Nifty50`,
   },
   {
     day: 28,
@@ -616,7 +616,7 @@ Markets pay in uneven clusters, never on monthly payroll dates. Build predictabl
     storageKey: 'day-28.mp4',
     title: 'Why 7% Bank FD Barely Beats Inflation After Tax',
     youtubeTitle: '7% FD Real Return After 30% Tax & Inflation India | FD Calculator #Shorts',
-    tags: ['FixedDeposit', 'InflationIndia', 'PersonalFinanceIndia', 'FDCalculator', 'LearnTrading', 'PaperPe'],
+    tags: ['FixedDeposit', 'InflationIndia', 'PersonalFinanceIndia', 'FDCalculator', 'LearnTrading', 'ShareMarketIndia'],
     headline: 'Think a 7% Bank FD grows your money? Check post-tax reality!',
     caption: `Vivek parked ₹5,00,000 in a 7% Fixed Deposit feeling safe. After 30% income tax slab, his real return fell to just 4.9% — while 5.5% inflation quietly eroded purchasing power every year!
 
@@ -627,7 +627,7 @@ Don't stay trapped in negative real growth, AND don't blindly gamble savings in 
 💬 Comment "LEARN" if you're upgrading financial skills this year!
 
 —
-#FixedDeposit #InflationIndia #PersonalFinanceIndia #LearnTrading #PaperPe`,
+#FixedDeposit #InflationIndia #PersonalFinanceIndia #LearnTrading #ShareMarketIndia #Nifty50`,
   },
 ];
 
