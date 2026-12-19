@@ -1,5 +1,5 @@
 # PaperPe Progress Log
-_Last updated: 2026-12-19 19:00 IST_
+_Last updated: 2026-12-19 19:05 IST_
 
 Current trading, pricing, and deploy history lives in [process.md](process.md).
 
@@ -8,7 +8,7 @@ Current trading, pricing, and deploy history lives in [process.md](process.md).
 - [x] Premium ₹399/month with AI Coach, weekly digest, and wipeout refill
 - [x] Full NSE F&O stock universe (218 names) plus MCX GOLD/SILVER/CRUDE/NATURALGAS and minis
 - [x] GitHub push of the 218-stock + MCX desk (`415fc01`)
-- [ ] Production deploy of the 218-stock + MCX desk
+- [x] Production deploy of the 218-stock + MCX desk to https://paperpe.in
 - [ ] Live NSE/MCX exchange feeds and live option chains
 
 ---

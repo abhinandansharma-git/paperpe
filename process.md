@@ -1,6 +1,6 @@
 # PaperPe process log
 
-Last updated: 19 December 2026, 7:00 PM IST
+Last updated: 19 December 2026, 7:05 PM IST
 
 This file records the PaperPe product, trading-desk, pricing, and deploy work completed through 19 December 2026. It is the working history for the local `paperpe_next` tree and GitHub `master`.
 
@@ -170,12 +170,23 @@ node scripts/generate-fo-universe.mjs scripts/fo_mktlots.csv
 - MCX option chains are modelled the same way.
 - Browser click-through of every watchlist tab was not done in this session. Local HTTP/API/HTML checks were done.
 - `components/SocialAuthButtons.tsx` is leftover and still fails TypeScript because `signInWithApple` is missing. It is not part of the desk expansion.
-- The full 218-stock + MCX expansion is on GitHub `master` as `415fc01`. Production paperpe.in still has the Premium desk with the earlier 30-stock universe until the next deploy.
+- The full 218-stock + MCX expansion is live on [https://paperpe.in/trade](https://paperpe.in/trade).
+
+## Production deploy — 19 December 2026, 7:05 PM IST
+
+- Local `next build` passed: 116 pages. Leftover `components/SocialAuthButtons.tsx` was held aside because `signInWithApple` is missing.
+- Deployed with Vercel CLI to production. Inspect: `https://vercel.com/abhinandans-projects-3c54f589/paperpe/5t2mYhru3tDX6QBU5TUmBFQrR6dC`
+- Alias: [https://paperpe.in](https://paperpe.in)
+- Live checks: `/`, `/trade`, `/trade?panel=options`, `/pricing`, `/about`, `/signup` returned HTTP 200.
+- Live `/trade` shows `RELIANCE FUT` lot 500, `BAJAJ-AUTO FUT` lot 75, `TMPV FUT` lot 1600, `BAJFINANCE FUT` lot 750, `MIDCPNIFTY FUT` lot 120, `NIFTYNXT50 FUT` lot 25, and the searchable watchlist.
+- Live `/api/nse` returned 17-strike fallback chains for NIFTY, RELIANCE, BAJAJ-AUTO, TMPV, MIDCPNIFTY, GOLDM, SILVERM, NATURALGAS, CRUDEOIL.
+- Live `/api/trade/quotes` returned 449 quotes, including TMPV, BAJAJ-AUTO, GOLD, SILVERM, NATURALGAS, NATGASMINI, IDEA.
+- Browser click-through was not done. Signed-in order placement on production was not re-tested in this deploy.
 
 ## Deploy status
 
 | Item | Status |
 | --- | --- |
 | Premium ₹399 desk | Live on paperpe.in and on GitHub `6564665` |
-| Full 218-stock + MCX desk | Pushed to GitHub `415fc01`. Not deployed to paperpe.in |
-| Next production deploy | Not done until requested |
+| Full 218-stock + MCX desk | Live on paperpe.in. GitHub `415fc01` / `bc11192` |
+| Next production deploy | Done 19 December 2026 |
