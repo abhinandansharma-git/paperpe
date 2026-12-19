@@ -170,12 +170,12 @@ node scripts/generate-fo-universe.mjs scripts/fo_mktlots.csv
 - MCX option chains are modelled the same way.
 - Browser click-through of every watchlist tab was not done in this session. Local HTTP/API/HTML checks were done.
 - `components/SocialAuthButtons.tsx` is leftover and still fails TypeScript because `signInWithApple` is missing. It is not part of the desk expansion.
-- The full 218-stock + MCX expansion is local until this commit is pushed. Production paperpe.in still has the Premium desk with the earlier 30-stock universe until the next deploy.
+- The full 218-stock + MCX expansion is on GitHub `master` as `415fc01`. Production paperpe.in still has the Premium desk with the earlier 30-stock universe until the next deploy.
 
 ## Deploy status
 
 | Item | Status |
 | --- | --- |
 | Premium ₹399 desk | Live on paperpe.in and on GitHub `6564665` |
-| Full 218-stock + MCX desk | Local, pending this push |
+| Full 218-stock + MCX desk | Pushed to GitHub `415fc01`. Not deployed to paperpe.in |
 | Next production deploy | Not done until requested |

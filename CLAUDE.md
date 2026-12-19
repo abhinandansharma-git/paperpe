@@ -26,7 +26,7 @@ Working history is in [process.md](process.md).
 - Free plan: full paper terminal and one ₹10L book. Premium is ₹399/month for AI Coach, weekly digest, and refill after wipeout. Pine Scripts stay a separate one-time catalog. Commit `6564665` shipped this to GitHub; production paperpe.in already has that Premium desk.
 - Local `/trade` now covers the NSE F&O lot file: 218 stocks with cash, futures, and option chains, plus NIFTY / BANKNIFTY / FINNIFTY / MIDCPNIFTY / NIFTYNXT50 and MCX GOLD, GOLDM, SILVER, SILVERM, CRUDEOIL, CRUDEOILM, NATURALGAS, NATGASMINI.
 - Quotes are Yahoo delayed. MCX uses COMEX/NYMEX-INR parity. Option chains fall back to modelled strikes when NSE blocks the live chain. TATAMOTORS is replaced by TMPV in the current F&O list.
-- The 218-stock + MCX expansion is the current local work. Deploy it only when asked.
+- The 218-stock + MCX expansion is on GitHub `415fc01`. Deploy it to paperpe.in only when asked.
 
 ### Reel production through Reel 34
 

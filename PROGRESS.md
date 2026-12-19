@@ -7,6 +7,7 @@ Current trading, pricing, and deploy history lives in [process.md](process.md).
 - [x] Paper desk realism: lots, expiries, MIS/NRML/CNC, LIMIT/SL
 - [x] Premium ₹399/month with AI Coach, weekly digest, and wipeout refill
 - [x] Full NSE F&O stock universe (218 names) plus MCX GOLD/SILVER/CRUDE/NATURALGAS and minis
+- [x] GitHub push of the 218-stock + MCX desk (`415fc01`)
 - [ ] Production deploy of the 218-stock + MCX desk
 - [ ] Live NSE/MCX exchange feeds and live option chains
 
