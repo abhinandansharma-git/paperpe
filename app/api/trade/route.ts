@@ -8,8 +8,10 @@ import {
 import {
   DEFAULT_VIRTUAL_CAPITAL,
   TRADE_INSTRUMENTS,
+  applyFxAdjustment,
   calculateRoundTripCharges,
   estimateMarginRequired,
+  findInstrumentSpec,
   inferExchangeFromSymbol,
   type InstrumentType,
 } from '@/lib/trading/instruments';
@@ -115,9 +117,8 @@ async function validateTradeExecutionPrice(params: {
   }
 
   if (instrumentType === 'OPTIONS') {
-    const upper = symbol.toUpperCase();
-    const underlying =
-      TRADE_INSTRUMENTS.find((i) => upper.startsWith(i.symbol.split(' ')[0])) || TRADE_INSTRUMENTS[0];
+    const parsedOption = parseContractSymbol(symbol);
+    const underlying = findInstrumentSpec(parsedOption.underlying) || TRADE_INSTRUMENTS[0];
     const maxOptionPrice = Math.max(5_000, underlying.fallbackPrice * 1.05);
     if (price < 0.05 || price > maxOptionPrice) {
       return { ok: false, error: 'Option premium outside allowed range' };
@@ -125,27 +126,40 @@ async function validateTradeExecutionPrice(params: {
     return { ok: true };
   }
 
-  const parsed = parseContractSymbol(symbol);
-  const inst =
-    TRADE_INSTRUMENTS.find((i) => i.symbol.toUpperCase() === symbol.toUpperCase()) ||
-    TRADE_INSTRUMENTS.find((i) => i.symbol.toUpperCase() === `${parsed.underlying} FUT`) ||
-    TRADE_INSTRUMENTS.find((i) => i.symbol.toUpperCase() === parsed.underlying);
+  const inst = findInstrumentSpec(symbol);
   if (inst) {
     let refPrice = inst.fallbackPrice;
-    if (!inst.fxAdjusted) {
-      try {
-        const res = await fetch(
+    try {
+      const [chartRes, fxRes] = await Promise.all([
+        fetch(
           `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(inst.yahooSymbol)}?interval=1d&range=1d`,
           { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(2000), cache: 'no-store' }
-        );
-        if (res.ok) {
-          const json = await res.json();
-          const live = Number(json?.chart?.result?.[0]?.meta?.regularMarketPrice || 0);
-          if (Number.isFinite(live) && live > 0) refPrice = live;
+        ),
+        inst.fxAdjusted
+          ? fetch('https://query1.finance.yahoo.com/v8/finance/chart/USDINR=X?interval=1d&range=1d', {
+              headers: { 'User-Agent': 'Mozilla/5.0' },
+              signal: AbortSignal.timeout(2000),
+              cache: 'no-store',
+            })
+          : Promise.resolve(null),
+      ]);
+      if (chartRes.ok) {
+        const json = await chartRes.json();
+        const live = Number(json?.chart?.result?.[0]?.meta?.regularMarketPrice || 0);
+        if (Number.isFinite(live) && live > 0) {
+          if (!inst.fxAdjusted) refPrice = live;
+          else {
+            let fx = 84.5;
+            if (fxRes?.ok) {
+              const fxJson = await fxRes.json();
+              fx = Number(fxJson?.chart?.result?.[0]?.meta?.regularMarketPrice || 84.5);
+            }
+            refPrice = applyFxAdjustment(inst.fxAdjusted, live, fx);
+          }
         }
-      } catch {
-        // Fall back to instrument catalog reference if Yahoo is unavailable
       }
+    } catch {
+      // Fall back to instrument catalog reference if Yahoo is unavailable
     }
     const minRef = Math.min(refPrice, inst.fallbackPrice) * 0.7;
     const maxRef = Math.max(refPrice, inst.fallbackPrice) * 1.35;
@@ -300,8 +314,8 @@ export async function POST(req: NextRequest) {
       if (direction !== 'LONG' && direction !== 'SHORT') {
         return NextResponse.json({ error: 'Direction must be LONG or SHORT' }, { status: 400 });
       }
-      if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 50_000) {
-        return NextResponse.json({ error: 'Quantity must be between 1 and 50,000' }, { status: 400 });
+      if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 500_000) {
+        return NextResponse.json({ error: 'Quantity must be between 1 and 500,000' }, { status: 400 });
       }
       if (instrumentType !== 'EQUITY' && quantity % lotSize !== 0) {
         return NextResponse.json(

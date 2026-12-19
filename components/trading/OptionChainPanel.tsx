@@ -3,9 +3,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { RefreshCw, Target } from 'lucide-react';
 import {
+  INDEX_UNDERLYINGS,
+  MCX_FO_UNDERLYINGS,
   STOCK_FO_UNDERLYINGS,
   formatOptionSymbol,
   isIndexUnderlying,
+  isMcxUnderlying,
   isStockFoUnderlying,
   lotSizeForSymbol,
   parseContractSymbol,
@@ -43,7 +46,9 @@ interface OptionChainPanelProps {
   onUnderlyingChange?: (symbol: string) => void;
 }
 
-const INDEX_CHAIN_SYMBOLS = ['NIFTY', 'BANKNIFTY', 'FINNIFTY'] as const;
+function modelledPremium(symbol: string): boolean {
+  return isStockFoUnderlying(symbol) || isMcxUnderlying(symbol);
+}
 
 function buildReferenceStrikes(spot: number, step: number, stock = false): StrikeRow[] {
   const atm = Math.round(spot / step) * step;
@@ -52,7 +57,7 @@ function buildReferenceStrikes(spot: number, step: number, stock = false): Strik
   const putBase = stock ? 19500 : 850000;
   const callStep = stock ? 4200 : 420000;
   const putStep = stock ? 4100 : 410000;
-  for (let i = -4; i <= 4; i++) {
+  for (let i = -8; i <= 8; i++) {
     const strike = atm + i * step;
     const diff = spot - strike;
     const timeVal = Math.max(stock ? 4 : 18, step * 2.2 * Math.exp(-Math.abs(diff) / (step * 3.5)));
@@ -86,6 +91,7 @@ export default function OptionChainPanel({
   const [maxPain, setMaxPain] = useState<number | null>(null);
   const [sourceTag, setSourceTag] = useState<string>('Loading chain...');
   const [loading, setLoading] = useState(false);
+  const [chainQuery, setChainQuery] = useState('');
 
   useEffect(() => {
     setChainSymbol(symbol);
@@ -115,14 +121,18 @@ export default function OptionChainPanel({
         const step = strikeStepForUnderlying(target, u);
         const atm = Math.round(u / step) * step;
         const filtered = (data.strikeData || [])
-          .filter((r: any) => Math.abs(r.strike - atm) <= step * 4)
-          .slice(0, 9);
+          .filter((r: any) => Math.abs(r.strike - atm) <= step * 8)
+          .slice(0, 17);
         if (filtered.length >= 3) {
           setRows(filtered);
           setUnderlying(u);
           setPcr(data.pcr ?? null);
           setMaxPain(data.maxPainStrike ?? null);
-          setSourceTag(`NSE ${data.nearestExpiry || expiry.nseLabel}`);
+          setSourceTag(
+            data.fallback
+              ? `${data.source || 'Modelled chain'} · ${data.nearestExpiry || expiry.nseLabel}`
+              : `NSE ${data.nearestExpiry || expiry.nseLabel}`
+          );
           emitMarks(target, filtered);
           return;
         }
@@ -136,7 +146,7 @@ export default function OptionChainPanel({
     const fallbackRows = buildReferenceStrikes(
       spotPrice,
       strikeStepForUnderlying(target, spotPrice),
-      isStockFoUnderlying(target)
+      modelledPremium(target)
     );
     setRows(fallbackRows);
     setUnderlying(spotPrice);
@@ -193,18 +203,26 @@ export default function OptionChainPanel({
     })
     .join(' ');
 
+  const query = chainQuery.trim().toUpperCase();
+  const stockMatches = STOCK_FO_UNDERLYINGS.filter((sym) => !query || sym.includes(query)).slice(0, query ? 24 : 12);
+  if (isStockFoUnderlying(chainSymbol) && !stockMatches.includes(chainSymbol as (typeof STOCK_FO_UNDERLYINGS)[number])) {
+    stockMatches.unshift(chainSymbol as (typeof STOCK_FO_UNDERLYINGS)[number]);
+  }
+
+  const pickUnderlying = (sym: string) => {
+    setChainSymbol(sym);
+    onUnderlyingChange?.(sym);
+  };
+
   return (
     <div className="mb-4 space-y-3 rounded-2xl border border-theme-border bg-theme-soft p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          {INDEX_CHAIN_SYMBOLS.map((sym) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {INDEX_UNDERLYINGS.map((sym) => (
             <button
               key={sym}
               type="button"
-              onClick={() => {
-                setChainSymbol(sym);
-                onUnderlyingChange?.(sym);
-              }}
+              onClick={() => pickUnderlying(sym)}
               className={`rounded-full px-2.5 py-1 text-[10px] font-bold transition ${
                 chainSymbol === sym
                   ? 'bg-[#CCFF00] text-black'
@@ -226,14 +244,35 @@ export default function OptionChainPanel({
       </div>
 
       <div className="flex flex-wrap gap-1.5">
-        {STOCK_FO_UNDERLYINGS.map((sym) => (
+        {MCX_FO_UNDERLYINGS.map((sym) => (
           <button
             key={sym}
             type="button"
-            onClick={() => {
-              setChainSymbol(sym);
-              onUnderlyingChange?.(sym);
-            }}
+            onClick={() => pickUnderlying(sym)}
+            className={`rounded-full px-2 py-0.5 text-[10px] font-bold transition ${
+              chainSymbol === sym
+                ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
+                : 'bg-theme-card text-theme-muted hover:text-theme-ink'
+            }`}
+          >
+            {sym}
+          </button>
+        ))}
+      </div>
+
+      <input
+        value={chainQuery}
+        onChange={(e) => setChainQuery(e.target.value)}
+        placeholder={`Search ${STOCK_FO_UNDERLYINGS.length} NSE F&O stocks`}
+        className="w-full rounded-xl border border-theme-border bg-theme-card px-3 py-2 text-xs text-theme-ink outline-none placeholder:text-theme-muted"
+      />
+
+      <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
+        {stockMatches.map((sym) => (
+          <button
+            key={sym}
+            type="button"
+            onClick={() => pickUnderlying(sym)}
             className={`rounded-full px-2 py-0.5 text-[10px] font-bold transition ${
               chainSymbol === sym
                 ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
@@ -271,7 +310,7 @@ export default function OptionChainPanel({
       )}
 
       {/* Clickable Mini Option Chain */}
-      <div className="max-h-44 overflow-y-auto rounded-xl border border-theme-border bg-theme-card">
+      <div className="max-h-64 overflow-y-auto rounded-xl border border-theme-border bg-theme-card">
         <table className="w-full text-center text-[11px]">
           <thead className="sticky top-0 bg-theme-card text-[10px] uppercase text-theme-muted">
             <tr className="border-b border-theme-border">

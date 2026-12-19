@@ -66,7 +66,7 @@ const CHAPTERS = [
     id: 'positions',
     kicker: 'Open Positions',
     title: 'Real lots. Real Indian contracts.',
-    body: 'Simulate NIFTY and BANKNIFTY index F&O, NSE stock options such as RELIANCE and HDFCBANK, and MCX GOLDM, SILVERM, and CRUDEOILM. Lot sizes, expiries, tick values, and margin rules match the market you trade.',
+    body: 'Simulate NSE index F&O, all 218 NSE stock futures and options, and MCX GOLD, SILVER, CRUDEOIL, NATURALGAS plus minis. Lot sizes, expiries, tick values, and margin rules match the market you trade.',
   },
   {
     id: 'journal',
@@ -101,7 +101,7 @@ const JOURNAL_ROWS = [
 const INSTRUMENTS = [
   { name: 'NIFTY', market: 'NSE Weekly F&O', lot: '65 qty / lot', note: 'India’s benchmark index futures and weekly options. Master strike selection, slippage, and theta without blowing capital.' },
   { name: 'BANKNIFTY', market: 'NSE F&O', lot: '30 qty / lot', note: 'High-beta banking index. Practice strict stop-losses and position sizing in fast-moving expiry sessions.' },
-  { name: 'RELIANCE', market: 'NSE Stock Options', lot: '500 qty / lot', note: 'Monthly stock options on RELIANCE, HDFCBANK, TCS and other large caps. Practice lot size, strike step, and expiry without using real capital.' },
+  { name: 'RELIANCE', market: 'NSE Stock Options', lot: '500 qty / lot', note: 'Monthly stock futures and options across the full NSE F&O list, including RELIANCE, HDFCBANK, BAJAJ-AUTO, and TMPV. Practice lot size, strike step, and expiry without using real capital.' },
   { name: 'GOLDM', market: 'MCX', lot: '100 gm', note: 'Gold Mini futures. Study evening global macro reactions and USD/INR correlations risk-free.' },
   { name: 'SILVERM', market: 'MCX', lot: '5 kg', note: 'Silver Mini contracts with sharp intraday swings. Build patience and risk control on paper first.' },
   { name: 'CRUDEOILM', market: 'MCX', lot: '10 bbl', note: 'Crude Oil Mini. Test US inventory session volatility from 6:30 PM to 11:30 PM IST safely.' },
@@ -149,7 +149,7 @@ const TOOLS = [
 
 const STEPS = [
   { step: '01', title: 'Open a free practice book', desc: 'Choose a sign-in method and open your free account. Receive ₹10,00,000 virtual capital instantly — zero KYC, zero PAN required.' },
-  { step: '02', title: 'Trade NSE & MCX contracts', desc: 'Practice NIFTY, BANKNIFTY, FINNIFTY, stock options, GOLDM, CRUDEOILM, and NSE cash equities alongside live-style charts and option tools.' },
+  { step: '02', title: 'Trade NSE & MCX contracts', desc: 'Practice NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, the full NSE F&O stock list, MCX GOLD/SILVER/CRUDE/NATURALGAS, and NSE cash equities alongside live-style charts and option tools.' },
   { step: '03', title: 'Prove your edge on paper', desc: 'Use our calculators, indicators, and trade journal to verify consistency before risking a single real rupee.' },
 ];
 

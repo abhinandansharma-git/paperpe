@@ -49,6 +49,7 @@ import {
   freezeQtyForSymbol,
   getMarketSession,
   isContractExpiryDay,
+  isOptionChainUnderlying,
   isStockFoUnderlying,
   listExpiriesForUnderlying,
   stockFoLotSize,
@@ -94,19 +95,35 @@ interface TradeAccount {
 }
 
 const LOCAL_STORAGE_KEY = 'paperpe_demo_trades_v1';
+const PENDING_ORDERS_KEY = 'paperpe_pending_orders_v1';
 
 function findUnderlyingInstrument(symbol: string) {
   const parsed = parseContractSymbol(symbol);
-  if (parsed.underlying === 'BANKNIFTY') return TRADE_INSTRUMENTS.find((i) => i.id === 'BANKNIFTY_FUT');
-  if (parsed.underlying === 'FINNIFTY') return TRADE_INSTRUMENTS.find((i) => i.id === 'FINNIFTY_FUT');
-  if (parsed.underlying === 'NIFTY') return TRADE_INSTRUMENTS.find((i) => i.id === 'NIFTY_FUT');
+  const indexId = `${parsed.underlying}_FUT`;
+  if (['NIFTY', 'BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY', 'NIFTYNXT50'].includes(parsed.underlying)) {
+    return TRADE_INSTRUMENTS.find((i) => i.id === indexId);
+  }
   if (parsed.kind === 'FUTURE' || parsed.kind === 'OPTION') {
     return (
+      TRADE_INSTRUMENTS.find((i) => i.symbol === `${parsed.underlying} MCX FUT`) ||
       TRADE_INSTRUMENTS.find((i) => i.symbol === `${parsed.underlying} FUT`) ||
       TRADE_INSTRUMENTS.find((i) => i.symbol === parsed.underlying)
     );
   }
   return TRADE_INSTRUMENTS.find((i) => i.symbol === parsed.underlying);
+}
+
+function instrumentForChainUnderlying(und: string) {
+  return (
+    TRADE_INSTRUMENTS.find((i) => i.id === `${und}_FUT`) ||
+    TRADE_INSTRUMENTS.find((i) => i.symbol === und) ||
+    TRADE_INSTRUMENTS.find((i) => i.symbol === `${und} MCX FUT`)
+  );
+}
+
+function watchlistUnderlying(inst: (typeof TRADE_INSTRUMENTS)[number]) {
+  if (inst.instrumentType === 'EQUITY') return inst.symbol;
+  return inst.symbol.split(' ')[0];
 }
 
 const formatInr = (value: number, showSign = false): string => {
@@ -162,6 +179,9 @@ export default function TradePage() {
   // Order ticket state
   const [orderMode, setOrderMode] = useState<'WATCHLIST' | 'OPTION_CUSTOM'>('WATCHLIST');
   const [selectedId, setSelectedId] = useState<string>(TRADE_INSTRUMENTS[0].id);
+  const [watchQuery, setWatchQuery] = useState('');
+  const [watchTab, setWatchTab] = useState<'FO' | 'CASH' | 'MCX' | 'INDEX' | 'ALL'>('FO');
+  const [pendingHydrated, setPendingHydrated] = useState(false);
   const [optionSymbol, setOptionSymbol] = useState(() =>
     formatOptionSymbol('NIFTY', defaultExpiryForUnderlying('NIFTY').ymd, 25900, 'CE')
   );
@@ -202,6 +222,28 @@ export default function TradePage() {
   }, []);
 
   useEffect(() => {
+    try {
+      const raw = localStorage.getItem(PENDING_ORDERS_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) setPendingOrders(parsed);
+    } catch {
+      // ignore corrupt pending-order cache
+    } finally {
+      setPendingHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!pendingHydrated) return;
+    try {
+      localStorage.setItem(PENDING_ORDERS_KEY, JSON.stringify(pendingOrders));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [pendingOrders, pendingHydrated]);
+
+  useEffect(() => {
     const next = expiryChoices[0] || defaultExpiryForUnderlying('NIFTY');
     setSelectedExpiry((prev) => (expiryChoices.some((e) => e.ymd === prev.ymd) ? prev : next));
     if (orderMode === 'OPTION_CUSTOM') {
@@ -209,7 +251,9 @@ export default function TradePage() {
       const und =
         selectedInstrument.instrumentType === 'EQUITY' && isStockFoUnderlying(selectedInstrument.symbol)
           ? selectedInstrument.symbol
-          : parseContractSymbol(optionSymbol).underlying || 'NIFTY';
+          : isOptionChainUnderlying(selectedUnderlying)
+            ? selectedUnderlying
+            : parseContractSymbol(optionSymbol).underlying || 'NIFTY';
       const exp = listExpiriesForUnderlying(und, undefined, { weekly: und === 'NIFTY' })[0];
       const spot = quotes[selectedInstrument.id]?.price ?? selectedInstrument.fallbackPrice;
       const step = strikeStepForUnderlying(und, spot);
@@ -457,6 +501,24 @@ export default function TradePage() {
     [selectedId]
   );
 
+  const filteredWatchlist = useMemo(() => {
+    const q = watchQuery.trim().toUpperCase();
+    return TRADE_INSTRUMENTS.filter((inst) => {
+      if (watchTab === 'INDEX' && !(inst.instrumentType === 'FUTURES' && inst.exchange === 'NSE' && !isStockFoUnderlying(watchlistUnderlying(inst)))) {
+        return false;
+      }
+      if (watchTab === 'FO' && !(inst.instrumentType === 'FUTURES' && inst.exchange === 'NSE')) return false;
+      if (watchTab === 'CASH' && inst.instrumentType !== 'EQUITY') return false;
+      if (watchTab === 'MCX' && inst.exchange !== 'MCX') return false;
+      if (!q) return true;
+      return (
+        inst.symbol.toUpperCase().includes(q) ||
+        inst.shortName.toUpperCase().includes(q) ||
+        inst.id.toUpperCase().includes(q)
+      );
+    });
+  }, [watchQuery, watchTab]);
+
   const symbolQuoteMap = useMemo(() => {
     const map = new Map<string, number>();
     for (const [k, v] of Object.entries(optionMarks)) {
@@ -470,14 +532,7 @@ export default function TradePage() {
     }
     for (const inst of TRADE_INSTRUMENTS) {
       if (inst.instrumentType !== 'FUTURES') continue;
-      const und =
-        inst.id === 'BANKNIFTY_FUT'
-          ? 'BANKNIFTY'
-          : inst.id === 'FINNIFTY_FUT'
-            ? 'FINNIFTY'
-            : inst.exchange === 'MCX'
-              ? inst.symbol.split(' ')[0]
-              : inst.symbol.split(' ')[0];
+      const und = watchlistUnderlying(inst);
       const px = quotes[inst.id]?.price ?? inst.fallbackPrice;
       for (const exp of listExpiriesForUnderlying(und)) {
         map.set(formatFutureSymbol(und, exp.ymd), px);
@@ -486,36 +541,15 @@ export default function TradePage() {
     return map;
   }, [quotes, optionMarks, deskMode, currentReplayBar, activeReplaySession.symbol]);
 
-  const selectedUnderlying =
-    selectedInstrument.instrumentType === 'EQUITY'
-      ? selectedInstrument.symbol
-      : selectedInstrument.id === 'BANKNIFTY_FUT'
-        ? 'BANKNIFTY'
-        : selectedInstrument.id === 'FINNIFTY_FUT'
-          ? 'FINNIFTY'
-          : selectedInstrument.exchange === 'MCX'
-            ? selectedInstrument.symbol.split(' ')[0]
-            : selectedInstrument.instrumentType === 'FUTURES'
-              ? selectedInstrument.symbol.split(' ')[0]
-              : selectedInstrument.symbol;
+  const selectedUnderlying = watchlistUnderlying(selectedInstrument);
 
   const optionChainUnderlying = (() => {
     if (orderMode !== 'OPTION_CUSTOM') return selectedUnderlying;
     const parsedUnd = parseContractSymbol(optionSymbol).underlying;
-    if (
-      parsedUnd === 'NIFTY' ||
-      parsedUnd === 'BANKNIFTY' ||
-      parsedUnd === 'FINNIFTY' ||
-      isStockFoUnderlying(parsedUnd)
-    ) {
+    if (isOptionChainUnderlying(parsedUnd)) {
       return parsedUnd;
     }
-    if (
-      selectedUnderlying === 'NIFTY' ||
-      selectedUnderlying === 'BANKNIFTY' ||
-      selectedUnderlying === 'FINNIFTY' ||
-      isStockFoUnderlying(selectedUnderlying)
-    ) {
+    if (isOptionChainUnderlying(selectedUnderlying)) {
       return selectedUnderlying;
     }
     return 'NIFTY';
@@ -1923,8 +1957,31 @@ export default function TradePage() {
                   </button>
                 </div>
 
+                <div className="mb-3 flex flex-wrap gap-1.5">
+                  {(['FO', 'CASH', 'MCX', 'INDEX', 'ALL'] as const).map((tab) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      onClick={() => setWatchTab(tab)}
+                      className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${
+                        watchTab === tab
+                          ? 'bg-[#0d0f0d] text-white dark:bg-[#CCFF00] dark:text-black'
+                          : 'bg-theme-soft text-theme-muted'
+                      }`}
+                    >
+                      {tab === 'FO' ? 'F&O' : tab}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  value={watchQuery}
+                  onChange={(e) => setWatchQuery(e.target.value)}
+                  placeholder="Search NIFTY, RELIANCE, GOLDM, NATURALGAS..."
+                  className="mb-3 w-full rounded-xl border border-theme-border bg-theme-soft px-3 py-2 text-xs text-theme-ink outline-none placeholder:text-theme-muted"
+                />
+
                 <div className="grid max-h-[28rem] grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
-                  {TRADE_INSTRUMENTS.map((inst) => {
+                  {filteredWatchlist.map((inst) => {
                     const q = quotes[inst.id];
                     const price = q?.price ?? inst.fallbackPrice;
                     const pct = q?.pctChange ?? 0;
@@ -1956,17 +2013,9 @@ export default function TradePage() {
                                 ? `Cash · F&O lot ${stockFoLotSize(inst.symbol)}`
                                 : 'Cash · CNC/MIS'
                               : `Lot ${inst.lotSize} · ${
-                                  listExpiriesForUnderlying(
-                                    inst.id === 'BANKNIFTY_FUT'
-                                      ? 'BANKNIFTY'
-                                      : inst.id === 'FINNIFTY_FUT'
-                                        ? 'FINNIFTY'
-                                        : inst.exchange === 'MCX'
-                                          ? inst.symbol.split(' ')[0]
-                                          : 'NIFTY',
-                                    undefined,
-                                    { weekly: false }
-                                  )[0].label
+                                  listExpiriesForUnderlying(watchlistUnderlying(inst), undefined, {
+                                    weekly: false,
+                                  })[0].label
                                 }`}
                           </p>
                         </div>
@@ -2456,24 +2505,11 @@ export default function TradePage() {
                 <>
                   <OptionChainPanel
                     symbol={
-                      selectedInstrument.instrumentType === 'EQUITY' && isStockFoUnderlying(selectedInstrument.symbol)
-                        ? selectedInstrument.symbol
-                        : selectedInstrument.id === 'BANKNIFTY_FUT'
-                          ? 'BANKNIFTY'
-                          : selectedInstrument.id === 'FINNIFTY_FUT'
-                            ? 'FINNIFTY'
-                            : 'NIFTY'
+                      isOptionChainUnderlying(selectedUnderlying) ? selectedUnderlying : optionChainUnderlying
                     }
                     spotPrice={quotes[selectedInstrument.id]?.price ?? selectedInstrument.fallbackPrice}
                     onUnderlyingChange={(und) => {
-                      const inst =
-                        und === 'NIFTY'
-                          ? TRADE_INSTRUMENTS.find((i) => i.id === 'NIFTY_FUT')
-                          : und === 'BANKNIFTY'
-                            ? TRADE_INSTRUMENTS.find((i) => i.id === 'BANKNIFTY_FUT')
-                            : und === 'FINNIFTY'
-                              ? TRADE_INSTRUMENTS.find((i) => i.id === 'FINNIFTY_FUT')
-                              : TRADE_INSTRUMENTS.find((i) => i.symbol === und);
+                      const inst = instrumentForChainUnderlying(und);
                       if (!inst) return;
                       setSelectedId(inst.id);
                       const exp = listExpiriesForUnderlying(und, undefined, { weekly: und === 'NIFTY' })[0];

@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { TRADE_INSTRUMENTS } from '@/lib/trading/instruments';
+import { TRADE_INSTRUMENTS, applyFxAdjustment } from '@/lib/trading/instruments';
 import { REPLAY_SESSIONS, type CandleBar } from '@/lib/trading/replay-sessions';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 interface QuoteEntry {
   symbol: string;
@@ -18,7 +19,22 @@ const CACHE: { payload: { quotes: Record<string, QuoteEntry>; fxRate: number; up
   payload: { quotes: {}, fxRate: 84.5, updatedAt: '' },
   ts: 0,
 };
-const CACHE_TTL_MS = 20_000;
+const CACHE_TTL_MS = 30_000;
+const YAHOO_CONCURRENCY = 10;
+
+async function mapPool<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      const idx = next;
+      next += 1;
+      out[idx] = await fn(items[idx]);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
+  return out;
+}
 
 async function fetchYahooMeta(yahooSymbol: string): Promise<{ price: number; previousClose: number } | null> {
   try {
@@ -27,6 +43,7 @@ async function fetchYahooMeta(yahooSymbol: string): Promise<{ price: number; pre
       {
         headers: { 'User-Agent': 'Mozilla/5.0' },
         cache: 'no-store',
+        signal: AbortSignal.timeout(4000),
       }
     );
     if (!res.ok) return null;
@@ -75,7 +92,7 @@ async function fetchYahooIntradayCandles(
     if (inst.fxAdjusted && fxRes?.ok) {
       const fxJson = await fxRes.json();
       const fx = Number(fxJson?.chart?.result?.[0]?.meta?.regularMarketPrice || 84.5);
-      fxMultiplier = inst.fxAdjusted === 'GOLDM_10G' ? (fx / 31.1034768) * 10 : fx;
+      fxMultiplier = applyFxAdjustment(inst.fxAdjusted, 1, fx);
     }
 
     if (chartRes.ok) {
@@ -147,7 +164,7 @@ export async function GET(req: NextRequest) {
   }
 
   const uniqueYahoo = Array.from(new Set([...TRADE_INSTRUMENTS.map((i) => i.yahooSymbol), 'USDINR=X']));
-  const entries = await Promise.all(uniqueYahoo.map(async (sym) => [sym, await fetchYahooMeta(sym)] as const));
+  const entries = await mapPool(uniqueYahoo, YAHOO_CONCURRENCY, async (sym) => [sym, await fetchYahooMeta(sym)] as const);
   const rawMap = new Map(entries);
 
   const fxMeta = rawMap.get('USDINR=X');
@@ -161,16 +178,17 @@ export async function GET(req: NextRequest) {
     if (raw) {
       let price = raw.price;
       let prev = raw.previousClose;
-      let sourceLabel = 'Yahoo Delayed (20s cache)';
+      let sourceLabel = 'Yahoo Delayed (30s cache)';
 
-      if (inst.fxAdjusted === 'GOLDM_10G') {
-        price = (raw.price * fxRate / 31.1034768) * 10;
-        prev = (raw.previousClose * fxPrev / 31.1034768) * 10;
-        sourceLabel = 'COMEX/INR Delayed Parity';
-      } else if (inst.fxAdjusted === 'CRUDE_BBL') {
-        price = raw.price * fxRate;
-        prev = raw.previousClose * fxPrev;
-        sourceLabel = 'WTI/INR Delayed Parity';
+      if (inst.fxAdjusted) {
+        price = applyFxAdjustment(inst.fxAdjusted, raw.price, fxRate);
+        prev = applyFxAdjustment(inst.fxAdjusted, raw.previousClose, fxPrev);
+        sourceLabel =
+          inst.fxAdjusted === 'CRUDE_BBL'
+            ? 'WTI/INR Delayed Parity'
+            : inst.fxAdjusted === 'NATGAS_MMBTU'
+              ? 'NYMEX/INR Delayed Parity'
+              : 'COMEX/INR Delayed Parity';
       }
 
       const roundedPrice = Number(price.toFixed(inst.tickSize >= 1 ? 0 : 2));

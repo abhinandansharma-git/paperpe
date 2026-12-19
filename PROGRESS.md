@@ -1,5 +1,14 @@
 # PaperPe Progress Log
-_Last updated: 2026-03-12 21:53_
+_Last updated: 2026-12-19 19:00 IST_
+
+Current trading, pricing, and deploy history lives in [process.md](process.md).
+
+## 19 December 2026
+- [x] Paper desk realism: lots, expiries, MIS/NRML/CNC, LIMIT/SL
+- [x] Premium ₹399/month with AI Coach, weekly digest, and wipeout refill
+- [x] Full NSE F&O stock universe (218 names) plus MCX GOLD/SILVER/CRUDE/NATURALGAS and minis
+- [ ] Production deploy of the 218-stock + MCX desk
+- [ ] Live NSE/MCX exchange feeds and live option chains
 
 ---
 
@@ -101,7 +110,7 @@ _Last updated: 2026-03-12 21:53_
 | Payment → DB | ✅ Working |
 | Purchase email | ✅ Auto-sends |
 | Download link | ⚠️ Needs .pine files uploaded |
-| Products priced | ✅ ₹499–₹3,999 |
+| Products priced | ✅ Premium ₹399/month + Pine Scripts ₹499–₹3,999 |
 
 **First sale possible once .pine files are uploaded to Supabase Storage.**
 

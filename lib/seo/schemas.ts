@@ -76,7 +76,7 @@ export const HOME_FAQS = [
   },
   {
     q: 'Which Indian markets and instruments are covered?',
-    a: 'PaperPe covers NSE index derivatives (NIFTY, BANKNIFTY, FINNIFTY), NSE stock options on large-cap names such as RELIANCE and HDFCBANK, MCX commodities (GOLDM, CRUDEOILM), and top NSE cash equities.',
+    a: 'PaperPe covers NSE index derivatives (NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, NIFTYNXT50), the full NSE F&O stock list with cash, futures and options, MCX GOLD, GOLDM, SILVER, SILVERM, CRUDEOIL, CRUDEOILM, NATURALGAS and NATGASMINI, and NSE cash equities.',
   },
   {
     q: 'How do the TradingView indicators work?',
@@ -98,7 +98,7 @@ export const HOME_COMPARISON_ROWS = [
   },
   {
     capability: 'MCX Gold & Crude + Weekly NSE Options',
-    paperpe: 'NIFTY (65), BANKNIFTY (30), FINNIFTY (60), GOLDM, CRUDEOILM',
+    paperpe: 'NSE index + 218 stock F&O names, MCX GOLD/SILVER/CRUDE/NATURALGAS and minis',
     neostox: 'NSE equity & F&O focused',
     tradingview: 'Requires paid feeds / manual lot math',
     sensibull: 'NSE options focused (no MCX simulator)',

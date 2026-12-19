@@ -1,14 +1,21 @@
 import {
+  INDEX_LOT_SIZE,
+  MCX_FO_UNDERLYINGS,
+  MCX_LOT_SIZE,
   STOCK_FO_META,
   STOCK_FO_UNDERLYINGS,
+  instrumentIdForUnderlying,
+  isMcxUnderlying,
   isStockFoUnderlying,
   parseContractSymbol,
   resolveUnderlyingKey,
   stockFoLotSize,
+  type McxUnderlying,
 } from './contracts';
 
 export type InstrumentType = 'FUTURES' | 'OPTIONS' | 'EQUITY';
 export type ExchangeType = 'NSE' | 'MCX';
+export type FxAdjustKind = 'GOLD_10G' | 'GOLDM_10G' | 'SILVER_KG' | 'CRUDE_BBL' | 'NATGAS_MMBTU';
 
 export interface TradeInstrumentSpec {
   id: string;
@@ -20,10 +27,79 @@ export interface TradeInstrumentSpec {
   unitLabel: string;
   marginPct: number;
   yahooSymbol: string;
-  fxAdjusted?: 'GOLDM_10G' | 'CRUDE_BBL';
+  fxAdjusted?: FxAdjustKind;
   fallbackPrice: number;
   tickSize: number;
 }
+
+export function applyFxAdjustment(kind: FxAdjustKind | undefined, usdPrice: number, fxRate: number): number {
+  if (!kind) return usdPrice;
+  if (kind === 'GOLD_10G' || kind === 'GOLDM_10G') return (usdPrice * fxRate) / 31.1034768 * 10;
+  if (kind === 'SILVER_KG') return usdPrice * fxRate * 32.1507466;
+  return usdPrice * fxRate;
+}
+
+const MCX_SPECS: Record<
+  McxUnderlying,
+  { shortName: string; unitLabel: string; yahooSymbol: string; fxAdjusted: FxAdjustKind; fallbackPrice: number }
+> = {
+  GOLD: {
+    shortName: 'GOLD (1 kg)',
+    unitLabel: 'lot (1 kg)',
+    yahooSymbol: 'GC=F',
+    fxAdjusted: 'GOLD_10G',
+    fallbackPrice: 99850,
+  },
+  GOLDM: {
+    shortName: 'GOLD MINI (10g)',
+    unitLabel: 'lot (100g)',
+    yahooSymbol: 'GC=F',
+    fxAdjusted: 'GOLD_10G',
+    fallbackPrice: 99850,
+  },
+  SILVER: {
+    shortName: 'SILVER (30 kg)',
+    unitLabel: 'lot (30 kg)',
+    yahooSymbol: 'SI=F',
+    fxAdjusted: 'SILVER_KG',
+    fallbackPrice: 117200,
+  },
+  SILVERM: {
+    shortName: 'SILVER MINI (5 kg)',
+    unitLabel: 'lot (5 kg)',
+    yahooSymbol: 'SI=F',
+    fxAdjusted: 'SILVER_KG',
+    fallbackPrice: 117200,
+  },
+  CRUDEOIL: {
+    shortName: 'CRUDE OIL (100 bbl)',
+    unitLabel: 'lot (100 bbl)',
+    yahooSymbol: 'CL=F',
+    fxAdjusted: 'CRUDE_BBL',
+    fallbackPrice: 6820,
+  },
+  CRUDEOILM: {
+    shortName: 'CRUDE MINI (10 bbl)',
+    unitLabel: 'lot (10 bbl)',
+    yahooSymbol: 'CL=F',
+    fxAdjusted: 'CRUDE_BBL',
+    fallbackPrice: 6820,
+  },
+  NATURALGAS: {
+    shortName: 'NATURAL GAS (1250)',
+    unitLabel: 'lot (1250 mmBtu)',
+    yahooSymbol: 'NG=F',
+    fxAdjusted: 'NATGAS_MMBTU',
+    fallbackPrice: 302,
+  },
+  NATGASMINI: {
+    shortName: 'NAT GAS MINI (250)',
+    unitLabel: 'lot (250 mmBtu)',
+    yahooSymbol: 'NG=F',
+    fxAdjusted: 'NATGAS_MMBTU',
+    fallbackPrice: 302,
+  },
+};
 
 export const DEFAULT_VIRTUAL_CAPITAL = 1_000_000;
 
@@ -68,35 +144,51 @@ export const TRADE_INSTRUMENTS: TradeInstrumentSpec[] = [
     tickSize: 0.05,
   },
   {
-    id: 'GOLDM_FUT',
-    symbol: 'GOLDM MCX FUT',
-    shortName: 'GOLD MINI (10g)',
-    exchange: 'MCX',
+    id: 'MIDCPNIFTY_FUT',
+    symbol: 'MIDCPNIFTY FUT',
+    shortName: 'MIDCAP SELECT',
+    exchange: 'NSE',
     instrumentType: 'FUTURES',
-    lotSize: 10,
-    unitLabel: 'lot (100g)',
-    marginPct: 0.10,
-    yahooSymbol: 'GC=F',
-    fxAdjusted: 'GOLDM_10G',
-    fallbackPrice: 78450,
-    tickSize: 1,
+    lotSize: INDEX_LOT_SIZE.MIDCPNIFTY,
+    unitLabel: `lot (${INDEX_LOT_SIZE.MIDCPNIFTY} qty)`,
+    marginPct: 0.15,
+    yahooSymbol: 'NIFTY_MID_SELECT.NS',
+    fallbackPrice: 14635,
+    tickSize: 0.05,
   },
   {
-    id: 'CRUDEOILM_FUT',
-    symbol: 'CRUDEOILM MCX FUT',
-    shortName: 'CRUDE MINI (10 bbl)',
-    exchange: 'MCX',
+    id: 'NIFTYNXT50_FUT',
+    symbol: 'NIFTYNXT50 FUT',
+    shortName: 'NIFTY NEXT 50',
+    exchange: 'NSE',
     instrumentType: 'FUTURES',
-    lotSize: 10,
-    unitLabel: 'lot (10 bbl)',
+    lotSize: INDEX_LOT_SIZE.NIFTYNXT50,
+    unitLabel: `lot (${INDEX_LOT_SIZE.NIFTYNXT50} qty)`,
     marginPct: 0.14,
-    yahooSymbol: 'CL=F',
-    fxAdjusted: 'CRUDE_BBL',
-    fallbackPrice: 6250,
-    tickSize: 1,
+    yahooSymbol: '^NSMIDCP',
+    fallbackPrice: 73045,
+    tickSize: 0.05,
   },
+  ...MCX_FO_UNDERLYINGS.map((symbol) => {
+    const spec = MCX_SPECS[symbol];
+    const lot = MCX_LOT_SIZE[symbol];
+    return {
+      id: `${symbol}_FUT`,
+      symbol: `${symbol} MCX FUT`,
+      shortName: spec.shortName,
+      exchange: 'MCX' as const,
+      instrumentType: 'FUTURES' as const,
+      lotSize: lot,
+      unitLabel: spec.unitLabel,
+      marginPct: symbol.includes('CRUDE') || symbol.includes('GAS') ? 0.14 : 0.1,
+      yahooSymbol: spec.yahooSymbol,
+      fxAdjusted: spec.fxAdjusted,
+      fallbackPrice: spec.fallbackPrice,
+      tickSize: 1,
+    };
+  }),
   ...STOCK_FO_UNDERLYINGS.map((symbol) => ({
-    id: `${symbol.replace(/[^A-Z0-9]/g, '')}_EQ`,
+    id: `${instrumentIdForUnderlying(symbol)}_EQ`,
     symbol,
     shortName: STOCK_FO_META[symbol].name,
     exchange: 'NSE' as const,
@@ -111,7 +203,7 @@ export const TRADE_INSTRUMENTS: TradeInstrumentSpec[] = [
   ...STOCK_FO_UNDERLYINGS.map((symbol) => {
     const lot = stockFoLotSize(symbol);
     return {
-      id: `${symbol.replace(/[^A-Z0-9]/g, '')}_FUT`,
+      id: `${instrumentIdForUnderlying(symbol)}_FUT`,
       symbol: `${symbol} FUT`,
       shortName: `${STOCK_FO_META[symbol].name} FUT`,
       exchange: 'NSE' as const,
@@ -176,18 +268,36 @@ export function calculateRoundTripCharges(params: {
 }
 
 export function inferExchangeFromSymbol(symbol: string): ExchangeType {
-  const upper = symbol.toUpperCase();
-  if (upper.includes('GOLD') || upper.includes('SILVER') || upper.includes('CRUDE') || upper.includes('MCX')) {
-    return 'MCX';
-  }
+  const key = resolveUnderlyingKey(symbol);
+  if (isMcxUnderlying(key) || symbol.toUpperCase().includes('MCX')) return 'MCX';
   return 'NSE';
 }
 
 export function findInstrumentSpec(symbol: string): TradeInstrumentSpec | undefined {
   const exact = TRADE_INSTRUMENTS.find((item) => item.symbol === symbol);
   if (exact) return exact;
-  const key = resolveUnderlyingKey(symbol);
-  return TRADE_INSTRUMENTS.find((item) => item.symbol.startsWith(key) || item.id.startsWith(key));
+  const parsed = parseContractSymbol(symbol);
+  const key = parsed.underlying;
+  return (
+    TRADE_INSTRUMENTS.find((item) => item.symbol === `${key} MCX FUT`) ||
+    TRADE_INSTRUMENTS.find((item) => item.symbol === `${key} FUT`) ||
+    TRADE_INSTRUMENTS.find((item) => item.symbol === key) ||
+    TRADE_INSTRUMENTS.find((item) => item.id === `${instrumentIdForUnderlying(key)}_FUT`)
+  );
+}
+
+export function findSpotInstrument(underlying: string): TradeInstrumentSpec | undefined {
+  const key = underlying.toUpperCase();
+  if (key === 'NIFTY') return TRADE_INSTRUMENTS.find((item) => item.id === 'NIFTY_FUT');
+  if (key === 'BANKNIFTY') return TRADE_INSTRUMENTS.find((item) => item.id === 'BANKNIFTY_FUT');
+  if (key === 'FINNIFTY') return TRADE_INSTRUMENTS.find((item) => item.id === 'FINNIFTY_FUT');
+  if (key === 'MIDCPNIFTY') return TRADE_INSTRUMENTS.find((item) => item.id === 'MIDCPNIFTY_FUT');
+  if (key === 'NIFTYNXT50') return TRADE_INSTRUMENTS.find((item) => item.id === 'NIFTYNXT50_FUT');
+  return (
+    TRADE_INSTRUMENTS.find((item) => item.symbol === key) ||
+    TRADE_INSTRUMENTS.find((item) => item.symbol === `${key} MCX FUT`) ||
+    TRADE_INSTRUMENTS.find((item) => item.symbol === `${key} FUT`)
+  );
 }
 
 export function estimateMarginRequired(params: {
@@ -208,14 +318,15 @@ export function estimateMarginRequired(params: {
       const lotUnits = Math.max(1, params.lotSize || spec?.lotSize || 65);
       const lots = Math.max(1, Math.ceil(params.totalUnits / lotUnits));
       const stockOption = isStockFoUnderlying(resolveUnderlyingKey(params.symbol));
+      const mcxOption = isMcxUnderlying(resolveUnderlyingKey(params.symbol));
       const underlyingSpot =
         params.spotPrice && params.spotPrice > 0
           ? params.spotPrice
-          : stockOption
+          : stockOption || mcxOption
             ? spec?.fallbackPrice || params.price * 20
             : params.price * 150;
-      const spanProxy = underlyingSpot * params.totalUnits * (stockOption ? 0.22 : 0.14);
-      const floor = stockOption ? lots * underlyingSpot * lotUnits * 0.18 : lots * 110_000;
+      const spanProxy = underlyingSpot * params.totalUnits * (stockOption || mcxOption ? 0.22 : 0.14);
+      const floor = stockOption || mcxOption ? lots * underlyingSpot * lotUnits * 0.18 : lots * 110_000;
       return Number((Math.max(spanProxy, floor) * expiryBuffer).toFixed(2));
     }
     return Number((params.price * params.totalUnits).toFixed(2));

@@ -1,6 +1,11 @@
-# PaperPe - Professional Landing Page
+# PaperPe
 
-A modern, production-ready landing page for PaperPe - the paper trading platform for algorithmic traders.
+Paper trading for NSE F&O and MCX. Practice with ₹10,00,000 virtual capital. No real money.
+
+- Free: full paper terminal and one ₹10L book
+- Premium: ₹399/month for AI Coach, weekly digest, and refill
+- Local desk: [http://localhost:3001/trade](http://localhost:3001/trade)
+- Process history: [process.md](process.md)
 
 ## 🎨 Design Features
 
@@ -31,7 +36,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to view the site.
+Open [http://localhost:3001](http://localhost:3001) to view the site.
 
 ## 🏭 Production Build
 

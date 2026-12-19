@@ -144,7 +144,7 @@ export default function SignupPage() {
             Start with ₹10,00,000 virtual capital today.
           </h2>
           <p className="mt-5 max-w-md text-base leading-7 text-neutral-400">
-            Learn NIFTY, BANKNIFTY, stock options, GOLDM, and CRUDEOILM mechanics before committing real savings.
+            Learn NSE index F&O, the full stock F&O list, and MCX GOLD, SILVER, CRUDEOIL, and NATURALGAS mechanics before committing real savings.
           </p>
         </div>
 

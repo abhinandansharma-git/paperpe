@@ -29,7 +29,7 @@ export default function About() {
             <h2 className="rh-serif text-3xl font-normal text-theme-ink">What makes us different</h2>
             <ul className="mt-6 space-y-4 text-[15px] text-theme-muted">
               {[
-                { title: 'Real Indian market contracts', desc: 'NIFTY, BANKNIFTY, NSE stock options, GOLDM, SILVERM, and CRUDEOILM mechanics.' },
+                { title: 'Real Indian market contracts', desc: 'NSE index F&O, all 218 NSE stock futures and options, and MCX GOLD, SILVER, CRUDEOIL, NATURALGAS plus minis.' },
                 { title: 'Honest math before entry', desc: 'Brokerage, STT, SPAN margin, Greeks, Max Pain, and PCR built in.' },
                 { title: 'Built for India', desc: 'Aligned to NSE 9:15 AM – 3:30 PM and MCX evening trading hours.' },
                 { title: 'Free terminal, Premium Coach', desc: 'Free gets the full paper terminal and one ₹10L book. Premium ₹399/month adds AI Coach diagnosis and refill. Pine Scripts stay separate.' },

@@ -19,6 +19,15 @@ India's first paper trading platform for MCX & F&O. Practice trading with ₹10 
 
 ## Current progress — 19 December 2026
 
+### Paper trading desk and Premium
+
+Working history is in [process.md](process.md).
+
+- Free plan: full paper terminal and one ₹10L book. Premium is ₹399/month for AI Coach, weekly digest, and refill after wipeout. Pine Scripts stay a separate one-time catalog. Commit `6564665` shipped this to GitHub; production paperpe.in already has that Premium desk.
+- Local `/trade` now covers the NSE F&O lot file: 218 stocks with cash, futures, and option chains, plus NIFTY / BANKNIFTY / FINNIFTY / MIDCPNIFTY / NIFTYNXT50 and MCX GOLD, GOLDM, SILVER, SILVERM, CRUDEOIL, CRUDEOILM, NATURALGAS, NATGASMINI.
+- Quotes are Yahoo delayed. MCX uses COMEX/NYMEX-INR parity. Option chains fall back to modelled strikes when NSE blocks the live chain. TATAMOTORS is replaced by TMPV in the current F&O list.
+- The 218-stock + MCX expansion is the current local work. Deploy it only when asked.
+
 ### Reel production through Reel 34
 
 **Upload status.** Reels **0–16** are published across social channels (including `day-16-winrate-expectancy` completed across YT Short `5yovk_rRZg4`, FB Reel `4663965310539030`, IG Story, Telegram `1364` on Dec 18 night and IG Reel `18123491615079589` on Dec 19 afternoon without duplicate uploads). **Automated Reel & Carousel post crons are paused (`bd61f15`) until resumed by the owner — Reel 17 (`day-17-mtf-margin-interest`) is next when resumed.** Locally, `saved-posts/uploaded/` holds 0–14 (`15` MP4s), and the [posting folders](saved-posts/post%20repo/) hold local drafts for Reels 15–34 (`day-15`–`day-28` are uploaded in Supabase Storage). Reel 35 is next for production.
