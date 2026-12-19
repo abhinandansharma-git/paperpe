@@ -15,6 +15,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 const GRAPH_BASE = 'https://graph.facebook.com/v21.0';
+const SOCIAL_AUTOMATION_PAUSED = true;
 
 async function verifyAuthorized(req: NextRequest): Promise<boolean> {
   const authHeader = req.headers.get('authorization') || '';
@@ -404,6 +405,14 @@ async function publishScheduledReel(reel: ScheduledReel) {
 export async function GET(req: NextRequest) {
   if (!(await verifyAuthorized(req))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  if (SOCIAL_AUTOMATION_PAUSED) {
+    return NextResponse.json({
+      skipped: true,
+      paused: true,
+      reason: 'Reel automation is paused by owner until resumed.',
+    });
   }
 
   const { searchParams } = new URL(req.url);

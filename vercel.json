@@ -13,22 +13,6 @@
       "schedule": "30 6 * * 2,4"
     },
     {
-      "path": "/api/instagram/post?slot=morning",
-      "schedule": "37 3 * * *"
-    },
-    {
-      "path": "/api/instagram/reel?slot=afternoon",
-      "schedule": "30 7 * * *"
-    },
-    {
-      "path": "/api/instagram/post?slot=evening",
-      "schedule": "0 12 * * *"
-    },
-    {
-      "path": "/api/instagram/reel?slot=night",
-      "schedule": "30 15 * * *"
-    },
-    {
       "path": "/api/trade/weekly-digest",
       "schedule": "0 14 * * 0"
     }
