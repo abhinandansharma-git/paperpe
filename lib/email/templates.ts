@@ -108,7 +108,7 @@ export function welcomeEmail({ name }: { name: string }) {
                 Practice Indian markets risk-free, ${safeName}.
               </h1>
               <p style="margin:0;font-size:15px;line-height:1.65;color:#b2b9b0;">
-                Your account is active with <strong style="color:#f7f8f5;">₹10,00,000 in virtual capital</strong>. Test NIFTY, BANKNIFTY, GOLDM, and CRUDEOILM strategies with real option chain analytics before risking a single rupee.
+                Your account is active with <strong style="color:#f7f8f5;">₹10,00,000 in virtual capital</strong>. Test NIFTY, BANKNIFTY, NSE stock options, GOLDM, and CRUDEOILM strategies with option chain analytics before risking a single rupee.
               </p>
             </td>
           </tr>
@@ -505,6 +505,7 @@ export function purchaseEmail({
   const safeOrderId = escapeHtml(orderId || '');
   const amountText = Number(amount || 0).toLocaleString('en-IN');
 
+  const isPremium = /premium/i.test(productName || '');
   const bodyHtml = `
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#121512;border:1px solid #262b25;border-radius:16px;padding:20px 22px;margin-bottom:20px;">
       <tr>
@@ -523,7 +524,11 @@ export function purchaseEmail({
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#121512;border:1px solid #262b25;border-left:3px solid #00C805;border-radius:12px;margin-bottom:18px;">
       <tr>
         <td style="padding:14px 18px;font-size:13px;line-height:1.6;color:#d6dcd4;">
-          <strong style="color:#00C805;">Instant Download Ready:</strong> Sign in to your PaperPe dashboard with this email to download your <strong style="color:#ffffff;">.zip package</strong> (Pine Script source + TradingView setup guide) anytime — works on TradingView Free accounts.
+          <strong style="color:#00C805;">${isPremium ? 'Premium unlocked:' : 'Instant Download Ready:'}</strong> ${
+            isPremium
+              ? 'Open the paper terminal to use AI Coach diagnosis, weekly digest, and ₹10L refill. This monthly plan does not include Pine Script downloads.'
+              : 'Sign in to your PaperPe dashboard with this email to download your <strong style="color:#ffffff;">.zip package</strong> (Pine Script source + TradingView setup guide) anytime — works on TradingView Free accounts.'
+          }
         </td>
       </tr>
     </table>
@@ -542,11 +547,15 @@ export function purchaseEmail({
       subtitle: 'Billing & Fulfillment',
       badge: 'Order Confirmed',
       eyebrow: 'Payment Received',
-      heading: `Your indicator package is unlocked, ${safeName}.`,
-      lead: `Thank you for purchasing <strong style="color:#f7f8f5;">${safeProduct}</strong>. Your one-time lifetime package is linked to your PaperPe account.`,
+      heading: /premium/i.test(productName || '')
+        ? `Premium is active, ${safeName}.`
+        : `Your indicator package is unlocked, ${safeName}.`,
+      lead: /premium/i.test(productName || '')
+        ? `Thank you for subscribing to <strong style="color:#f7f8f5;">${safeProduct}</strong> at ₹399/month. AI Coach diagnosis, weekly digest, and ₹10L refill are now on this account. Pine Scripts stay a separate catalog.`
+        : `Thank you for purchasing <strong style="color:#f7f8f5;">${safeProduct}</strong>. This one-time Pine Script license is linked to your PaperPe account and does not unlock Premium.`,
       bodyHtml,
-      ctaLabel: 'Download from Dashboard →',
-      ctaUrl: 'https://paperpe.in/dashboard',
+      ctaLabel: isPremium ? 'Open Premium desk →' : 'Download from Dashboard →',
+      ctaUrl: isPremium ? 'https://paperpe.in/trade' : 'https://paperpe.in/dashboard',
       replyEmail: 'support@paperpe.in',
     }),
   };
@@ -1064,7 +1073,7 @@ export function waitlistConfirmationEmail({ email }: { email: string }) {
       lead: 'You don’t have to wait — PaperPe’s ₹10,00,000 virtual desk, AI Coach, 18-lesson Academy, and all 22 F&O & MCX calculators are free to use right now.',
       bodyHtml: `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#121512;border:1px solid #262b25;border-radius:16px;padding:18px 22px;">
         <tr><td style="font-size:14px;line-height:1.7;color:#d6dcd4;">
-          &bull; <a href="https://paperpe.in/trade" style="color:#CCFF00;text-decoration:none;font-weight:600;">Virtual Practice Desk</a> — NIFTY, BANKNIFTY &amp; MCX Gold/Crude<br/>
+          &bull; <a href="https://paperpe.in/trade" style="color:#CCFF00;text-decoration:none;font-weight:600;">Virtual Practice Desk</a> — NIFTY, BANKNIFTY, stock options &amp; MCX Gold/Crude<br/>
           &bull; <a href="https://paperpe.in/learn" style="color:#CCFF00;text-decoration:none;font-weight:600;">Trading Academy</a> — 6 Tracks + Live Options Sandboxes<br/>
           &bull; <a href="https://calculators.paperpe.in" style="color:#CCFF00;text-decoration:none;font-weight:600;">22 Free Calculators</a> — VIX Range, Brokerage, Max Pain &amp; PCR
         </td></tr>

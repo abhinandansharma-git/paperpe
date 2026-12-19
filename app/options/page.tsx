@@ -1,27 +1,82 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowUpRight, TrendingUp } from 'lucide-react';
+import { TRADE_INSTRUMENTS } from '@/lib/trading/instruments';
+import {
+  isStockFoUnderlying,
+  listExpiriesForUnderlying,
+  strikeStepForUnderlying,
+} from '@/lib/trading/contracts';
 
-const mockOptionChain = {
-  spotPrice: 22456.8,
-  expiries: ['27 Feb 2026', '06 Mar 2026', '13 Mar 2026', '27 Mar 2026'],
-  strikes: [
-    { strike: 22200, ceOI: 1245000, ceCOI: 125000, ceLTP: 312.5, ceIV: 14.2, peOI: 890000, peCOI: -45000, peLTP: 58.25, peIV: 12.8 },
-    { strike: 22300, ceOI: 1890000, ceCOI: 234000, ceLTP: 225.75, ceIV: 13.5, peOI: 1120000, peCOI: 78000, peLTP: 72.5, peIV: 13.2 },
-    { strike: 22400, ceOI: 2340000, ceCOI: 456000, ceLTP: 152.0, ceIV: 12.8, peOI: 1560000, peCOI: 123000, peLTP: 95.25, peIV: 13.8 },
-    { strike: 22500, ceOI: 3120000, ceCOI: 890000, ceLTP: 92.5, ceIV: 12.2, peOI: 2890000, peCOI: 567000, peLTP: 132.75, peIV: 14.5 },
-    { strike: 22600, ceOI: 2780000, ceCOI: -234000, ceLTP: 48.75, ceIV: 11.8, peOI: 1980000, peCOI: -89000, peLTP: 192.5, peIV: 15.2 },
-    { strike: 22700, ceOI: 1560000, ceCOI: -178000, ceLTP: 22.25, ceIV: 11.5, peOI: 1230000, peCOI: -56000, peLTP: 268.0, peIV: 16.1 },
-    { strike: 22800, ceOI: 890000, ceCOI: -45000, ceLTP: 9.5, ceIV: 11.2, peOI: 780000, peCOI: -23000, peLTP: 352.25, peIV: 17.0 },
-  ],
-};
+const SAMPLE_SYMBOLS = ['NIFTY', 'BANKNIFTY', 'FINNIFTY', 'RELIANCE', 'HDFCBANK', 'TCS', 'INFY', 'SBIN'] as const;
+
+interface SampleStrike {
+  strike: number;
+  ceOI: number;
+  ceCOI: number;
+  ceLTP: number;
+  ceIV: number;
+  peOI: number;
+  peCOI: number;
+  peLTP: number;
+  peIV: number;
+}
+
+function spotForSymbol(symbol: string): number {
+  if (symbol === 'NIFTY') return TRADE_INSTRUMENTS.find((i) => i.id === 'NIFTY_FUT')?.fallbackPrice ?? 24350;
+  if (symbol === 'BANKNIFTY') return TRADE_INSTRUMENTS.find((i) => i.id === 'BANKNIFTY_FUT')?.fallbackPrice ?? 52180;
+  if (symbol === 'FINNIFTY') return TRADE_INSTRUMENTS.find((i) => i.id === 'FINNIFTY_FUT')?.fallbackPrice ?? 24100;
+  return TRADE_INSTRUMENTS.find((i) => i.symbol === symbol)?.fallbackPrice ?? 1280;
+}
+
+function buildSampleChain(symbol: string) {
+  const spotPrice = spotForSymbol(symbol);
+  const step = strikeStepForUnderlying(symbol, spotPrice);
+  const atm = Math.round(spotPrice / step) * step;
+  const stock = isStockFoUnderlying(symbol);
+  const oiBase = stock ? 28000 : 1400000;
+  const strikes: SampleStrike[] = [];
+
+  for (let i = -3; i <= 3; i++) {
+    const strike = atm + i * step;
+    const diff = spotPrice - strike;
+    const timeVal = Math.max(stock ? 6 : 18, step * 1.8 * Math.exp(-Math.abs(diff) / (step * 3.2)));
+    strikes.push({
+      strike,
+      ceOI: Math.round(oiBase + Math.max(0, i) * (stock ? 6200 : 280000) + (i === 0 ? oiBase * 0.35 : 0)),
+      ceCOI: Math.round((stock ? 1800 : 90000) * (i >= 0 ? 1 : -0.4)),
+      ceLTP: Number(Math.max(stock ? 1.2 : 8, Math.max(0, diff) + timeVal).toFixed(2)),
+      ceIV: Number((stock ? 22.4 - i * 0.4 : 13.6 - i * 0.3).toFixed(1)),
+      peOI: Math.round(oiBase * 0.92 + Math.max(0, -i) * (stock ? 5800 : 250000) + (i === 0 ? oiBase * 0.28 : 0)),
+      peCOI: Math.round((stock ? 1500 : 70000) * (i <= 0 ? 1 : -0.5)),
+      peLTP: Number(Math.max(stock ? 1.2 : 8, Math.max(0, -diff) + timeVal).toFixed(2)),
+      peIV: Number((stock ? 23.1 + i * 0.35 : 14.1 + i * 0.4).toFixed(1)),
+    });
+  }
+
+  return {
+    spotPrice,
+    step,
+    expiries: listExpiriesForUnderlying(symbol, undefined, { weekly: symbol === 'NIFTY' }).map((item) => item.nseLabel),
+    strikes,
+  };
+}
+
+function formatOi(value: number): string {
+  if (value >= 100000) return `${(value / 100000).toFixed(1)}L`;
+  return `${(value / 1000).toFixed(0)}K`;
+}
 
 export default function OptionsPage() {
-  const [selectedExpiry, setSelectedExpiry] = useState(mockOptionChain.expiries[0]);
-  const [selectedSymbol, setSelectedSymbol] = useState('NIFTY');
-
-  const maxOI = Math.max(...mockOptionChain.strikes.flatMap((s) => [s.ceOI, s.peOI]));
+  const [selectedSymbol, setSelectedSymbol] = useState<(typeof SAMPLE_SYMBOLS)[number]>('NIFTY');
+  const chain = useMemo(() => buildSampleChain(selectedSymbol), [selectedSymbol]);
+  const [selectedExpiry, setSelectedExpiry] = useState(chain.expiries[0]);
+  const activeExpiry = chain.expiries.includes(selectedExpiry) ? selectedExpiry : chain.expiries[0];
+  const maxOI = Math.max(...chain.strikes.flatMap((s) => [s.ceOI, s.peOI]));
+  const totalCallOI = chain.strikes.reduce((sum, row) => sum + row.ceOI, 0);
+  const totalPutOI = chain.strikes.reduce((sum, row) => sum + row.peOI, 0);
+  const pcr = totalCallOI > 0 ? totalPutOI / totalCallOI : 0;
 
   return (
     <div className="min-h-screen bg-theme-soft text-theme-ink">
@@ -32,26 +87,32 @@ export default function OptionsPage() {
             <div>
               <h1 className="rh-serif text-3xl font-normal md:text-5xl">Options Chain</h1>
               <p className="mt-2 text-sm text-theme-muted">
-                Practice reading call and put open interest and implied volatility using a fixed sample. For exchange data, see the <a className="underline" href="https://www.nseindia.com/option-chain">NSE option chain</a>.
+                Practice reading call and put open interest and implied volatility using a fixed sample for index and stock options. Trade the live paper chain on <a className="underline" href="/trade?panel=options">/trade</a>. For exchange data, see the <a className="underline" href="https://www.nseindia.com/option-chain">NSE option chain</a>.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-4">
               <select
                 value={selectedSymbol}
-                onChange={(e) => setSelectedSymbol(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value as (typeof SAMPLE_SYMBOLS)[number];
+                  setSelectedSymbol(next);
+                  setSelectedExpiry(buildSampleChain(next).expiries[0]);
+                }}
                 className="rounded-full border border-theme-border bg-theme-soft px-5 py-2.5 text-sm font-semibold text-theme-ink focus:border-theme-ink focus:outline-none"
               >
-                <option value="NIFTY">NIFTY</option>
-                <option value="BANKNIFTY">BANKNIFTY</option>
-                <option value="FINNIFTY">FINNIFTY</option>
+                {SAMPLE_SYMBOLS.map((symbol) => (
+                  <option key={symbol} value={symbol}>
+                    {symbol}
+                  </option>
+                ))}
               </select>
               <div className="rounded-full border border-theme-border bg-theme-soft px-5 py-2.5 text-sm">
                 <span className="text-theme-muted">Spot </span>
                 <span className="rh-mono font-semibold">
-                  ₹{mockOptionChain.spotPrice.toLocaleString('en-IN')}
+                  ₹{chain.spotPrice.toLocaleString('en-IN')}
                 </span>
                 <span className="rh-mono ml-2 inline-flex items-center text-xs font-semibold text-[#009E04] dark:text-[#00C805]">
-                  <ArrowUpRight className="h-3.5 w-3.5" /> +1.24%
+                  <ArrowUpRight className="h-3.5 w-3.5" /> Sample
                 </span>
               </div>
             </div>
@@ -62,12 +123,12 @@ export default function OptionsPage() {
       <main className="mx-auto max-w-7xl px-6 py-10">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap gap-2">
-            {mockOptionChain.expiries.map((exp) => (
+            {chain.expiries.map((exp) => (
               <button
                 key={exp}
                 onClick={() => setSelectedExpiry(exp)}
                 className={`rounded-full px-4 py-2 text-xs font-semibold transition-all ${
-                  selectedExpiry === exp
+                  activeExpiry === exp
                     ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
                     : 'border border-theme-border bg-theme-card text-theme-muted hover:text-theme-ink'
                 }`}
@@ -107,9 +168,9 @@ export default function OptionsPage() {
                 </tr>
               </thead>
               <tbody className="rh-mono text-sm">
-                {mockOptionChain.strikes.map((row) => {
-                  const isITM_CE = row.strike < mockOptionChain.spotPrice;
-                  const isATM = Math.abs(row.strike - mockOptionChain.spotPrice) < 50;
+                {chain.strikes.map((row) => {
+                  const isITM_CE = row.strike < chain.spotPrice;
+                  const isATM = Math.abs(row.strike - chain.spotPrice) <= chain.step / 2;
                   const ceOIWidth = (row.ceOI / maxOI) * 100;
                   const peOIWidth = (row.peOI / maxOI) * 100;
 
@@ -120,11 +181,11 @@ export default function OptionsPage() {
                         isATM ? 'bg-[#00C805]/10 dark:bg-[#CCFF00]/12' : ''
                       }`}
                     >
-                      <td className={`p-3 ${isITM_CE ? 'bg-[#00C805]/[0.04]' : ''}`}>{(row.ceOI / 1000).toFixed(0)}K</td>
+                      <td className={`p-3 ${isITM_CE ? 'bg-[#00C805]/[0.04]' : ''}`}>{formatOi(row.ceOI)}</td>
                       <td className={`p-3 ${isITM_CE ? 'bg-[#00C805]/[0.04]' : ''}`}>
                         <span className={row.ceCOI >= 0 ? 'text-[#009E04] dark:text-[#00C805]' : 'text-[#e04400] dark:text-[#FF5000]'}>
                           {row.ceCOI >= 0 ? '+' : ''}
-                          {(row.ceCOI / 1000).toFixed(0)}K
+                          {formatOi(Math.abs(row.ceCOI))}
                         </span>
                       </td>
                       <td className={`p-3 text-right font-semibold ${isITM_CE ? 'bg-[#00C805]/[0.04]' : ''}`}>
@@ -162,11 +223,11 @@ export default function OptionsPage() {
                       <td className={`p-3 text-right ${!isITM_CE ? 'bg-[#FF5000]/[0.04]' : ''}`}>
                         <span className={row.peCOI >= 0 ? 'text-[#009E04] dark:text-[#00C805]' : 'text-[#e04400] dark:text-[#FF5000]'}>
                           {row.peCOI >= 0 ? '+' : ''}
-                          {(row.peCOI / 1000).toFixed(0)}K
+                          {formatOi(Math.abs(row.peCOI))}
                         </span>
                       </td>
                       <td className={`p-3 text-right ${!isITM_CE ? 'bg-[#FF5000]/[0.04]' : ''}`}>
-                        {(row.peOI / 1000).toFixed(0)}K
+                        {formatOi(row.peOI)}
                       </td>
                     </tr>
                   );
@@ -179,19 +240,19 @@ export default function OptionsPage() {
         <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
           <div className="rh-surface-panel p-6">
             <p className="text-xs font-semibold uppercase tracking-wider text-theme-muted">Total Call OI</p>
-            <p className="rh-mono mt-2 text-3xl font-semibold text-[#009E04] dark:text-[#00C805]">1.38 Cr</p>
-            <p className="mt-1 text-xs text-theme-muted">+12.5L contracts added</p>
+            <p className="rh-mono mt-2 text-3xl font-semibold text-[#009E04] dark:text-[#00C805]">{formatOi(totalCallOI)}</p>
+            <p className="mt-1 text-xs text-theme-muted">Sample snapshot for {selectedSymbol}</p>
           </div>
           <div className="rh-surface-panel p-6">
             <p className="text-xs font-semibold uppercase tracking-wider text-theme-muted">Total Put OI</p>
-            <p className="rh-mono mt-2 text-3xl font-semibold text-[#e04400] dark:text-[#FF5000]">1.04 Cr</p>
-            <p className="mt-1 text-xs text-theme-muted">+5.5L contracts added</p>
+            <p className="rh-mono mt-2 text-3xl font-semibold text-[#e04400] dark:text-[#FF5000]">{formatOi(totalPutOI)}</p>
+            <p className="mt-1 text-xs text-theme-muted">Sample snapshot for {selectedSymbol}</p>
           </div>
           <div className="rh-surface-panel p-6">
             <p className="rh-kicker">PCR (OI)</p>
-            <p className="rh-mono mt-2 text-3xl font-semibold">0.75</p>
+            <p className="rh-mono mt-2 text-3xl font-semibold">{pcr.toFixed(2)}</p>
             <p className="mt-1 flex items-center gap-1 text-xs font-medium text-[#009E04] dark:text-[#00C805]">
-              <TrendingUp className="h-3.5 w-3.5" /> Constructive Bullish Bias
+              <TrendingUp className="h-3.5 w-3.5" /> Educational sample, not a live signal
             </p>
           </div>
         </div>

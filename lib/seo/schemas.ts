@@ -29,7 +29,7 @@ export const PAPERPE_ORGANIZATION_SCHEMA = {
   name: 'PaperPe',
   url: `https://${ROOT_DOMAIN}`,
   description:
-    'India’s educational paper trading simulator, AI trading coach, and 22-calculator suite for NSE F&O and MCX commodities.',
+    'India’s educational paper trading simulator, AI trading coach, and 22-calculator suite for NSE index options, stock options, and MCX commodities.',
   logo: {
     '@type': 'ImageObject',
     url: `https://${ROOT_DOMAIN}/icon-512.png`,
@@ -56,7 +56,11 @@ export const HOME_FAQS = [
   },
   {
     q: 'Is PaperPe free to use?',
-    a: 'Yes. The trading simulator, Academy and 22 calculators are free. TradingView indicators are optional, separate purchases.',
+    a: 'Yes. Free includes the full paper terminal, one ₹10,00,000 book, Replay, LIMIT/SL orders, option chain, and Rule Lockout. Free cannot reset after a wipeout. Premium ₹399/month adds AI Coach diagnosis, weekly digest, and ₹10L refill. Pine Scripts are a separate one-time catalog and do not unlock Premium.',
+  },
+  {
+    q: 'What happens if I lose the ₹10 lakh virtual capital?',
+    a: 'Free accounts stop trading when the book is wiped out and cannot reset. Premium ₹399/month can refill the ₹10L book and keep practicing. Guest demo mode stays local and is not the signed-in one-book account.',
   },
   {
     q: 'Does the simulator use live NSE or MCX prices?',
@@ -72,11 +76,11 @@ export const HOME_FAQS = [
   },
   {
     q: 'Which Indian markets and instruments are covered?',
-    a: 'PaperPe covers NSE index derivatives (NIFTY, BANKNIFTY, FINNIFTY), MCX commodities (GOLDM, CRUDEOILM), and top NSE large-cap cash equities.',
+    a: 'PaperPe covers NSE index derivatives (NIFTY, BANKNIFTY, FINNIFTY), NSE stock options on large-cap names such as RELIANCE and HDFCBANK, MCX commodities (GOLDM, CRUDEOILM), and top NSE cash equities.',
   },
   {
     q: 'How do the TradingView indicators work?',
-    a: 'Our Pine Script indicators (ARIA SUPREME ₹2,999, OI Pulse ₹999, Fear & Greed ₹499, Smart S/R ₹999 — or ₹3,999 for the complete bundle) are one-time purchases that work even on free TradingView plans.',
+    a: 'Our Pine Script indicators (ARIA SUPREME ₹2,999, OI Pulse ₹999, Fear & Greed ₹499, Smart S/R ₹999 — or ₹3,999 for the complete bundle) are one-time purchases that work even on free TradingView plans. Buying an indicator does not unlock Premium or AI Coach.',
   },
   {
     q: 'Where can I get support or ask a question?',
@@ -108,7 +112,7 @@ export const HOME_COMPARISON_ROWS = [
   },
   {
     capability: 'AI Coach, Mistake Detector & Rule Lockout',
-    paperpe: '8 behavioral detectors + Replay X-Ray + Ready-to-Go-Live score',
+    paperpe: 'Free terminal + Premium AI Coach diagnosis ₹399/month',
     neostox: 'Basic P&L analytics',
     tradingview: 'Charting platform (no behavioral rule lockout)',
     sensibull: 'Option payoff & builder focus',

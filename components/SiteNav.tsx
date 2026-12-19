@@ -48,12 +48,13 @@ const NAV_GROUPS: { id: string; label: string; items: NavItem[] }[] = [
     id: 'offer',
     label: 'What We Offer',
     items: [
-      { href: '/trade', label: 'AI Trading Desk & Coach', desc: 'Candles, Mistake Detector & Rule Lockout', icon: Zap, badge: 'NEW' },
+      { href: '/trade', label: 'Paper Trading Terminal', desc: 'Full F&O desk, lots, expiry, SL orders', icon: Zap, badge: 'FREE' },
       { href: '/trade?mode=replay', label: 'Historical Replay Mode', desc: 'Step 5m sessions + Click-Candle X-Ray', icon: LineChart },
-      { href: '/trade?panel=options', label: 'Option Chain + Payoff', desc: '1-click strikes & live expiry curve', icon: Target },
-      { href: '/options', label: 'Full Options Chain', desc: 'NIFTY & BANKNIFTY OI + Greeks', icon: Compass },
+      { href: '/trade?panel=options', label: 'Option Chain + Payoff', desc: 'Index and stock strikes with expiry curve', icon: Target },
+      { href: '/options', label: 'Full Options Chain', desc: 'NIFTY, BANKNIFTY & stock OI + Greeks', icon: Compass },
       { href: '/screener', label: 'Stock Screener', desc: 'Breakouts, RSI & volume scans', icon: Search },
-      { href: '/indicators', label: 'TradingView Indicators', desc: 'ARIA SUPREME, OI Pulse & bundle', icon: BarChart3, badge: 'PRO' },
+      { href: '/pricing', label: 'Free vs Premium', desc: 'Premium ₹399/month · AI Coach & refill', icon: Zap, badge: '₹399' },
+      { href: '/indicators', label: 'Pine Script Indicators', desc: 'One-time TradingView scripts, separate catalog', icon: BarChart3 },
     ],
   },
   {

@@ -95,7 +95,7 @@ export const FAQS: FAQ[] = [
     id: 'price-1',
     question: 'What is Premium?',
     keywords: ['premium', 'pro', 'paid', 'subscription'],
-    answer: 'Premium (₹499/month) unlocks: Advanced charts with 100+ indicators, Options Greeks, Institutional data, Priority support, and Ad-free experience. But the free tier has everything you need to learn!',
+    answer: 'Free includes the full paper terminal and one ₹10,00,000 book. Premium ₹399/month adds AI Coach diagnosis, weekly digest, and refill after a wipeout. Pine Scripts are a separate one-time catalog and do not unlock Premium.',
     category: 'pricing',
   },
   {

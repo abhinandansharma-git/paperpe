@@ -36,7 +36,7 @@ const BLOG_RESOURCES: Record<
     faqs: [
       {
         q: 'Does PaperPe support MCX commodities in free paper trading?',
-        a: 'Yes—PaperPe covers both NSE Index F&O (NIFTY, BANKNIFTY) and MCX evening commodities (GOLDM, CRUDEOILM, SILVERM) free at ₹0 with ₹10 lakh virtual capital.',
+        a: 'Yes—PaperPe covers NSE Index F&O (NIFTY, BANKNIFTY), NSE stock options, and MCX evening commodities (GOLDM, CRUDEOILM, SILVERM) free at ₹0 with ₹10 lakh virtual capital.',
       },
       {
         q: 'What is the safest position size for MCX Crude Oil or GoldM beginners?',
@@ -53,7 +53,7 @@ const BLOG_RESOURCES: Record<
     faqs: [
       {
         q: 'How much money is needed to practice NIFTY options on PaperPe?',
-        a: '₹0. PaperPe provides ₹10,00,000 in virtual capital for NIFTY, BANKNIFTY, and MCX practice without KYC, PAN, or trial expiration.',
+        a: '₹0. PaperPe provides ₹10,00,000 in virtual capital for NIFTY, BANKNIFTY, NSE stock options, and MCX practice without KYC, PAN, or trial expiration.',
       },
       {
         q: 'Why should beginners check India VIX and Theta before buying weekly CE/PE?',
@@ -341,7 +341,7 @@ export default function BlogPostPage({ params }: PageProps) {
             Simulate these setups risk-free
           </h2>
           <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-theme-muted">
-            PaperPe gives you ₹10 Lakh virtual capital for NIFTY, BANKNIFTY, and MCX with zero financial risk.
+            PaperPe gives you ₹10 Lakh virtual capital for NIFTY, BANKNIFTY, NSE stock options, and MCX with zero financial risk.
           </p>
           <ArticleActions slug={post.slug} />
           <Link href="/blog" className="mt-5 inline-block text-sm text-theme-muted underline underline-offset-4 hover:text-theme-ink">More Guides</Link>

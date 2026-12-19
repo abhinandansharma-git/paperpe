@@ -22,17 +22,17 @@ export interface RouteSeoEntry {
 export const ROUTE_SEO: Record<string, RouteSeoEntry> = {
   '/': {
     path: '/',
-    title: 'Free Paper Trading in India for NSE F&O and MCX | PaperPe',
+    title: 'Paper Trading in India for NSE F&O and MCX | PaperPe',
     description:
-      'Practice NIFTY and BANKNIFTY options, MCX gold and crude oil with ₹10 lakh in virtual funds. Try simulated orders, session replay and 22 free calculators.',
-    keywords: ['paper trading india', 'virtual trading nse', 'nifty options simulator', 'mcx paper trading'],
+      'Free Groww/Dhan-style paper terminal with ₹10 lakh virtual funds. Premium ₹399/month adds AI Coach diagnosis. Pine Scripts sold separately.',
+    keywords: ['paper trading india', 'virtual trading nse', 'nifty options simulator', 'stock options paper trading', 'mcx paper trading'],
   },
   '/trade': {
     path: '/trade',
     title: 'Paper Trading Terminal — NSE F&O & MCX Virtual Desk | PaperPe',
     description:
-      'Practice NIFTY, BANKNIFTY, and MCX commodity trades with ₹10,00,000 virtual capital and simulated orders using delayed reference prices.',
-    keywords: ['paper trading terminal india', 'virtual f&o simulator', 'practice options trading'],
+      'Full paper terminal with lots, expiry, MIS/NRML/CNC, SL orders, and F&O option chains. One ₹10L book on Free. AI Coach diagnosis on Premium.',
+    keywords: ['paper trading terminal india', 'virtual f&o simulator', 'practice options trading', 'stock options simulator india'],
   },
   '/charts': {
     path: '/charts',
@@ -43,8 +43,8 @@ export const ROUTE_SEO: Record<string, RouteSeoEntry> = {
   '/options': {
     path: '/options',
     title: 'NSE Option Chain Example — Open Interest and IV | PaperPe',
-    description: 'Learn to read calls, puts, changes in open interest and implied volatility by strike using a sample option chain.',
-    keywords: ['nse option chain example', 'nifty open interest', 'banknifty option chain'],
+    description: 'Learn to read calls, puts, changes in open interest and implied volatility by strike using a sample index and stock option chain.',
+    keywords: ['nse option chain example', 'nifty open interest', 'banknifty option chain', 'stock option chain india'],
   },
   '/screener': {
     path: '/screener',
@@ -52,11 +52,18 @@ export const ROUTE_SEO: Record<string, RouteSeoEntry> = {
     description: 'Filter high-momentum NSE stocks and F&O setups by RSI, trend strength, and volume surges.',
     keywords: ['nse stock screener', 'indian stock momentum screener', 'rsi screener india'],
   },
+  '/pricing': {
+    path: '/pricing',
+    title: 'PaperPe Pricing — Free Terminal vs Premium ₹399/month',
+    description:
+      'Free full paper terminal with one ₹10 lakh book. Premium ₹399/month adds AI Coach diagnosis, weekly digest, and refill. Pine Scripts sold separately.',
+    keywords: ['paperpe pricing', 'paper trading premium india', 'ai trading coach'],
+  },
   '/indicators': {
     path: '/indicators',
     title: 'TradingView Pine Script Indicators for NIFTY & MCX | PaperPe',
     description:
-      'One-time lifetime access to institutional-grade TradingView Pine Script indicators built for NSE NIFTY, BANKNIFTY, and MCX sessions.',
+      'One-time TradingView Pine Script indicators for NSE NIFTY, BANKNIFTY, and MCX. Separate from PaperPe Premium ₹399/month.',
     keywords: ['tradingview indicators india', 'nifty buy sell indicator', 'pine script indicators'],
   },
   '/brokers': {

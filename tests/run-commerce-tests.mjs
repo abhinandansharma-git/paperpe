@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   canonicalizeProductId,
   getProductCatalogEntry,
+  isRetiredProduct,
+  isSubscriptionProduct,
 } from '../lib/commerce/catalog.js';
 import {
   buildPaymentVerifyPayload,
@@ -47,6 +49,17 @@ run('known indicator product returns its price and name', () => {
 
 run('unknown product returns null', () => {
   assert.equal(getProductCatalogEntry('not-a-product'), null);
+});
+
+run('premium monthly is a ₹399 subscription and early-bird is retired', () => {
+  assert.deepEqual(getProductCatalogEntry('premium-monthly'), {
+    canonicalId: 'premium-monthly',
+    name: 'PaperPe Premium',
+    price: 399,
+  });
+  assert.equal(isSubscriptionProduct('premium'), true);
+  assert.equal(isRetiredProduct('early-bird'), true);
+  assert.equal(isSubscriptionProduct('aria-supreme'), false);
 });
 
 run('payment verify payload keeps ownership and amount fields intact', () => {

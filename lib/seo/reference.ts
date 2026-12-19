@@ -7,7 +7,7 @@ function link(label: string, path: string) {
 }
 
 export function buildReference(extended: boolean) {
-  const paths = ['/', '/trade', '/learn', '/tools', '/blog', '/options', '/charts', '/indicators', '/about', '/connect', '/contact'];
+  const paths = ['/', '/trade', '/pricing', '/learn', '/tools', '/blog', '/options', '/charts', '/indicators', '/about', '/connect', '/contact'];
   const lines = [
     '# PaperPe',
     '',

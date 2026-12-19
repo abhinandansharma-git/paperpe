@@ -131,7 +131,7 @@ export default function PaperPeProofBand({
               <Camera className="h-3.5 w-3.5" /> Real Platform &amp; Chart Visuals
             </p>
             <h3 className="rh-serif mt-1 text-2xl font-normal text-theme-ink">
-              Built for NIFTY, BANKNIFTY &amp; MCX India Sessions
+              Built for NIFTY, BANKNIFTY, stock options &amp; MCX India Sessions
             </h3>
           </div>
           <Link href="/indicators" className="text-xs font-semibold text-[#009E04] hover:underline dark:text-[#CCFF00]">

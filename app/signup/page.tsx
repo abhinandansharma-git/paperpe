@@ -27,14 +27,14 @@ export default function SignupPage() {
   const [error, setError] = useState('');
   const [existsEmail, setExistsEmail] = useState('');
   const [switchedNotice, setSwitchedNotice] = useState('');
-  const [redirectPath, setRedirectPath] = useState('/dashboard');
+  const [redirectPath, setRedirectPath] = useState('/trade');
   const [success, setSuccess] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const qEmail = params.get('email');
     const reason = params.get('reason');
-    const redirect = params.get('redirect');
+    const redirect = params.get('redirect') || params.get('next');
     if (redirect && /^\/(?![\\/])/.test(redirect)) {
       setRedirectPath(redirect);
     }
@@ -115,7 +115,7 @@ export default function SignupPage() {
               href={redirectPath}
               className="rh-pill-dark flex w-full items-center justify-center gap-2 py-3.5"
             >
-              Continue to Dashboard <ArrowRight className="h-4 w-4" />
+              Open paper desk <ArrowRight className="h-4 w-4" />
             </Link>
             <button
               type="button"
@@ -144,7 +144,7 @@ export default function SignupPage() {
             Start with ₹10,00,000 virtual capital today.
           </h2>
           <p className="mt-5 max-w-md text-base leading-7 text-neutral-400">
-            Learn NIFTY, BANKNIFTY, GOLDM, and CRUDEOILM mechanics before committing real savings.
+            Learn NIFTY, BANKNIFTY, stock options, GOLDM, and CRUDEOILM mechanics before committing real savings.
           </p>
         </div>
 
@@ -156,7 +156,7 @@ export default function SignupPage() {
             <Check className="h-4 w-4 text-[#CCFF00]" /> No PAN, Aadhaar, or demat linking required
           </p>
           <p className="flex items-center gap-2.5">
-            <Check className="h-4 w-4 text-[#CCFF00]" /> Free forever for simulation &amp; calculators
+            <Check className="h-4 w-4 text-[#CCFF00]" /> Free full paper terminal · one ₹10L book
           </p>
         </div>
       </div>

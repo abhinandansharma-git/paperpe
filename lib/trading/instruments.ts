@@ -1,3 +1,12 @@
+import {
+  STOCK_FO_META,
+  STOCK_FO_UNDERLYINGS,
+  isStockFoUnderlying,
+  parseContractSymbol,
+  resolveUnderlyingKey,
+  stockFoLotSize,
+} from './contracts';
+
 export type InstrumentType = 'FUTURES' | 'OPTIONS' | 'EQUITY';
 export type ExchangeType = 'NSE' | 'MCX';
 
@@ -86,137 +95,40 @@ export const TRADE_INSTRUMENTS: TradeInstrumentSpec[] = [
     fallbackPrice: 6250,
     tickSize: 1,
   },
-  {
-    id: 'RELIANCE_EQ',
-    symbol: 'RELIANCE',
-    shortName: 'Reliance Ind',
-    exchange: 'NSE',
-    instrumentType: 'EQUITY',
+  ...STOCK_FO_UNDERLYINGS.map((symbol) => ({
+    id: `${symbol.replace(/[^A-Z0-9]/g, '')}_EQ`,
+    symbol,
+    shortName: STOCK_FO_META[symbol].name,
+    exchange: 'NSE' as const,
+    instrumentType: 'EQUITY' as const,
     lotSize: 1,
     unitLabel: 'share',
     marginPct: 0.25,
-    yahooSymbol: 'RELIANCE.NS',
-    fallbackPrice: 1280,
+    yahooSymbol: `${symbol}.NS`,
+    fallbackPrice: STOCK_FO_META[symbol].fallbackPrice,
     tickSize: 0.05,
-  },
-  {
-    id: 'HDFCBANK_EQ',
-    symbol: 'HDFCBANK',
-    shortName: 'HDFC Bank',
-    exchange: 'NSE',
-    instrumentType: 'EQUITY',
-    lotSize: 1,
-    unitLabel: 'share',
-    marginPct: 0.25,
-    yahooSymbol: 'HDFCBANK.NS',
-    fallbackPrice: 1740,
-    tickSize: 0.05,
-  },
-  {
-    id: 'TCS_EQ',
-    symbol: 'TCS',
-    shortName: 'TCS Ltd',
-    exchange: 'NSE',
-    instrumentType: 'EQUITY',
-    lotSize: 1,
-    unitLabel: 'share',
-    marginPct: 0.25,
-    yahooSymbol: 'TCS.NS',
-    fallbackPrice: 4120,
-    tickSize: 0.05,
-  },
-  {
-    id: 'INFY_EQ',
-    symbol: 'INFY',
-    shortName: 'Infosys',
-    exchange: 'NSE',
-    instrumentType: 'EQUITY',
-    lotSize: 1,
-    unitLabel: 'share',
-    marginPct: 0.25,
-    yahooSymbol: 'INFY.NS',
-    fallbackPrice: 1880,
-    tickSize: 0.05,
-  },
-  {
-    id: 'ICICIBANK_EQ',
-    symbol: 'ICICIBANK',
-    shortName: 'ICICI Bank',
-    exchange: 'NSE',
-    instrumentType: 'EQUITY',
-    lotSize: 1,
-    unitLabel: 'share',
-    marginPct: 0.25,
-    yahooSymbol: 'ICICIBANK.NS',
-    fallbackPrice: 1295,
-    tickSize: 0.05,
-  },
-  {
-    id: 'SBIN_EQ',
-    symbol: 'SBIN',
-    shortName: 'State Bank of India',
-    exchange: 'NSE',
-    instrumentType: 'EQUITY',
-    lotSize: 1,
-    unitLabel: 'share',
-    marginPct: 0.25,
-    yahooSymbol: 'SBIN.NS',
-    fallbackPrice: 830,
-    tickSize: 0.05,
-  },
-  {
-    id: 'BHARTIARTL_EQ',
-    symbol: 'BHARTIARTL',
-    shortName: 'Bharti Airtel',
-    exchange: 'NSE',
-    instrumentType: 'EQUITY',
-    lotSize: 1,
-    unitLabel: 'share',
-    marginPct: 0.25,
-    yahooSymbol: 'BHARTIARTL.NS',
-    fallbackPrice: 1620,
-    tickSize: 0.05,
-  },
-  {
-    id: 'AXISBANK_EQ',
-    symbol: 'AXISBANK',
-    shortName: 'Axis Bank',
-    exchange: 'NSE',
-    instrumentType: 'EQUITY',
-    lotSize: 1,
-    unitLabel: 'share',
-    marginPct: 0.25,
-    yahooSymbol: 'AXISBANK.NS',
-    fallbackPrice: 1150,
-    tickSize: 0.05,
-  },
-  {
-    id: 'LT_EQ',
-    symbol: 'LT',
-    shortName: 'Larsen & Toubro',
-    exchange: 'NSE',
-    instrumentType: 'EQUITY',
-    lotSize: 1,
-    unitLabel: 'share',
-    marginPct: 0.25,
-    yahooSymbol: 'LT.NS',
-    fallbackPrice: 3640,
-    tickSize: 0.05,
-  },
-  {
-    id: 'ITC_EQ',
-    symbol: 'ITC',
-    shortName: 'ITC Ltd',
-    exchange: 'NSE',
-    instrumentType: 'EQUITY',
-    lotSize: 1,
-    unitLabel: 'share',
-    marginPct: 0.25,
-    yahooSymbol: 'ITC.NS',
-    fallbackPrice: 470,
-    tickSize: 0.05,
-  },
+  })),
+  ...STOCK_FO_UNDERLYINGS.map((symbol) => {
+    const lot = stockFoLotSize(symbol);
+    return {
+      id: `${symbol.replace(/[^A-Z0-9]/g, '')}_FUT`,
+      symbol: `${symbol} FUT`,
+      shortName: `${STOCK_FO_META[symbol].name} FUT`,
+      exchange: 'NSE' as const,
+      instrumentType: 'FUTURES' as const,
+      lotSize: lot,
+      unitLabel: `lot (${lot} qty)`,
+      marginPct: 0.18,
+      yahooSymbol: `${symbol}.NS`,
+      fallbackPrice: STOCK_FO_META[symbol].fallbackPrice,
+      tickSize: 0.05,
+    };
+  }),
 ];
+
+export function foLotForUnderlying(symbol: string, expiryYmd?: string | null): number {
+  return stockFoLotSize(symbol, expiryYmd);
+}
 
 export interface ChargeBreakdown {
   brokerage: number;
@@ -271,6 +183,13 @@ export function inferExchangeFromSymbol(symbol: string): ExchangeType {
   return 'NSE';
 }
 
+export function findInstrumentSpec(symbol: string): TradeInstrumentSpec | undefined {
+  const exact = TRADE_INSTRUMENTS.find((item) => item.symbol === symbol);
+  if (exact) return exact;
+  const key = resolveUnderlyingKey(symbol);
+  return TRADE_INSTRUMENTS.find((item) => item.symbol.startsWith(key) || item.id.startsWith(key));
+}
+
 export function estimateMarginRequired(params: {
   instrumentType: InstrumentType;
   symbol: string;
@@ -281,16 +200,23 @@ export function estimateMarginRequired(params: {
   spotPrice?: number;
   expiryDayMode?: boolean;
 }): number {
-  const spec = TRADE_INSTRUMENTS.find((item) => item.symbol === params.symbol);
+  const spec = findInstrumentSpec(params.symbol);
   const expiryBuffer = params.expiryDayMode ? 1.25 : 1;
 
   if (params.instrumentType === 'OPTIONS') {
     if (params.direction === 'SHORT') {
       const lotUnits = Math.max(1, params.lotSize || spec?.lotSize || 65);
       const lots = Math.max(1, Math.ceil(params.totalUnits / lotUnits));
-      const underlyingSpot = params.spotPrice && params.spotPrice > 0 ? params.spotPrice : params.price * 150;
-      const spanProxy = underlyingSpot * params.totalUnits * 0.14;
-      return Number((Math.max(spanProxy, lots * 110_000) * expiryBuffer).toFixed(2));
+      const stockOption = isStockFoUnderlying(resolveUnderlyingKey(params.symbol));
+      const underlyingSpot =
+        params.spotPrice && params.spotPrice > 0
+          ? params.spotPrice
+          : stockOption
+            ? spec?.fallbackPrice || params.price * 20
+            : params.price * 150;
+      const spanProxy = underlyingSpot * params.totalUnits * (stockOption ? 0.22 : 0.14);
+      const floor = stockOption ? lots * underlyingSpot * lotUnits * 0.18 : lots * 110_000;
+      return Number((Math.max(spanProxy, floor) * expiryBuffer).toFixed(2));
     }
     return Number((params.price * params.totalUnits).toFixed(2));
   }
@@ -349,7 +275,7 @@ export function simulateOrderExecution(params: {
     };
   }
 
-  const spec = TRADE_INSTRUMENTS.find((item) => item.symbol === symbol);
+  const spec = findInstrumentSpec(symbol);
   const tick = spec?.tickSize ?? 0.05;
 
   // Enforce realistic order-book depth cap on extreme single-clip retail market orders
@@ -399,7 +325,11 @@ export function isIstThursdayOrExpiryWindow(): boolean {
     timeZone: 'Asia/Kolkata',
     weekday: 'short',
   });
-  return istWeekday === 'Thu';
+  return istWeekday === 'Tue';
+}
+
+export function isNseIndexExpiryWeekday(): boolean {
+  return isIstThursdayOrExpiryWindow();
 }
 
 export interface ExpirySettlementResult {
@@ -420,12 +350,11 @@ export function computeOptionExpirySettlement(params: {
   symbol: string;
   underlyingSpot: number;
 }): ExpirySettlementResult {
-  const upper = params.symbol.trim().toUpperCase();
-  const match = upper.match(/([A-Z]+)\s+(\d+(?:\.\d+)?)\s+(CE|PE)\b/);
-  if (!match) {
+  const parsed = parseContractSymbol(params.symbol);
+  if (parsed.kind !== 'OPTION' || parsed.strike == null || !parsed.optionType) {
     return {
       isOption: false,
-      underlying: upper,
+      underlying: parsed.underlying,
       strike: null,
       optionType: null,
       intrinsicValue: params.underlyingSpot,
@@ -434,9 +363,9 @@ export function computeOptionExpirySettlement(params: {
     };
   }
 
-  const underlying = match[1];
-  const strike = Number(match[2]);
-  const optionType = match[3] as 'CE' | 'PE';
+  const underlying = parsed.underlying;
+  const strike = parsed.strike;
+  const optionType = parsed.optionType;
   const spot = Math.max(0, Number(params.underlyingSpot || 0));
 
   const intrinsic =

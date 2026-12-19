@@ -13,6 +13,12 @@ import {
   inferExchangeFromSymbol,
   type InstrumentType,
 } from '@/lib/trading/instruments';
+import { freezeQtyForSymbol, parseContractSymbol } from '@/lib/trading/contracts';
+import {
+  canResetCapital,
+  isAccountWipedOut,
+} from '@/lib/commerce/entitlements';
+import { userHasPremium } from '@/lib/commerce/premium';
 import { REPLAY_SESSIONS } from '@/lib/trading/replay-sessions';
 import {
   coachSingleTrade,
@@ -112,14 +118,18 @@ async function validateTradeExecutionPrice(params: {
     const upper = symbol.toUpperCase();
     const underlying =
       TRADE_INSTRUMENTS.find((i) => upper.startsWith(i.symbol.split(' ')[0])) || TRADE_INSTRUMENTS[0];
-    const maxOptionPrice = Math.max(5_000, underlying.fallbackPrice * 0.6);
+    const maxOptionPrice = Math.max(5_000, underlying.fallbackPrice * 1.05);
     if (price < 0.05 || price > maxOptionPrice) {
       return { ok: false, error: 'Option premium outside allowed range' };
     }
     return { ok: true };
   }
 
-  const inst = TRADE_INSTRUMENTS.find((i) => i.symbol.toUpperCase() === symbol.toUpperCase());
+  const parsed = parseContractSymbol(symbol);
+  const inst =
+    TRADE_INSTRUMENTS.find((i) => i.symbol.toUpperCase() === symbol.toUpperCase()) ||
+    TRADE_INSTRUMENTS.find((i) => i.symbol.toUpperCase() === `${parsed.underlying} FUT`) ||
+    TRADE_INSTRUMENTS.find((i) => i.symbol.toUpperCase() === parsed.underlying);
   if (inst) {
     let refPrice = inst.fallbackPrice;
     if (!inst.fxAdjusted) {
@@ -275,7 +285,7 @@ export async function POST(req: NextRequest) {
 
   try {
     if (action === 'OPEN') {
-      const symbol = String(body.symbol || '').trim().toUpperCase().slice(0, 48);
+      const symbol = String(body.symbol || '').trim().toUpperCase().slice(0, 64);
       const rawType = String(body.instrument_type || 'FUTURES').toUpperCase();
       const instrumentType: InstrumentType =
         rawType === 'OPTIONS' || rawType === 'EQUITY' ? rawType : 'FUTURES';
@@ -293,11 +303,39 @@ export async function POST(req: NextRequest) {
       if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 50_000) {
         return NextResponse.json({ error: 'Quantity must be between 1 and 50,000' }, { status: 400 });
       }
+      if (instrumentType !== 'EQUITY' && quantity % lotSize !== 0) {
+        return NextResponse.json(
+          { error: `F&O quantity must be a multiple of lot size ${lotSize}` },
+          { status: 400 }
+        );
+      }
+      const freezeQty = freezeQtyForSymbol(symbol);
+      if (freezeQty && quantity > freezeQty) {
+        return NextResponse.json(
+          { error: `Freeze quantity breach: max ${freezeQty} qty for ${symbol}` },
+          { status: 400 }
+        );
+      }
       if (!Number.isFinite(entryPrice) || entryPrice <= 0) {
         return NextResponse.json({ error: 'Entry price must be positive' }, { status: 400 });
       }
 
+      const premium = await userHasPremium(profile.id, profile.email);
       const mode = body.mode === 'REPLAY' ? 'REPLAY' : 'LIVE';
+      const availableBefore = await computeServerAvailableMargin(supabaseAdmin, profile.id);
+      const balanceBefore = Number(ctx.account?.virtual_balance ?? DEFAULT_VIRTUAL_CAPITAL);
+      if (isAccountWipedOut(balanceBefore, availableBefore)) {
+        return NextResponse.json(
+          {
+            error: premium
+              ? 'This ₹10L book is wiped out. Refill capital to keep trading.'
+              : 'This ₹10L book is wiped out. Buy Premium ₹399/month to refill and continue.',
+            wipedOut: true,
+            canReset: canResetCapital(premium),
+          },
+          { status: 402 }
+        );
+      }
       const replaySessionId = typeof body.replaySessionId === 'string' ? body.replaySessionId : undefined;
       const priceCheck = await validateTradeExecutionPrice({
         symbol,
@@ -310,7 +348,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: priceCheck.error }, { status: 400 });
       }
 
-      const availableMargin = await computeServerAvailableMargin(supabaseAdmin, profile.id);
+      const availableMargin = availableBefore;
       const requiredMargin = estimateMarginRequired({
         instrumentType,
         symbol,
@@ -336,6 +374,9 @@ export async function POST(req: NextRequest) {
         challengeId: typeof body.challengeId === 'string' ? body.challengeId : undefined,
         simulatedTimeIst: typeof body.simulatedTimeIst === 'string' ? body.simulatedTimeIst : undefined,
         chargesText: typeof body.chargesText === 'string' ? body.chargesText.slice(0, 120) : undefined,
+        product: typeof body.product === 'string' ? body.product.slice(0, 8) : undefined,
+        orderType: typeof body.orderType === 'string' ? body.orderType.slice(0, 12) : undefined,
+        expiry: typeof body.expiry === 'string' ? body.expiry.slice(0, 16) : undefined,
       });
 
       const { data: trade, error } = await supabaseAdmin
@@ -362,8 +403,10 @@ export async function POST(req: NextRequest) {
       }
 
       const synced = await reconcileAccountAndFetchTrades(supabaseAdmin, profile.id);
-      const coach = coachSingleTrade(trade, synced.trades, Number(synced.account?.virtual_balance || DEFAULT_VIRTUAL_CAPITAL));
-      return NextResponse.json({ success: true, trade, coach, ...synced });
+      const coach = premium
+        ? coachSingleTrade(trade, synced.trades, Number(synced.account?.virtual_balance || DEFAULT_VIRTUAL_CAPITAL))
+        : null;
+      return NextResponse.json({ success: true, trade, coach, premium, ...synced });
     }
 
     if (action === 'CLOSE') {
@@ -445,8 +488,11 @@ export async function POST(req: NextRequest) {
       }
 
       const synced = await reconcileAccountAndFetchTrades(supabaseAdmin, profile.id);
-      const coach = coachSingleTrade(closedTrade, synced.trades, Number(synced.account?.virtual_balance || DEFAULT_VIRTUAL_CAPITAL));
-      return NextResponse.json({ success: true, trade: closedTrade, charges, coach, ...synced });
+      const premium = await userHasPremium(profile.id, profile.email);
+      const coach = premium
+        ? coachSingleTrade(closedTrade, synced.trades, Number(synced.account?.virtual_balance || DEFAULT_VIRTUAL_CAPITAL))
+        : null;
+      return NextResponse.json({ success: true, trade: closedTrade, charges, coach, premium, ...synced });
     }
 
     if (action === 'UPDATE_EMOTION') {
@@ -491,9 +537,19 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'RESET') {
+      const premium = await userHasPremium(profile.id, profile.email);
+      if (!canResetCapital(premium)) {
+        return NextResponse.json(
+          {
+            error: 'Free accounts cannot reset the ₹10L book. Buy Premium ₹399/month to refill capital.',
+            canReset: false,
+          },
+          { status: 402 }
+        );
+      }
       await supabaseAdmin.from('paper_trades').delete().eq('user_id', profile.id);
       const synced = await reconcileAccountAndFetchTrades(supabaseAdmin, profile.id);
-      return NextResponse.json({ success: true, ...synced });
+      return NextResponse.json({ success: true, premium, canReset: true, ...synced });
     }
 
     return NextResponse.json({ error: `Unsupported action: ${action}` }, { status: 400 });

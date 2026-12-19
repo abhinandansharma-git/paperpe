@@ -2,6 +2,16 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { RefreshCw, Target } from 'lucide-react';
+import {
+  STOCK_FO_UNDERLYINGS,
+  formatOptionSymbol,
+  isIndexUnderlying,
+  isStockFoUnderlying,
+  lotSizeForSymbol,
+  parseContractSymbol,
+  strikeStepForUnderlying,
+  type ExpiryChoice,
+} from '@/lib/trading/contracts';
 
 interface StrikeRow {
   strike: number;
@@ -14,45 +24,43 @@ interface StrikeRow {
 }
 
 interface OptionChainPanelProps {
-  symbol: 'NIFTY' | 'BANKNIFTY' | 'FINNIFTY';
+  symbol: string;
   spotPrice: number;
   selectedOptionSymbol: string;
   selectedPremium: number;
   selectedSide: 'BUY' | 'SELL';
   selectedQty: number;
+  expiry: ExpiryChoice;
+  expiries: ExpiryChoice[];
+  onExpiryChange?: (expiry: ExpiryChoice) => void;
   onChainMarksUpdated?: (marks: Record<string, number>) => void;
   onSelectContract: (params: {
     symbol: string;
     premium: number;
     lotSize: number;
-    indexSymbol: 'NIFTY' | 'BANKNIFTY' | 'FINNIFTY';
+    indexSymbol: string;
   }) => void;
+  onUnderlyingChange?: (symbol: string) => void;
 }
 
-const LOT_MAP: Record<'NIFTY' | 'BANKNIFTY' | 'FINNIFTY', number> = {
-  NIFTY: 65,
-  BANKNIFTY: 30,
-  FINNIFTY: 60,
-};
+const INDEX_CHAIN_SYMBOLS = ['NIFTY', 'BANKNIFTY', 'FINNIFTY'] as const;
 
-const STEP_MAP: Record<'NIFTY' | 'BANKNIFTY' | 'FINNIFTY', number> = {
-  NIFTY: 50,
-  BANKNIFTY: 100,
-  FINNIFTY: 50,
-};
-
-function buildReferenceStrikes(spot: number, step: number): StrikeRow[] {
+function buildReferenceStrikes(spot: number, step: number, stock = false): StrikeRow[] {
   const atm = Math.round(spot / step) * step;
   const rows: StrikeRow[] = [];
+  const callBase = stock ? 18000 : 800000;
+  const putBase = stock ? 19500 : 850000;
+  const callStep = stock ? 4200 : 420000;
+  const putStep = stock ? 4100 : 410000;
   for (let i = -4; i <= 4; i++) {
     const strike = atm + i * step;
     const diff = spot - strike;
-    const timeVal = Math.max(18, step * 2.2 * Math.exp(-Math.abs(diff) / (step * 3.5)));
-    const callLTP = Number(Math.max(5, Math.max(0, diff) + timeVal).toFixed(1));
-    const putLTP = Number(Math.max(5, Math.max(0, -diff) + timeVal).toFixed(1));
-    const callOI = Math.round(800000 + Math.max(0, i) * 420000);
-    const putOI = Math.round(850000 + Math.max(0, -i) * 410000);
-    rows.push({ strike, callOI, putOI, callLTP, putLTP, callIV: 13.8, putIV: 14.4 });
+    const timeVal = Math.max(stock ? 4 : 18, step * 2.2 * Math.exp(-Math.abs(diff) / (step * 3.5)));
+    const callLTP = Number(Math.max(stock ? 1.5 : 5, Math.max(0, diff) + timeVal).toFixed(1));
+    const putLTP = Number(Math.max(stock ? 1.5 : 5, Math.max(0, -diff) + timeVal).toFixed(1));
+    const callOI = Math.round(callBase + Math.max(0, i) * callStep);
+    const putOI = Math.round(putBase + Math.max(0, -i) * putStep);
+    rows.push({ strike, callOI, putOI, callLTP, putLTP, callIV: stock ? 22.4 : 13.8, putIV: stock ? 23.1 : 14.4 });
   }
   return rows;
 }
@@ -64,10 +72,14 @@ export default function OptionChainPanel({
   selectedPremium,
   selectedSide,
   selectedQty,
+  expiry,
+  expiries,
+  onExpiryChange,
   onChainMarksUpdated,
   onSelectContract,
+  onUnderlyingChange,
 }: OptionChainPanelProps) {
-  const [chainSymbol, setChainSymbol] = useState<'NIFTY' | 'BANKNIFTY' | 'FINNIFTY'>(symbol);
+  const [chainSymbol, setChainSymbol] = useState(symbol);
   const [rows, setRows] = useState<StrikeRow[]>([]);
   const [underlying, setUnderlying] = useState<number>(spotPrice);
   const [pcr, setPcr] = useState<number | null>(null);
@@ -79,24 +91,28 @@ export default function OptionChainPanel({
     setChainSymbol(symbol);
   }, [symbol]);
 
-  const emitMarks = (target: 'NIFTY' | 'BANKNIFTY' | 'FINNIFTY', strikeRows: StrikeRow[]) => {
+  const emitMarks = (target: string, strikeRows: StrikeRow[]) => {
     if (!onChainMarksUpdated) return;
     const marks: Record<string, number> = {};
     for (const r of strikeRows) {
+      marks[formatOptionSymbol(target, expiry.ymd, r.strike, 'CE')] = r.callLTP;
+      marks[formatOptionSymbol(target, expiry.ymd, r.strike, 'PE')] = r.putLTP;
       marks[`${target} ${r.strike} CE`] = r.callLTP;
       marks[`${target} ${r.strike} PE`] = r.putLTP;
     }
     onChainMarksUpdated(marks);
   };
 
-  const loadChain = async (target: 'NIFTY' | 'BANKNIFTY' | 'FINNIFTY') => {
+  const loadChain = async (target: string) => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/nse?symbol=${target}`, { cache: 'no-store' });
+      const res = await fetch(`/api/nse?symbol=${target}&expiry=${encodeURIComponent(expiry.nseLabel)}`, {
+        cache: 'no-store',
+      });
       if (res.ok) {
         const data = await res.json();
         const u = Number(data.underlyingValue || spotPrice);
-        const step = STEP_MAP[target];
+        const step = strikeStepForUnderlying(target, u);
         const atm = Math.round(u / step) * step;
         const filtered = (data.strikeData || [])
           .filter((r: any) => Math.abs(r.strike - atm) <= step * 4)
@@ -106,7 +122,7 @@ export default function OptionChainPanel({
           setUnderlying(u);
           setPcr(data.pcr ?? null);
           setMaxPain(data.maxPainStrike ?? null);
-          setSourceTag(`NSE Live (${data.nearestExpiry || 'Nearest'})`);
+          setSourceTag(`NSE ${data.nearestExpiry || expiry.nseLabel}`);
           emitMarks(target, filtered);
           return;
         }
@@ -117,7 +133,11 @@ export default function OptionChainPanel({
       setLoading(false);
     }
 
-    const fallbackRows = buildReferenceStrikes(spotPrice, STEP_MAP[target]);
+    const fallbackRows = buildReferenceStrikes(
+      spotPrice,
+      strikeStepForUnderlying(target, spotPrice),
+      isStockFoUnderlying(target)
+    );
     setRows(fallbackRows);
     setUnderlying(spotPrice);
     setPcr(null);
@@ -129,19 +149,21 @@ export default function OptionChainPanel({
   useEffect(() => {
     loadChain(chainSymbol);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chainSymbol]);
+  }, [chainSymbol, expiry.ymd]);
 
   // Parse selected strike & type for payoff curve
   const parsedOption = useMemo(() => {
-    const m = selectedOptionSymbol.toUpperCase().match(/(\d+(?:\.\d+)?)\s*(CE|PE)/);
-    if (!m) return { strike: Math.round(underlying / 50) * 50, kind: 'CE' as const };
-    return { strike: Number(m[1]), kind: m[2] as 'CE' | 'PE' };
+    const parsed = parseContractSymbol(selectedOptionSymbol);
+    if (parsed.kind !== 'OPTION' || parsed.strike == null || !parsed.optionType) {
+      return { strike: Math.round(underlying / 50) * 50, kind: 'CE' as const };
+    }
+    return { strike: parsed.strike, kind: parsed.optionType };
   }, [selectedOptionSymbol, underlying]);
 
   const payoffCurve = useMemo(() => {
     const K = parsedOption.strike;
     const prem = Math.max(1, selectedPremium);
-    const step = STEP_MAP[chainSymbol];
+    const step = strikeStepForUnderlying(chainSymbol, underlying);
     const minX = K - step * 5;
     const maxX = K + step * 5;
     const pts: { spot: number; pnl: number }[] = [];
@@ -175,11 +197,14 @@ export default function OptionChainPanel({
     <div className="mb-4 space-y-3 rounded-2xl border border-theme-border bg-theme-soft p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          {(['NIFTY', 'BANKNIFTY', 'FINNIFTY'] as const).map((sym) => (
+          {INDEX_CHAIN_SYMBOLS.map((sym) => (
             <button
               key={sym}
               type="button"
-              onClick={() => setChainSymbol(sym)}
+              onClick={() => {
+                setChainSymbol(sym);
+                onUnderlyingChange?.(sym);
+              }}
               className={`rounded-full px-2.5 py-1 text-[10px] font-bold transition ${
                 chainSymbol === sym
                   ? 'bg-[#CCFF00] text-black'
@@ -198,6 +223,43 @@ export default function OptionChainPanel({
           <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
           {sourceTag}
         </button>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        {STOCK_FO_UNDERLYINGS.map((sym) => (
+          <button
+            key={sym}
+            type="button"
+            onClick={() => {
+              setChainSymbol(sym);
+              onUnderlyingChange?.(sym);
+            }}
+            className={`rounded-full px-2 py-0.5 text-[10px] font-bold transition ${
+              chainSymbol === sym
+                ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
+                : 'bg-theme-card text-theme-muted hover:text-theme-ink'
+            }`}
+          >
+            {sym}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        {expiries.map((item) => (
+          <button
+            key={item.ymd}
+            type="button"
+            onClick={() => onExpiryChange?.(item)}
+            className={`rounded-full px-2.5 py-1 text-[10px] font-bold transition ${
+              expiry.ymd === item.ymd
+                ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
+                : 'bg-theme-card text-theme-muted hover:text-theme-ink'
+            }`}
+          >
+            {item.label} · {item.kind === 'MONTHLY' ? 'M' : 'W'} · {item.daysLeft}D
+          </button>
+        ))}
       </div>
 
       {(pcr !== null || maxPain !== null) && (
@@ -222,11 +284,13 @@ export default function OptionChainPanel({
           </thead>
           <tbody className="divide-y divide-theme-border">
             {rows.map((r) => {
-              const ceSymbol = `${chainSymbol} ${r.strike} CE`;
-              const peSymbol = `${chainSymbol} ${r.strike} PE`;
+              const ceSymbol = formatOptionSymbol(chainSymbol, expiry.ymd, r.strike, 'CE');
+              const peSymbol = formatOptionSymbol(chainSymbol, expiry.ymd, r.strike, 'PE');
               return (
                 <tr key={r.strike} className="hover:bg-theme-soft/70">
-                  <td className="rh-mono py-1.5 text-theme-muted">{(r.callOI / 100000).toFixed(1)}L</td>
+                  <td className="rh-mono py-1.5 text-theme-muted">
+                    {r.callOI >= 100000 ? `${(r.callOI / 100000).toFixed(1)}L` : r.callOI.toLocaleString('en-IN')}
+                  </td>
                   <td className="py-1">
                     <button
                       type="button"
@@ -234,7 +298,7 @@ export default function OptionChainPanel({
                         onSelectContract({
                           symbol: ceSymbol,
                           premium: r.callLTP || 50,
-                          lotSize: LOT_MAP[chainSymbol],
+                          lotSize: lotSizeForSymbol(ceSymbol, isIndexUnderlying(chainSymbol) ? 65 : 1, expiry.ymd),
                           indexSymbol: chainSymbol,
                         })
                       }
@@ -255,7 +319,7 @@ export default function OptionChainPanel({
                         onSelectContract({
                           symbol: peSymbol,
                           premium: r.putLTP || 50,
-                          lotSize: LOT_MAP[chainSymbol],
+                          lotSize: lotSizeForSymbol(peSymbol, isIndexUnderlying(chainSymbol) ? 65 : 1, expiry.ymd),
                           indexSymbol: chainSymbol,
                         })
                       }
@@ -268,7 +332,9 @@ export default function OptionChainPanel({
                       ₹{r.putLTP}
                     </button>
                   </td>
-                  <td className="rh-mono py-1.5 text-theme-muted">{(r.putOI / 100000).toFixed(1)}L</td>
+                  <td className="rh-mono py-1.5 text-theme-muted">
+                    {r.putOI >= 100000 ? `${(r.putOI / 100000).toFixed(1)}L` : r.putOI.toLocaleString('en-IN')}
+                  </td>
                 </tr>
               );
             })}

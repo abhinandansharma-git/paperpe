@@ -12,8 +12,8 @@ export default function AuthCallbackPage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const requestedRedirect = params.get('redirect') || '/dashboard';
-    const safeRedirect = /^\/(?![\\/])/.test(requestedRedirect) ? requestedRedirect : '/dashboard';
+    const requestedRedirect = params.get('redirect') || params.get('next') || '/trade';
+    const safeRedirect = /^\/(?![\\/])/.test(requestedRedirect) ? requestedRedirect : '/trade';
 
     const unsub = subscribeAuthState(async (user) => {
       if (user) {

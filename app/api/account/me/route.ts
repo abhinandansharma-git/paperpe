@@ -6,6 +6,8 @@ import {
   resolveSupabaseProfile,
   verifyFirebaseToken,
 } from '@/lib/firebase/server';
+import { canResetCapital, hasPremiumAccess, isAccountWipedOut } from '@/lib/commerce/entitlements';
+import { DEFAULT_VIRTUAL_CAPITAL } from '@/lib/trading/instruments';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,6 +50,15 @@ export async function GET(req: NextRequest) {
     (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
   );
 
+  const premium = hasPremiumAccess(orders || [], profile);
+  const { data: account } = await supabaseAdmin
+    .from('users')
+    .select('virtual_balance')
+    .eq('id', profile.id)
+    .maybeSingle();
+  const virtualBalance = Number(account?.virtual_balance ?? DEFAULT_VIRTUAL_CAPITAL);
+  const wipedOut = isAccountWipedOut(virtualBalance);
+
   const res = NextResponse.json({
     user: {
       uid: fbUser.uid,
@@ -56,6 +67,11 @@ export async function GET(req: NextRequest) {
     },
     profile,
     orders: orders || [],
+    premium,
+    deskPro: premium,
+    wipedOut,
+    canReset: canResetCapital(premium),
+    virtualBalance,
   });
 
   res.cookies.set(FB_SESSION_COOKIE, token, {

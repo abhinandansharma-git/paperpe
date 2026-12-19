@@ -28,13 +28,13 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [notFoundEmail, setNotFoundEmail] = useState('');
   const [notice, setNotice] = useState('');
-  const [redirectPath, setRedirectPath] = useState('/dashboard');
+  const [redirectPath, setRedirectPath] = useState('/trade');
   const [activeUser, setActiveUser] = useState<FirebaseUser | null>(null);
   const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const redirect = params.get('redirect');
+    const redirect = params.get('redirect') || params.get('next');
     if (redirect && /^\/(?![\\/])/.test(redirect)) {
       setRedirectPath(redirect);
     }
@@ -73,7 +73,7 @@ export default function LoginPage() {
         setNotFoundEmail(cleanEmail);
         setLoading(false);
         const signupParams = new URLSearchParams({ email: cleanEmail, reason: 'not-found' });
-        if (redirectPath !== '/dashboard') signupParams.set('redirect', redirectPath);
+        if (redirectPath !== '/trade') signupParams.set('redirect', redirectPath);
         redirectTimerRef.current = setTimeout(() => {
           router.push(`/signup?${signupParams.toString()}`);
         }, 700);
@@ -157,7 +157,7 @@ export default function LoginPage() {
                   href={redirectPath}
                   className="font-semibold text-[#009E04] hover:underline dark:text-[#CCFF00]"
                 >
-                  Dashboard →
+                  Open desk →
                 </Link>
                 <button
                   type="button"

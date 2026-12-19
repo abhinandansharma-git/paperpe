@@ -150,6 +150,7 @@ CREATE TRIGGER on_auth_user_created
 
 -- Insert initial products
 INSERT INTO products (slug, name, description, price, original_price, is_active) VALUES
+('premium-monthly', 'PaperPe Premium', 'Monthly Premium: AI Coach diagnosis, weekly digest, and ₹10L refill.', 399, 399, true),
 ('aria-supreme', 'ARIA SUPREME', '7-in-1 trading indicator with score-based signals, trend detection, smart money tracking, and India market awareness.', 2999, 5999, true),
 ('oi-pulse', 'OI Pulse', 'Track smart money through Open Interest changes. Real-time OI tracking, PCR analysis, and institutional position detection.', 999, 1999, true),
 ('fear-greed', 'Fear & Greed Meter', 'Visual fear and greed indicator for timing entries. Buy when fearful, sell when greedy.', 499, 999, true),

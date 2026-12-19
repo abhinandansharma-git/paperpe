@@ -44,6 +44,9 @@ export interface TradeMeta {
   challengeId?: string;
   simulatedTimeIst?: string;
   chargesText?: string;
+  product?: string;
+  orderType?: string;
+  expiry?: string;
 }
 
 export interface PaperTradeLike {
@@ -103,6 +106,9 @@ export function encodeTradeNotes(meta: TradeMeta): string {
   if (meta.replaySessionId) cleanPayload.r = meta.replaySessionId;
   if (meta.challengeId) cleanPayload.ch = meta.challengeId;
   if (meta.simulatedTimeIst) cleanPayload.t = meta.simulatedTimeIst;
+  if (meta.product) cleanPayload.p = meta.product;
+  if (meta.orderType) cleanPayload.o = meta.orderType;
+  if (meta.expiry) cleanPayload.x = meta.expiry;
 
   const base = [meta.note?.trim(), meta.chargesText?.trim()].filter(Boolean).join(' · ');
   if (Object.keys(cleanPayload).length === 0) {
@@ -134,6 +140,9 @@ export function decodeTradeNotes(raw?: string | null): TradeMeta {
       replaySessionId: typeof parsed.r === 'string' ? parsed.r : undefined,
       challengeId: typeof parsed.ch === 'string' ? parsed.ch : undefined,
       simulatedTimeIst: typeof parsed.t === 'string' ? parsed.t : undefined,
+      product: typeof parsed.p === 'string' ? parsed.p : undefined,
+      orderType: typeof parsed.o === 'string' ? parsed.o : undefined,
+      expiry: typeof parsed.x === 'string' ? parsed.x : undefined,
     };
   } catch {
     return { note: raw };
@@ -602,6 +611,19 @@ export function analyzeTraderBehavior(
   if (noSlCount > 0) {
     personalizedInsights.push(
       `${noSlCount} of ${totalTrades} trades were opened without a Stop Loss — setting SL on 100% of orders immediately boosts survival.`
+    );
+  }
+  if (personalizedInsights.length === 0) {
+    personalizedInsights.push(
+      closedCount === 0
+        ? 'AI Coach is live. Place a NIFTY trade with Stop-Loss, tag your emotion, then square off — this panel will score 9:15–9:30 leaks, revenge entries, and weekday edge.'
+        : 'Coach is scoring this journal. Square off more tagged trades and weekday, setup, and emotion edges will show here.'
+    );
+    personalizedInsights.push(
+      'Mistake Detector flags missing SL and weak R:R before you click Buy. Rule Lockout can hard-block 9:15–9:30 chop.'
+    );
+    personalizedInsights.push(
+      'Replay Mode lets you step historical 5m candles and click any bar for Candle AI X-Ray.'
     );
   }
 

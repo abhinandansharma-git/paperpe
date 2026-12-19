@@ -85,6 +85,47 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ received: true, handled: 'payment.failed' });
   }
 
+  if (eventName === 'subscription.charged' || eventName === 'subscription.activated') {
+    const payment = event?.payload?.payment?.entity;
+    const subscription = event?.payload?.subscription?.entity;
+    const razorpayPaymentId = String(payment?.id || '');
+    const subscriptionId = String(subscription?.id || payment?.subscription_id || '');
+    if (!razorpayPaymentId || !subscriptionId) {
+      return NextResponse.json({ error: 'Missing subscription payment identifiers' }, { status: 400 });
+    }
+    const notes = { ...(subscription?.notes || {}), ...(payment?.notes || {}) };
+    const result = await finalizePaidOrder({
+      razorpayOrderId: subscriptionId,
+      razorpayPaymentId,
+      productId: 'premium-monthly',
+      productName: 'PaperPe Premium',
+      email:
+        (typeof notes.customerEmail === 'string' && notes.customerEmail) ||
+        (typeof payment?.email === 'string' && payment.email) ||
+        undefined,
+      phone:
+        (typeof notes.customerPhone === 'string' && notes.customerPhone) ||
+        (typeof payment?.contact === 'string' && payment.contact) ||
+        undefined,
+      fallbackAmountRupees: 399,
+    });
+    return NextResponse.json({ received: true, handled: eventName, ...result });
+  }
+
+  if (eventName === 'subscription.cancelled' || eventName === 'subscription.halted' || eventName === 'subscription.completed') {
+    const subscription = event?.payload?.subscription?.entity;
+    const subscriptionId = String(subscription?.id || '');
+    if (eventName === 'subscription.halted' && subscriptionId) {
+      const { getSupabaseAdmin } = await import('@/lib/firebase/server');
+      await getSupabaseAdmin()
+        .from('orders')
+        .update({ status: 'cancelled' })
+        .eq('razorpay_order_id', subscriptionId)
+        .eq('status', 'paid');
+    }
+    return NextResponse.json({ received: true, handled: eventName });
+  }
+
   if (eventName !== 'payment.captured' && eventName !== 'order.paid') {
     return NextResponse.json({ received: true, ignored: eventName });
   }

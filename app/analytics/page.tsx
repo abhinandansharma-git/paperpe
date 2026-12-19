@@ -21,6 +21,7 @@ export default function AnalyticsPage() {
   const [trades, setTrades] = useState<PaperTradeLike[]>([]);
   const [sourceMode, setSourceMode] = useState<'cloud' | 'local' | 'sample'>('sample');
   const [checklistPct, setChecklistPct] = useState<number>(0);
+  const [premium, setPremium] = useState(false);
 
   useEffect(() => {
     try {
@@ -54,11 +55,17 @@ export default function AnalyticsPage() {
 
     const unsub = subscribeAuthState(async (user) => {
       if (!user) {
+        setPremium(false);
         loadLocal();
         return;
       }
       try {
         const token = await syncFirebaseSession(user);
+        const meRes = await fetch('/api/account/me', { headers: { Authorization: `Bearer ${token}` } });
+        if (meRes.ok) {
+          const me = await meRes.json();
+          setPremium(Boolean(me.premium));
+        }
         const res = await fetch('/api/trade', { headers: { Authorization: `Bearer ${token}` } });
         if (!res.ok) {
           loadLocal();
@@ -184,6 +191,18 @@ export default function AnalyticsPage() {
         </div>
 
         {/* Ready to Go Live Score & Quantitative Gate Meter */}
+        {!premium ? (
+          <div className="mb-8 rounded-3xl border border-theme-border bg-theme-card p-6">
+            <p className="rh-kicker">Graduation Gate · Premium</p>
+            <h2 className="rh-serif mt-1.5 text-2xl font-normal">Go-live readiness is a Coach diagnosis.</h2>
+            <p className="mt-2 text-sm text-theme-muted">
+              Free keeps P&amp;L, win rate, and drawdown. Premium scores whether this book is ready for a live broker.
+            </p>
+            <Link href="/pricing" className="rh-pill-dark mt-4 inline-flex text-xs">
+              Unlock Premium · ₹399/month
+            </Link>
+          </div>
+        ) : (
         <div className="mb-8 rounded-3xl border border-theme-border bg-theme-card p-6">
           <div className="mb-5 flex flex-col justify-between gap-4 border-b border-theme-border pb-4 md:flex-row md:items-center">
             <div>
@@ -241,6 +260,7 @@ export default function AnalyticsPage() {
             ))}
           </div>
         </div>
+        )}
 
         <div className="mb-8 grid gap-6 lg:grid-cols-2">
           <div className="rh-surface-panel p-6">
@@ -299,7 +319,15 @@ export default function AnalyticsPage() {
               <BarChart3 className="h-4 w-4 text-[#009E04] dark:text-[#CCFF00]" /> Emotion &amp; AI Coach Readout
             </h2>
             <div className="space-y-2.5 text-xs">
-              {report.personalizedInsights.length > 0 ? (
+              {!premium ? (
+                <div className="rounded-xl bg-theme-soft p-3">
+                  <p className="font-semibold text-theme-ink">AI Coach readout is Premium.</p>
+                  <p className="mt-1 text-theme-muted">Upgrade to ₹399/month for emotion, weekday, and go-live diagnosis.</p>
+                  <Link href="/pricing" className="mt-2 inline-flex font-semibold text-[#008f04] hover:underline dark:text-[#CCFF00]">
+                    See Premium →
+                  </Link>
+                </div>
+              ) : report.personalizedInsights.length > 0 ? (
                 report.personalizedInsights.map((line, i) => (
                   <div key={i} className="flex items-start gap-2 rounded-xl bg-theme-soft p-3">
                     <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#008f04] dark:text-[#CCFF00]" />

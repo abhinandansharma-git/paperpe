@@ -130,6 +130,7 @@ export default function JournalPage() {
   const [sourceMode, setSourceMode] = useState<'cloud' | 'local' | 'sample'>('sample');
   const [filter, setFilter] = useState<'all' | 'winners' | 'losers' | 'mistakes'>('all');
   const [fbUserToken, setFbUserToken] = useState<string | null>(null);
+  const [premium, setPremium] = useState(false);
   const [digestStatus, setDigestStatus] = useState<string | null>(null);
 
   const loadLocalOrSample = useCallback(() => {
@@ -154,12 +155,18 @@ export default function JournalPage() {
     const unsub = subscribeAuthState(async (user) => {
       if (!user) {
         setFbUserToken(null);
+        setPremium(false);
         loadLocalOrSample();
         return;
       }
       try {
         const token = await syncFirebaseSession(user);
         setFbUserToken(token);
+        const meRes = await fetch('/api/account/me', { headers: { Authorization: `Bearer ${token}` } });
+        if (meRes.ok) {
+          const me = await meRes.json();
+          setPremium(Boolean(me.premium));
+        }
         const res = await fetch('/api/trade', { headers: { Authorization: `Bearer ${token}` } });
         if (!res.ok) {
           loadLocalOrSample();
@@ -195,6 +202,10 @@ export default function JournalPage() {
   }, [report, sourceMode]);
 
   const sendSelfDigest = async () => {
+    if (!premium) {
+      setDigestStatus('Weekly AI Coach digest is a Premium ₹399/month feature.');
+      return;
+    }
     if (!fbUserToken) return;
     setDigestStatus('Sending digest...');
     try {
@@ -299,13 +310,19 @@ export default function JournalPage() {
               {sourceMode === 'cloud' ? <Cloud className="h-3.5 w-3.5 text-[#00C805]" /> : <Laptop className="h-3.5 w-3.5" />}
               {sourceMode === 'cloud' ? 'Cloud Synced' : sourceMode === 'local' ? 'Browser Demo' : 'Sample Preview'}
             </span>
-            <a
-              href={scorecardUrl}
-              download="paperpe-discipline-scorecard.png"
-              className="rh-pill-outline-light text-xs"
-            >
-              Share Scorecard PNG
-            </a>
+            {premium ? (
+              <a
+                href={scorecardUrl}
+                download="paperpe-discipline-scorecard.png"
+                className="rh-pill-outline-light text-xs"
+              >
+                Share Scorecard PNG
+              </a>
+            ) : (
+              <Link href="/pricing" className="rh-pill-outline-light text-xs">
+                Scorecard · Premium
+              </Link>
+            )}
             {fbUserToken && (
               <button type="button" onClick={sendSelfDigest} className="rh-pill-outline-light text-xs">
                 Email Coach Digest
@@ -371,7 +388,17 @@ export default function JournalPage() {
             <Brain className="h-5 w-5 text-[#008f04] dark:text-[#CCFF00]" />
             <h2 className="text-base font-semibold">AI Coach Pattern Diagnosis</h2>
           </div>
-          {report.personalizedInsights.length === 0 ? (
+          {!premium ? (
+            <div className="rounded-2xl bg-theme-soft p-4 text-sm">
+              <p className="font-semibold text-theme-ink">Coach diagnosis is Premium.</p>
+              <p className="mt-2 text-theme-muted">
+                Premium reviews closed trades for weekday leaks, revenge entries, emotion vs P&amp;L, and go-live readiness.
+              </p>
+              <Link href="/pricing" className="mt-3 inline-flex rounded-full bg-[#CCFF00] px-4 py-1.5 text-xs font-semibold text-black">
+                Unlock AI Coach · ₹399/month
+              </Link>
+            </div>
+          ) : report.personalizedInsights.length === 0 ? (
             <p className="text-sm text-theme-muted">Close more trades and log emotions to unlock personalized edge discoveries.</p>
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
@@ -556,7 +583,9 @@ export default function JournalPage() {
                         OPEN POSITION
                       </span>
                     )}
-                    <p className="rh-mono mt-0.5 text-xs text-theme-muted">Coach Score: {coach.score}/100</p>
+                    {premium && (
+                      <p className="rh-mono mt-0.5 text-xs text-theme-muted">Coach Score: {coach.score}/100</p>
+                    )}
                   </div>
                 </div>
 
@@ -583,7 +612,7 @@ export default function JournalPage() {
                   </div>
                 )}
 
-                {coach.mistakes.length > 0 && (
+                {premium && coach.mistakes.length > 0 && (
                   <div className="mb-3 space-y-1 rounded-2xl border border-[#FF5000]/30 bg-[#FF5000]/10 p-3 text-xs">
                     {coach.mistakes.map((m) => (
                       <p key={m.code} className="flex items-start gap-1.5 text-[#e04400] dark:text-[#FF5000]">

@@ -1,4 +1,12 @@
 import { NextResponse } from 'next/server';
+import { TRADE_INSTRUMENTS } from '@/lib/trading/instruments';
+import {
+  defaultExpiryForUnderlying,
+  STOCK_FO_UNDERLYINGS,
+  isStockFoUnderlying,
+  listExpiriesForUnderlying,
+  strikeStepForUnderlying,
+} from '@/lib/trading/contracts';
 
 const CACHE: Record<string, { data: unknown; ts: number }> = {};
 const TTL = 3 * 60 * 1000;
@@ -17,7 +25,7 @@ function parseCookies(res: Response): string {
   return raw.map(c => c.split(';')[0].trim()).filter(c => c.includes('=')).join('; ');
 }
 
-async function fetchNSE(symbol: string) {
+async function fetchNSE(symbol: string, equity = false) {
   const baseHeaders = {
     'User-Agent': UA,
     'Accept-Language': 'en-US,en;q=0.9',
@@ -29,6 +37,7 @@ async function fetchNSE(symbol: string) {
   const r1 = await fetch('https://www.nseindia.com/', {
     headers: { ...baseHeaders, 'Accept': 'text/html,application/xhtml+xml' },
     cache: 'no-store',
+    signal: AbortSignal.timeout(2500),
   });
   const c1 = parseCookies(r1);
 
@@ -36,13 +45,14 @@ async function fetchNSE(symbol: string) {
   const r2 = await fetch('https://www.nseindia.com/option-chain', {
     headers: { ...baseHeaders, 'Accept': 'text/html,application/xhtml+xml', 'Cookie': c1, 'Referer': 'https://www.nseindia.com/' },
     cache: 'no-store',
+    signal: AbortSignal.timeout(2500),
   });
   const c2 = parseCookies(r2);
   const allCookies = [c1, c2].filter(Boolean).join('; ');
 
   // Step 3 — actual API call
   const apiRes = await fetch(
-    `https://www.nseindia.com/api/option-chain-indices?symbol=${symbol}`,
+    `https://www.nseindia.com/api/${equity ? 'option-chain-equities' : 'option-chain-indices'}?symbol=${symbol}`,
     {
       headers: {
         ...baseHeaders,
@@ -52,6 +62,8 @@ async function fetchNSE(symbol: string) {
         'X-Requested-With': 'XMLHttpRequest',
       },
       cache: 'no-store',
+      redirect: 'follow',
+      signal: AbortSignal.timeout(3500),
     }
   );
 
@@ -62,33 +74,45 @@ async function fetchNSE(symbol: string) {
   return apiRes.json();
 }
 
-const ALLOWED_NSE_SYMBOLS = new Set(['NIFTY', 'BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY']);
+const ALLOWED_NSE_SYMBOLS = new Set([
+  'NIFTY',
+  'BANKNIFTY',
+  'FINNIFTY',
+  'MIDCPNIFTY',
+  ...STOCK_FO_UNDERLYINGS,
+]);
+const INDEX_SYMBOLS = new Set(['NIFTY', 'BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY']);
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const symbol = (searchParams.get('symbol') || 'NIFTY').trim().toUpperCase();
+  const expiryFilter = (searchParams.get('expiry') || '').trim();
   if (!ALLOWED_NSE_SYMBOLS.has(symbol)) {
-    return NextResponse.json({ error: 'Unsupported NSE index symbol' }, { status: 400 });
+    return NextResponse.json({ error: 'Unsupported NSE option-chain symbol' }, { status: 400 });
   }
 
-  const hit = CACHE[symbol];
+  const cacheKey = expiryFilter ? `${symbol}:${expiryFilter}` : symbol;
+  const hit = CACHE[cacheKey];
   if (hit && Date.now() - hit.ts < TTL) {
     return NextResponse.json(hit.data, { headers: { 'X-Cache': 'HIT' } });
   }
 
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const raw: any = await fetchNSE(symbol);
+    const raw: any = await fetchNSE(symbol, !INDEX_SYMBOLS.has(symbol));
 
     const allRecords: any[] = raw.records?.data ?? [];
     const expiryDates: string[] = raw.records?.expiryDates ?? [];
     const underlyingValue: number = raw.records?.underlyingValue ?? 0;
     const timestamp: string = raw.records?.timestamp ?? '';
     const nearestExpiry = expiryDates[0] ?? '';
+    const selectedExpiry =
+      (expiryFilter && expiryDates.find((d) => d.toLowerCase() === expiryFilter.toLowerCase())) ||
+      nearestExpiry;
 
     if (!underlyingValue) throw new Error('Empty response from NSE — may be market hours restriction');
 
-    const records = allRecords.filter((r: any) => r.expiryDate === nearestExpiry);
+    const records = allRecords.filter((r: any) => r.expiryDate === selectedExpiry);
 
     let totalCallOI = 0, totalPutOI = 0;
     for (const r of records) {
@@ -125,15 +149,91 @@ export async function GET(request: Request) {
     }));
 
     const payload = {
-      symbol, underlyingValue, timestamp, expiryDates, nearestExpiry,
+      symbol, underlyingValue, timestamp, expiryDates, nearestExpiry: selectedExpiry,
       pcr, totalCallOI, totalPutOI, maxPainStrike, strikeData,
     };
 
-    CACHE[symbol] = { data: payload, ts: Date.now() };
+    CACHE[cacheKey] = { data: payload, ts: Date.now() };
     return NextResponse.json(payload, { headers: { 'X-Cache': 'MISS' } });
 
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : 'Unknown error';
-    return NextResponse.json({ error: msg }, { status: 503 });
+  } catch {
+    const fallback = await buildFallbackChain(symbol, expiryFilter);
+    CACHE[cacheKey] = { data: fallback, ts: Date.now() };
+    return NextResponse.json(fallback, { headers: { 'X-Cache': 'FALLBACK' } });
   }
+}
+
+function spotForSymbol(symbol: string): number {
+  if (symbol === 'NIFTY') return TRADE_INSTRUMENTS.find((i) => i.id === 'NIFTY_FUT')?.fallbackPrice ?? 24350;
+  if (symbol === 'BANKNIFTY') return TRADE_INSTRUMENTS.find((i) => i.id === 'BANKNIFTY_FUT')?.fallbackPrice ?? 52180;
+  if (symbol === 'FINNIFTY') return TRADE_INSTRUMENTS.find((i) => i.id === 'FINNIFTY_FUT')?.fallbackPrice ?? 24100;
+  return TRADE_INSTRUMENTS.find((i) => i.symbol === symbol)?.fallbackPrice ?? 1280;
+}
+
+async function liveSpot(symbol: string): Promise<number> {
+  const inst =
+    symbol === 'NIFTY'
+      ? TRADE_INSTRUMENTS.find((i) => i.id === 'NIFTY_FUT')
+      : symbol === 'BANKNIFTY'
+        ? TRADE_INSTRUMENTS.find((i) => i.id === 'BANKNIFTY_FUT')
+        : symbol === 'FINNIFTY'
+          ? TRADE_INSTRUMENTS.find((i) => i.id === 'FINNIFTY_FUT')
+          : TRADE_INSTRUMENTS.find((i) => i.symbol === symbol);
+  if (!inst) return spotForSymbol(symbol);
+  try {
+    const res = await fetch(
+      `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(inst.yahooSymbol)}?interval=1d&range=1d`,
+      { headers: { 'User-Agent': 'Mozilla/5.0' }, cache: 'no-store', signal: AbortSignal.timeout(2500) }
+    );
+    if (!res.ok) return inst.fallbackPrice;
+    const json = await res.json();
+    const price = Number(json?.chart?.result?.[0]?.meta?.regularMarketPrice || 0);
+    return price > 0 ? price : inst.fallbackPrice;
+  } catch {
+    return inst.fallbackPrice;
+  }
+}
+
+async function buildFallbackChain(symbol: string, expiryFilter: string) {
+  const underlyingValue = await liveSpot(symbol);
+  const expiries = listExpiriesForUnderlying(symbol, undefined, { weekly: symbol === 'NIFTY' });
+  const expiryDates = expiries.map((item) => item.nseLabel);
+  const selected =
+    (expiryFilter && expiryDates.find((d) => d.toLowerCase() === expiryFilter.toLowerCase())) ||
+    defaultExpiryForUnderlying(symbol).nseLabel;
+  const step = strikeStepForUnderlying(symbol, underlyingValue);
+  const atm = Math.round(underlyingValue / step) * step;
+  const stock = isStockFoUnderlying(symbol);
+  const strikeData = [];
+  for (let i = -4; i <= 4; i++) {
+    const strike = atm + i * step;
+    const diff = underlyingValue - strike;
+    const timeVal = Math.max(stock ? 4 : 18, step * 2.2 * Math.exp(-Math.abs(diff) / (step * 3.5)));
+    strikeData.push({
+      strike,
+      callOI: Math.round((stock ? 18000 : 800000) + Math.max(0, i) * (stock ? 4200 : 420000)),
+      putOI: Math.round((stock ? 19500 : 850000) + Math.max(0, -i) * (stock ? 4100 : 410000)),
+      callChng: 0,
+      putChng: 0,
+      callLTP: Number(Math.max(stock ? 1.5 : 5, Math.max(0, diff) + timeVal).toFixed(1)),
+      putLTP: Number(Math.max(stock ? 1.5 : 5, Math.max(0, -diff) + timeVal).toFixed(1)),
+      callIV: stock ? 22.4 : 13.8,
+      putIV: stock ? 23.1 : 14.4,
+    });
+  }
+  const totalCallOI = strikeData.reduce((sum, row) => sum + row.callOI, 0);
+  const totalPutOI = strikeData.reduce((sum, row) => sum + row.putOI, 0);
+  return {
+    symbol,
+    underlyingValue,
+    timestamp: new Date().toISOString(),
+    expiryDates,
+    nearestExpiry: selected,
+    pcr: totalCallOI > 0 ? +(totalPutOI / totalCallOI).toFixed(3) : 0,
+    totalCallOI,
+    totalPutOI,
+    maxPainStrike: atm,
+    strikeData,
+    fallback: true,
+  };
 }

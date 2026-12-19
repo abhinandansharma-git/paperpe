@@ -66,7 +66,7 @@ const CHAPTERS = [
     id: 'positions',
     kicker: 'Open Positions',
     title: 'Real lots. Real Indian contracts.',
-    body: 'Simulate NIFTY and BANKNIFTY index F&O alongside MCX GOLDM, SILVERM, and CRUDEOILM. Lot sizes, tick values, and margin rules match the market you trade.',
+    body: 'Simulate NIFTY and BANKNIFTY index F&O, NSE stock options such as RELIANCE and HDFCBANK, and MCX GOLDM, SILVERM, and CRUDEOILM. Lot sizes, expiries, tick values, and margin rules match the market you trade.',
   },
   {
     id: 'journal',
@@ -101,6 +101,7 @@ const JOURNAL_ROWS = [
 const INSTRUMENTS = [
   { name: 'NIFTY', market: 'NSE Weekly F&O', lot: '65 qty / lot', note: 'India’s benchmark index futures and weekly options. Master strike selection, slippage, and theta without blowing capital.' },
   { name: 'BANKNIFTY', market: 'NSE F&O', lot: '30 qty / lot', note: 'High-beta banking index. Practice strict stop-losses and position sizing in fast-moving expiry sessions.' },
+  { name: 'RELIANCE', market: 'NSE Stock Options', lot: '500 qty / lot', note: 'Monthly stock options on RELIANCE, HDFCBANK, TCS and other large caps. Practice lot size, strike step, and expiry without using real capital.' },
   { name: 'GOLDM', market: 'MCX', lot: '100 gm', note: 'Gold Mini futures. Study evening global macro reactions and USD/INR correlations risk-free.' },
   { name: 'SILVERM', market: 'MCX', lot: '5 kg', note: 'Silver Mini contracts with sharp intraday swings. Build patience and risk control on paper first.' },
   { name: 'CRUDEOILM', market: 'MCX', lot: '10 bbl', note: 'Crude Oil Mini. Test US inventory session volatility from 6:30 PM to 11:30 PM IST safely.' },
@@ -148,7 +149,7 @@ const TOOLS = [
 
 const STEPS = [
   { step: '01', title: 'Open a free practice book', desc: 'Choose a sign-in method and open your free account. Receive ₹10,00,000 virtual capital instantly — zero KYC, zero PAN required.' },
-  { step: '02', title: 'Trade NSE & MCX contracts', desc: 'Practice NIFTY, BANKNIFTY, FINNIFTY, GOLDM, CRUDEOILM, and NSE cash equities alongside live-style charts and option tools.' },
+  { step: '02', title: 'Trade NSE & MCX contracts', desc: 'Practice NIFTY, BANKNIFTY, FINNIFTY, stock options, GOLDM, CRUDEOILM, and NSE cash equities alongside live-style charts and option tools.' },
   { step: '03', title: 'Prove your edge on paper', desc: 'Use our calculators, indicators, and trade journal to verify consistency before risking a single real rupee.' },
 ];
 
@@ -543,20 +544,20 @@ export default function PaperPeHome() {
               </div>
 
               <h1 className="rh-serif mt-6 text-5xl font-normal leading-[0.95] text-theme-ink sm:text-6xl lg:text-[4.85rem]">
-                Free paper trading for NSE options and MCX.
+                Paper trading that feels like a real broker desk.
               </h1>
 
               <p className="mt-6 max-w-lg text-[17px] leading-7 text-theme-muted">
-                PaperPe gives you ₹10 lakh in virtual funds to practice NIFTY and BANKNIFTY options, gold and crude oil. Place simulated orders, see estimated costs and review each trade with the AI coach.
+                Start free paper trading with a full Groww/Dhan-style terminal and one ₹10,00,000 book. Premium ₹399/month adds AI Coach diagnosis, weekly digest, and refill after a wipeout. Pine Scripts stay a separate catalog.
               </p>
 
               <div className="mt-9 flex flex-wrap items-center gap-4">
-                <Link href="/signup" className="rh-pill-dark">
-                  Start paper trading
+                <Link href="/trade" className="rh-pill-dark">
+                  Start free paper trading
                   <ArrowUpRight className="h-4 w-4" />
                 </Link>
-                <Link href="/indicators" className="rh-pill-outline-light">
-                  Explore TradingView indicators
+                <Link href="/pricing" className="rh-pill-outline-light">
+                  Premium ₹399/month · AI Coach
                 </Link>
               </div>
 
@@ -758,7 +759,7 @@ export default function PaperPeHome() {
         <div className="mx-auto max-w-7xl px-6">
           <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
             <Reveal>
-              <p className="rh-kicker">PaperPe Pro Suite</p>
+              <p className="rh-kicker">Pine Scripts · separate from Premium</p>
               <h2 className="rh-serif mt-4 max-w-2xl text-4xl font-normal leading-[1.02] text-theme-ink md:text-5xl lg:text-6xl">
                 TradingView indicators built for the Indian session.
               </h2>
@@ -922,7 +923,7 @@ export default function PaperPeHome() {
 
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { title: '01 · AI Trading Coach', desc: 'Instant pre/post-trade debriefs & time-window edge stats.', href: '/trade?tab=coach' },
+              { title: '01 · AI Trading Coach', desc: 'Premium diagnosis after closed trades: weekday leaks, revenge, emotion vs P&L.', href: '/pricing' },
               { title: '02 · Fitbit Trade Journal', desc: 'Best weekday, setup win rate, max drawdown & hold time.', href: '/journal' },
               { title: '03 · Historical Replay Mode', desc: 'Step NIFTY, BANKNIFTY & GOLDM 5m candles with 1x–4x speed.', href: '/trade?mode=replay' },
               { title: '04 · Daily AI Challenge', desc: 'Morning discipline targets tracked live against today’s trades.', href: '/trade' },
@@ -932,7 +933,7 @@ export default function PaperPeHome() {
               { title: '08 · Click-Candle X-Ray', desc: 'Tap any chart candle to see liquidity sweeps & RSI divergence.', href: '/trade?mode=replay' },
               { title: '09 · Option Chain + Payoff', desc: '1-click CE/PE strikes with live SVG expiry payoff curve.', href: '/trade?panel=options' },
               { title: '10 · Discipline Scorecard PNG', desc: 'Shareable 1200×675 scorecard showing score, DD & win rate.', href: '/journal' },
-              { title: '11 · Weekly Coach Digest', desc: 'Sunday email behavior report & Telegram battle standings.', href: '/journal' },
+              { title: '11 · Weekly Coach Digest', desc: 'Premium Sunday email behavior report. Telegram battles stay community-wide.', href: '/pricing' },
               { title: '12 · Personal Rule Lockout', desc: 'Hard-block 9:15–9:30 chop, revenge cooldowns & naked orders.', href: '/trade' },
             ].map((item) => (
               <Link
@@ -959,7 +960,7 @@ export default function PaperPeHome() {
             How PaperPe compares for Indian F&amp;O &amp; MCX practice.
           </h2>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-theme-muted md:text-base">
-            Built for Indian retail beginners who want ₹0 permanent practice across weekly NIFTY options and MCX commodities with realistic brokerage, STT, slippage, and AI coaching before funding a live broker.
+            Built for Indian retail beginners who want ₹0 permanent practice across weekly NIFTY options, monthly stock options, and MCX commodities with realistic brokerage, STT, slippage, and AI coaching before funding a live broker.
           </p>
 
           <div className="mt-8 overflow-x-auto rounded-2xl border border-theme-border">

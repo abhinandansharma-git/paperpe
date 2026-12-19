@@ -79,9 +79,12 @@ async function runWeeklyDigestBatch(dryRun = false) {
   let emailed = 0;
   const leaders: { name: string; score: number; dd: number; ret: number }[] = [];
 
+  const { userHasPremium } = await import('@/lib/commerce/premium');
+
   for (const u of users || []) {
     const userTrades = byUser.get(String(u.id)) || [];
     if (userTrades.length === 0 || !u.email) continue;
+    const premium = await userHasPremium(String(u.id), String(u.email));
     const report = analyzeTraderBehavior(userTrades, DEFAULT_VIRTUAL_CAPITAL);
     const returnPct = Number(((report.totalPnl / DEFAULT_VIRTUAL_CAPITAL) * 100).toFixed(2));
     const ddFloor = Math.max(0.5, report.maxDrawdownPct);
@@ -94,7 +97,7 @@ async function runWeeklyDigestBatch(dryRun = false) {
       ret: returnPct,
     });
 
-    if (!dryRun && process.env.RESEND_API_KEY) {
+    if (!dryRun && premium && process.env.RESEND_API_KEY) {
       const { subject, html } = weeklyCoachDigestEmail({
         name: String(u.display_name || 'Trader').split(/\s+/)[0],
         report,
@@ -137,6 +140,13 @@ export async function POST(req: NextRequest) {
       email: fbUser.email,
       fullName: fbUser.name,
     });
+    const { userHasPremium } = await import('@/lib/commerce/premium');
+    if (!(await userHasPremium(profile.id, fbUser.email))) {
+      return NextResponse.json(
+        { error: 'Weekly AI Coach digest is a Premium ₹399/month feature.' },
+        { status: 402 }
+      );
+    }
     const sb = getSupabaseAdmin();
     const { data: trades } = await sb
       .from('paper_trades')

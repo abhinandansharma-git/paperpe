@@ -395,7 +395,7 @@ export default function IndicatorsPage() {
             Stop guessing. Trade the Indian session with clarity.
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-[17px] leading-7 text-theme-muted">
-            Professional TradingView Pine Script indicators calibrated for NIFTY, BANKNIFTY, Indian equities, and MCX. Pay once, keep lifetime access.
+            Professional TradingView Pine Script indicators calibrated for NIFTY, BANKNIFTY, Indian equities, and MCX. Pay once, keep the script. These purchases do not unlock Premium or AI Coach.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-sm text-theme-muted">
             <span className="flex items-center gap-2">
@@ -407,6 +407,26 @@ export default function IndicatorsPage() {
             <span className="flex items-center gap-2">
               <Check className="h-4 w-4 text-[#009E04] dark:text-[#CCFF00]" /> Lifetime updates included
             </span>
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-theme-bg px-6 pb-10 pt-2">
+        <div className="mx-auto max-w-5xl rounded-[2rem] border border-theme-border bg-theme-card p-8 md:p-10">
+          <p className="rh-kicker">Separate from this catalog</p>
+          <div className="mt-3 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div>
+              <h2 className="rh-serif text-3xl font-normal text-theme-ink md:text-4xl">PaperPe Premium · ₹399/month</h2>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-theme-muted">
+                AI Coach diagnosis, weekly digest, and ₹10L refill after a wipeout. The Free terminal is already complete. Pine Scripts on this page stay one-time and do not include Premium.
+              </p>
+            </div>
+            <div className="text-left md:text-right">
+              <p className="rh-mono text-4xl font-semibold text-theme-ink">₹399</p>
+              <a href="/pricing" className="rh-pill-dark mt-4 inline-flex">
+                See Free vs Premium <ArrowUpRight className="h-4 w-4" />
+              </a>
+            </div>
           </div>
         </div>
       </section>

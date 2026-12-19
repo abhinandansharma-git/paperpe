@@ -29,6 +29,8 @@ import {
 } from 'lucide-react';
 import InteractiveCandleChart from '@/components/trading/InteractiveCandleChart';
 import OptionChainPanel from '@/components/trading/OptionChainPanel';
+import DeskUpgradeModal from '@/components/commerce/DeskUpgradeModal';
+import { canResetCapital, isAccountWipedOut } from '@/lib/commerce/entitlements';
 import { subscribeAuthState, syncFirebaseSession } from '@/lib/firebase/client';
 import {
   DEFAULT_VIRTUAL_CAPITAL,
@@ -37,10 +39,28 @@ import {
   computeOptionExpirySettlement,
   estimateMarginRequired,
   inferExchangeFromSymbol,
-  isIstThursdayOrExpiryWindow,
   simulateOrderExecution,
   type InstrumentType,
 } from '@/lib/trading/instruments';
+import {
+  defaultExpiryForUnderlying,
+  formatFutureSymbol,
+  formatOptionSymbol,
+  freezeQtyForSymbol,
+  getMarketSession,
+  isContractExpiryDay,
+  isStockFoUnderlying,
+  listExpiriesForUnderlying,
+  stockFoLotSize,
+  lotSizeForSymbol,
+  lotsFromQuantity,
+  misSquareOffDue,
+  parseContractSymbol,
+  strikeStepForUnderlying,
+  type ExpiryChoice,
+  type OrderTicketType,
+  type ProductType,
+} from '@/lib/trading/contracts';
 import {
   CANDLE_PATTERN_OPTIONS,
   EMOTION_OPTIONS,
@@ -75,6 +95,20 @@ interface TradeAccount {
 
 const LOCAL_STORAGE_KEY = 'paperpe_demo_trades_v1';
 
+function findUnderlyingInstrument(symbol: string) {
+  const parsed = parseContractSymbol(symbol);
+  if (parsed.underlying === 'BANKNIFTY') return TRADE_INSTRUMENTS.find((i) => i.id === 'BANKNIFTY_FUT');
+  if (parsed.underlying === 'FINNIFTY') return TRADE_INSTRUMENTS.find((i) => i.id === 'FINNIFTY_FUT');
+  if (parsed.underlying === 'NIFTY') return TRADE_INSTRUMENTS.find((i) => i.id === 'NIFTY_FUT');
+  if (parsed.kind === 'FUTURE' || parsed.kind === 'OPTION') {
+    return (
+      TRADE_INSTRUMENTS.find((i) => i.symbol === `${parsed.underlying} FUT`) ||
+      TRADE_INSTRUMENTS.find((i) => i.symbol === parsed.underlying)
+    );
+  }
+  return TRADE_INSTRUMENTS.find((i) => i.symbol === parsed.underlying);
+}
+
 const formatInr = (value: number, showSign = false): string => {
   const rounded = Math.round(value);
   const absFormatted = Math.abs(rounded).toLocaleString('en-IN');
@@ -87,6 +121,22 @@ export default function TradePage() {
   const [fbUser, setFbUser] = useState<FirebaseUser | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [idToken, setIdToken] = useState<string | null>(null);
+  const [premium, setPremium] = useState(false);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [upgradeReason, setUpgradeReason] = useState(
+    'Premium ₹399/month unlocks AI Coach diagnosis, weekly digest, and ₹10L refill after a wipeout.'
+  );
+  const [pendingOrders, setPendingOrders] = useState<
+    Array<{
+      id: string;
+      symbol: string;
+      side: 'BUY' | 'SELL';
+      type: OrderTicketType;
+      qty: number;
+      trigger: number;
+      limit?: number;
+    }>
+  >([]);
 
   const [deskMode, setDeskMode] = useState<'LIVE' | 'REPLAY'>('LIVE');
   const [quotes, setQuotes] = useState<Record<string, LiveQuote>>({});
@@ -112,9 +162,19 @@ export default function TradePage() {
   // Order ticket state
   const [orderMode, setOrderMode] = useState<'WATCHLIST' | 'OPTION_CUSTOM'>('WATCHLIST');
   const [selectedId, setSelectedId] = useState<string>(TRADE_INSTRUMENTS[0].id);
-  const [optionSymbol, setOptionSymbol] = useState('NIFTY 25900 CE');
+  const [optionSymbol, setOptionSymbol] = useState(() =>
+    formatOptionSymbol('NIFTY', defaultExpiryForUnderlying('NIFTY').ymd, 25900, 'CE')
+  );
   const [optionLotSize, setOptionLotSize] = useState(65);
   const [optionPremium, setOptionPremium] = useState('145');
+  const [selectedExpiry, setSelectedExpiry] = useState<ExpiryChoice>(
+    () => listExpiriesForUnderlying('NIFTY', undefined, { weekly: false })[0]
+  );
+  const [productType, setProductType] = useState<ProductType>('MIS');
+  const [orderTicketType, setOrderTicketType] = useState<OrderTicketType>('MARKET');
+  const [limitPriceInput, setLimitPriceInput] = useState('');
+  const [triggerPriceInput, setTriggerPriceInput] = useState('');
+  const [sessionTick, setSessionTick] = useState(() => Date.now());
 
   const [side, setSide] = useState<'BUY' | 'SELL'>('BUY');
   const [lotsOrShares, setLotsOrShares] = useState(1);
@@ -124,7 +184,7 @@ export default function TradePage() {
   const [candlePatternTag, setCandlePatternTag] = useState<string>(CANDLE_PATTERN_OPTIONS[0]);
   const [noteInput, setNoteInput] = useState('');
 
-  const [activeLedgerTab, setActiveLedgerTab] = useState<'OPEN' | 'CLOSED' | 'COACH'>('OPEN');
+  const [activeLedgerTab, setActiveLedgerTab] = useState<'OPEN' | 'CLOSED' | 'ORDERS' | 'FUNDS' | 'COACH'>('OPEN');
   const [submitting, setSubmitting] = useState(false);
   const [closingId, setClosingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -132,15 +192,47 @@ export default function TradePage() {
   const [customExitPrices, setCustomExitPrices] = useState<Record<string, string>>({});
   const [digestSending, setDigestSending] = useState(false);
   const [realisticMode, setRealisticMode] = useState(true);
-  const [expiryDayMode, setExpiryDayMode] = useState(() => isIstThursdayOrExpiryWindow());
   const [battleRoom, setBattleRoom] = useState<string>('');
   const [battleHost, setBattleHost] = useState<string>('');
   const [battleCup, setBattleCup] = useState<string>('');
 
   useEffect(() => {
+    const t = setInterval(() => setSessionTick(Date.now()), 15_000);
+    return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    const next = expiryChoices[0] || defaultExpiryForUnderlying('NIFTY');
+    setSelectedExpiry((prev) => (expiryChoices.some((e) => e.ymd === prev.ymd) ? prev : next));
+    if (orderMode === 'OPTION_CUSTOM') {
+      setProductType((prev) => (prev === 'CNC' ? 'MIS' : prev));
+      const und =
+        selectedInstrument.instrumentType === 'EQUITY' && isStockFoUnderlying(selectedInstrument.symbol)
+          ? selectedInstrument.symbol
+          : parseContractSymbol(optionSymbol).underlying || 'NIFTY';
+      const exp = listExpiriesForUnderlying(und, undefined, { weekly: und === 'NIFTY' })[0];
+      const spot = quotes[selectedInstrument.id]?.price ?? selectedInstrument.fallbackPrice;
+      const step = strikeStepForUnderlying(und, spot);
+      const atm = Math.round(spot / step) * step;
+      setOptionLotSize(lotSizeForSymbol(formatOptionSymbol(und, exp.ymd, atm, 'CE'), 65, exp.ymd));
+      setOptionSymbol((prev) => {
+        const parsed = parseContractSymbol(prev);
+        if (parsed.underlying === und && parsed.kind === 'OPTION') return prev;
+        return formatOptionSymbol(und, exp.ymd, atm, 'CE');
+      });
+    } else if (selectedInstrument.instrumentType === 'EQUITY') setProductType('CNC');
+    else setProductType((prev) => (prev === 'CNC' ? 'MIS' : prev));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId, orderMode]);
+
+  useEffect(() => {
+    if (orderMode !== 'OPTION_CUSTOM') return;
+    setOptionLotSize((prev) => lotSizeForSymbol(optionSymbol, prev, selectedExpiry.ymd));
+  }, [optionSymbol, selectedExpiry.ymd, orderMode]);
+
+  useEffect(() => {
     if (typeof window === 'undefined') return;
     const sp = new URLSearchParams(window.location.search);
-    if (sp.get('mode') === 'replay') setDeskMode('REPLAY');
     if (sp.get('panel') === 'options') {
       setDeskMode('LIVE');
       setOrderMode('OPTION_CUSTOM');
@@ -283,6 +375,11 @@ export default function TradePage() {
           const token = await syncFirebaseSession(user);
           setIdToken(token);
           await fetchAccountTrades(token);
+          const me = await fetch('/api/account/me', { headers: { Authorization: `Bearer ${token}` } });
+          if (me.ok) {
+            const payload = await me.json();
+            setPremium(Boolean(payload.premium) || Boolean(payload.deskPro));
+          }
         } catch {
           const fallbackToken = await user.getIdToken();
           setIdToken(fallbackToken);
@@ -290,6 +387,7 @@ export default function TradePage() {
         }
       } else {
         setIdToken(null);
+        setPremium(false);
         loadLocalDemoTrades();
       }
     });
@@ -370,22 +468,88 @@ export default function TradePage() {
     if (deskMode === 'REPLAY' && currentReplayBar) {
       map.set(activeReplaySession.symbol, currentReplayBar.close);
     }
+    for (const inst of TRADE_INSTRUMENTS) {
+      if (inst.instrumentType !== 'FUTURES') continue;
+      const und =
+        inst.id === 'BANKNIFTY_FUT'
+          ? 'BANKNIFTY'
+          : inst.id === 'FINNIFTY_FUT'
+            ? 'FINNIFTY'
+            : inst.exchange === 'MCX'
+              ? inst.symbol.split(' ')[0]
+              : inst.symbol.split(' ')[0];
+      const px = quotes[inst.id]?.price ?? inst.fallbackPrice;
+      for (const exp of listExpiriesForUnderlying(und)) {
+        map.set(formatFutureSymbol(und, exp.ymd), px);
+      }
+    }
     return map;
   }, [quotes, optionMarks, deskMode, currentReplayBar, activeReplaySession.symbol]);
+
+  const selectedUnderlying =
+    selectedInstrument.instrumentType === 'EQUITY'
+      ? selectedInstrument.symbol
+      : selectedInstrument.id === 'BANKNIFTY_FUT'
+        ? 'BANKNIFTY'
+        : selectedInstrument.id === 'FINNIFTY_FUT'
+          ? 'FINNIFTY'
+          : selectedInstrument.exchange === 'MCX'
+            ? selectedInstrument.symbol.split(' ')[0]
+            : selectedInstrument.instrumentType === 'FUTURES'
+              ? selectedInstrument.symbol.split(' ')[0]
+              : selectedInstrument.symbol;
+
+  const optionChainUnderlying = (() => {
+    if (orderMode !== 'OPTION_CUSTOM') return selectedUnderlying;
+    const parsedUnd = parseContractSymbol(optionSymbol).underlying;
+    if (
+      parsedUnd === 'NIFTY' ||
+      parsedUnd === 'BANKNIFTY' ||
+      parsedUnd === 'FINNIFTY' ||
+      isStockFoUnderlying(parsedUnd)
+    ) {
+      return parsedUnd;
+    }
+    if (
+      selectedUnderlying === 'NIFTY' ||
+      selectedUnderlying === 'BANKNIFTY' ||
+      selectedUnderlying === 'FINNIFTY' ||
+      isStockFoUnderlying(selectedUnderlying)
+    ) {
+      return selectedUnderlying;
+    }
+    return 'NIFTY';
+  })();
+
+  const expiryChoices = useMemo(
+    () =>
+      listExpiriesForUnderlying(optionChainUnderlying, undefined, {
+        weekly: orderMode === 'OPTION_CUSTOM' && optionChainUnderlying === 'NIFTY',
+      }),
+    [orderMode, optionChainUnderlying, sessionTick]
+  );
 
   const activeSymbol =
     deskMode === 'REPLAY'
       ? activeReplaySession.symbol
       : orderMode === 'OPTION_CUSTOM'
-        ? optionSymbol.trim().toUpperCase() || 'NIFTY CE'
-        : selectedInstrument.symbol;
+        ? optionSymbol.trim().toUpperCase() || formatOptionSymbol('NIFTY', selectedExpiry.ymd, 25900, 'CE')
+        : selectedInstrument.instrumentType === 'FUTURES'
+          ? formatFutureSymbol(selectedUnderlying, selectedExpiry.ymd)
+          : selectedInstrument.symbol;
+
+  const expiryDayMode = deskMode === 'REPLAY' ? false : isContractExpiryDay(activeSymbol);
+
+  const nseSession = getMarketSession('NSE', new Date(sessionTick));
+  const mcxSession = getMarketSession('MCX', new Date(sessionTick));
+  const activeSession = selectedInstrument.exchange === 'MCX' && orderMode !== 'OPTION_CUSTOM' ? mcxSession : nseSession;
 
   const activeLotSize =
     deskMode === 'REPLAY'
       ? activeReplaySession.lotSize
       : orderMode === 'OPTION_CUSTOM'
         ? Math.max(1, optionLotSize)
-        : selectedInstrument.lotSize;
+        : lotSizeForSymbol(activeSymbol, selectedInstrument.lotSize, selectedExpiry.ymd);
 
   const activeInstrumentType: InstrumentType =
     deskMode === 'REPLAY'
@@ -435,7 +599,10 @@ export default function TradePage() {
         totalUnits: effectiveQuantity,
         direction: side === 'BUY' ? 'LONG' : 'SHORT',
         lotSize: activeLotSize,
-        spotPrice: quotes[selectedInstrument.id]?.price ?? selectedInstrument.fallbackPrice,
+        spotPrice: (() => {
+          const und = findUnderlyingInstrument(activeSymbol);
+          return und ? quotes[und.id]?.price ?? und.fallbackPrice : selectedInstrument.fallbackPrice;
+        })(),
         expiryDayMode,
       }),
     [activeInstrumentType, activeSymbol, effectiveEntryPrice, effectiveQuantity, side, activeLotSize, quotes, selectedInstrument, expiryDayMode]
@@ -688,7 +855,7 @@ export default function TradePage() {
           const updated = trades.map((t) => (t.id === trade.id ? closedItem : t));
           persistLocalDemoTrades(updated);
           setPendingEmotionTrade(closedItem);
-          setLatestCoachDebrief(coachSingleTrade(closedItem, updated, Number(account.virtual_balance)));
+          if (premium) setLatestCoachDebrief(coachSingleTrade(closedItem, updated, Number(account.virtual_balance)));
           setNotice({
             type: 'ok',
             text: `Squared off ${trade.symbol} (${closeReason}) · Net P&L ${formatInr(netPnl, true)}`,
@@ -702,7 +869,7 @@ export default function TradePage() {
     [fbUser, idToken, persistLocalDemoTrades, trades, account.virtual_balance, realisticMode, expiryDayMode]
   );
 
-  // Auto-check SL, Target & 15:15 IST Replay MIS auto-square-off triggers
+  // Auto-check SL, Target, MIS square-off & expiry settlement
   useEffect(() => {
     const isReplayPastCutoff =
       deskMode === 'REPLAY' &&
@@ -711,8 +878,28 @@ export default function TradePage() {
 
     for (const trade of openTrades) {
       const mark = symbolQuoteMap.get(trade.symbol) ?? getMarkPrice(trade);
+      const meta = decodeTradeNotes(trade.notes);
+      const product = meta.product || (trade.instrument_type === 'EQUITY' ? 'CNC' : 'MIS');
       if (isReplayPastCutoff && inferExchangeFromSymbol(trade.symbol) === 'NSE') {
         handleCloseTrade(trade, mark, 'AUTO_MIS_1515');
+        break;
+      }
+      if (deskMode === 'LIVE' && product === 'MIS' && misSquareOffDue(trade.symbol)) {
+        handleCloseTrade(trade, mark, 'AUTO_MIS_1515');
+        break;
+      }
+      if (
+        deskMode === 'LIVE' &&
+        trade.instrument_type === 'OPTIONS' &&
+        isContractExpiryDay(trade.symbol) &&
+        getMarketSession('NSE').minutes >= 15 * 60 + 30
+      ) {
+        const underlyingInst = findUnderlyingInstrument(trade.symbol);
+        const spot = underlyingInst
+          ? quotes[underlyingInst.id]?.price ?? underlyingInst.fallbackPrice
+          : 24350;
+        const settled = computeOptionExpirySettlement({ symbol: trade.symbol, underlyingSpot: spot });
+        handleCloseTrade(trade, settled.settlementPrice, settled.isItm ? 'EXPIRY_SETTLE_ITM' : 'EXPIRY_SETTLE_OTM');
         break;
       }
       if (!mark) continue;
@@ -738,7 +925,7 @@ export default function TradePage() {
         }
       }
     }
-  }, [openTrades, symbolQuoteMap, handleCloseTrade, deskMode, currentReplayBar, getMarkPrice]);
+  }, [openTrades, symbolQuoteMap, handleCloseTrade, deskMode, currentReplayBar, getMarkPrice, quotes, sessionTick]);
 
   const handleTagEmotion = async (trade: PaperTradeLike, emotion: TraderEmotion) => {
     if (idToken && fbUser) {
@@ -771,8 +958,41 @@ export default function TradePage() {
     setNotice({ type: 'ok', text: `Emotion "${emotion}" logged to your Trading Coach & Journal.` });
   };
 
+  const openUpgrade = (reason: string) => {
+    setUpgradeReason(reason);
+    setUpgradeOpen(true);
+  };
+
+  const todaysTradeCount = useMemo(() => {
+    const start = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) + 'T00:00:00+05:30').getTime();
+    return trades.filter((t) => new Date(t.created_at).getTime() >= start).length;
+  }, [trades]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get('mode') === 'replay') setDeskMode('REPLAY');
+  }, []);
+
+  useEffect(() => {
+    if (!authReady || typeof window === 'undefined') return;
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get('upgraded') === '1') {
+      setNotice({ type: 'ok', text: 'Premium payment verified. AI Coach and capital refill unlock after the subscription is saved.' });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authReady, premium]);
+
   const handlePlaceOrder = async () => {
     setNotice(null);
+    if (fbUser && isAccountWipedOut(Number(account.virtual_balance), availableMargin)) {
+      if (premium) {
+        setNotice({ type: 'err', text: 'This ₹10L book is wiped out. Refill capital to keep trading.' });
+      } else {
+        openUpgrade('This ₹10L book is wiped out. Buy Premium ₹399/month to refill and continue.');
+      }
+      return;
+    }
     if (!activeSymbol || activePrice <= 0) {
       setNotice({ type: 'err', text: 'Enter a valid contract symbol and positive price.' });
       return;
@@ -783,6 +1003,53 @@ export default function TradePage() {
         text: `Insufficient free virtual margin (${formatInr(availableMargin)} available vs ${formatInr(estMargin)} needed).`,
       });
       return;
+    }
+    const freezeQty = freezeQtyForSymbol(activeSymbol);
+    if (freezeQty && totalQuantity > freezeQty) {
+      setNotice({
+        type: 'err',
+        text: `Freeze quantity breach: ${activeSymbol} max ${freezeQty} qty (${lotsFromQuantity(freezeQty, activeLotSize)} lots) per order.`,
+      });
+      return;
+    }
+    if (productType === 'CNC' && activeInstrumentType === 'EQUITY' && side === 'SELL') {
+      setNotice({ type: 'err', text: 'CNC equity is delivery-only. Use MIS to short cash stocks on this paper desk.' });
+      return;
+    }
+    if (orderTicketType === 'LIMIT' || orderTicketType === 'SL' || orderTicketType === 'SL-M') {
+      const triggerPx = Number(orderTicketType === 'LIMIT' ? limitPriceInput : triggerPriceInput);
+      if (!Number.isFinite(triggerPx) || triggerPx <= 0) {
+        setNotice({
+          type: 'err',
+          text: orderTicketType === 'LIMIT' ? 'Enter a valid limit price.' : 'Enter a valid trigger price.',
+        });
+        return;
+      }
+      const waiting =
+        (orderTicketType === 'LIMIT' && side === 'BUY' && activePrice > triggerPx) ||
+        (orderTicketType === 'LIMIT' && side === 'SELL' && activePrice < triggerPx) ||
+        ((orderTicketType === 'SL' || orderTicketType === 'SL-M') && side === 'BUY' && activePrice < triggerPx) ||
+        ((orderTicketType === 'SL' || orderTicketType === 'SL-M') && side === 'SELL' && activePrice > triggerPx);
+      if (waiting) {
+        setPendingOrders((prev) => [
+          {
+            id: `pend_${Date.now()}`,
+            symbol: activeSymbol,
+            side,
+            type: orderTicketType,
+            qty: effectiveQuantity,
+            trigger: triggerPx,
+            limit: orderTicketType === 'SL' ? Number(limitPriceInput) || triggerPx : undefined,
+          },
+          ...prev,
+        ]);
+        setActiveLedgerTab('ORDERS');
+        setNotice({
+          type: 'ok',
+          text: `${orderTicketType} order queued at ₹${triggerPx}. It stays in Orders until the trigger trades.`,
+        });
+        return;
+      }
     }
 
     const direction = side === 'BUY' ? 'LONG' : 'SHORT';
@@ -821,6 +1088,9 @@ export default function TradePage() {
             challengeId: battleRoom ? `room:${battleRoom}` : todaysChallenge.id,
             simulatedTimeIst,
             chargesText: entrySlippageNote,
+            product: productType,
+            orderType: orderTicketType,
+            expiry: selectedExpiry.label,
           }),
         });
         const data = await res.json();
@@ -852,12 +1122,15 @@ export default function TradePage() {
             challengeId: battleRoom ? `room:${battleRoom}` : todaysChallenge.id,
             simulatedTimeIst,
             chargesText: entrySlippageNote,
+            product: productType,
+            orderType: orderTicketType,
+            expiry: selectedExpiry.label,
           }),
           created_at: new Date().toISOString(),
         };
         const nextTrades = [newTrade, ...trades];
         persistLocalDemoTrades(nextTrades);
-        setLatestCoachDebrief(coachSingleTrade(newTrade, nextTrades, Number(account.virtual_balance)));
+        if (premium) setLatestCoachDebrief(coachSingleTrade(newTrade, nextTrades, Number(account.virtual_balance)));
       }
 
       setStopLossInput('');
@@ -866,9 +1139,9 @@ export default function TradePage() {
       setActiveLedgerTab('OPEN');
       setNotice({
         type: 'ok',
-        text: `${direction} ${effectiveQuantity} qty ${activeSymbol} filled @ ₹${effectiveEntryPrice.toLocaleString('en-IN')}${
+        text: `${productType} ${orderTicketType} ${direction} ${lotsFromQuantity(effectiveQuantity, activeLotSize)} lot / ${effectiveQuantity} qty ${activeSymbol} filled @ ₹${effectiveEntryPrice.toLocaleString('en-IN')}${
           executionSim.slippageCostInr > 0 ? ` (Slippage ₹${executionSim.slippageCostInr.toFixed(0)})` : ''
-        }`,
+        }${deskMode === 'LIVE' && activeSession.status !== 'OPEN' ? ' · after-hours paper fill at last price' : ''}. Square off from Open positions when you are done.`,
       });
     } finally {
       setSubmitting(false);
@@ -876,6 +1149,10 @@ export default function TradePage() {
   };
 
   const handleResetAccount = async () => {
+    if (fbUser && !canResetCapital(premium)) {
+      openUpgrade('Free accounts cannot reset the ₹10L book. Buy Premium ₹399/month to refill capital.');
+      return;
+    }
     if (!window.confirm('Reset your virtual account back to ₹10,00,000 and clear recorded trades?')) {
       return;
     }
@@ -887,23 +1164,27 @@ export default function TradePage() {
         body: JSON.stringify({ action: 'RESET' }),
       });
       const data = await res.json();
-      if (res.ok) {
-        if (data.account) setAccount(data.account);
-        if (Array.isArray(data.trades)) setTrades(data.trades);
+      if (!res.ok) {
+        setNotice({ type: 'err', text: data.error || 'Could not reset this book.' });
+        return;
       }
+      if (data.account) setAccount(data.account);
+      if (Array.isArray(data.trades)) setTrades(data.trades);
     } else {
       persistLocalDemoTrades([]);
     }
+    setPendingOrders([]);
     setLatestCoachDebrief(null);
     setPendingEmotionTrade(null);
     setNotice({ type: 'ok', text: 'Virtual trading desk reset cleanly to ₹10,00,000.' });
   };
 
   const handleLoadCoachDemoTrades = () => {
-    if (idToken && fbUser) {
+    if (idToken && fbUser && trades.length > 0) {
+      setActiveLedgerTab('COACH');
       setNotice({
         type: 'ok',
-        text: 'You are cloud-synced — place & square off 1–2 quick Replay trades to generate your real AI Coach diagnosis!',
+        text: 'Your real journal is already feeding AI Coach. Square off more tagged trades to sharpen the diagnosis.',
       });
       return;
     }
@@ -1007,6 +1288,10 @@ export default function TradePage() {
   };
 
   const handleSendSelfDigest = async () => {
+    if (!premium) {
+      openUpgrade('Weekly AI Coach digest is a Premium ₹399/month feature.');
+      return;
+    }
     if (!idToken || !fbUser) {
       setNotice({ type: 'err', text: 'Sign in first so we know which email to send your Weekly AI Coach Digest to.' });
       return;
@@ -1018,10 +1303,11 @@ export default function TradePage() {
         method: 'POST',
         headers: { Authorization: `Bearer ${freshToken}` },
       });
+      const data = await res.json().catch(() => ({}));
       setNotice(
         res.ok
           ? { type: 'ok', text: `Weekly AI Coach Digest sent to ${fbUser.email}!` }
-          : { type: 'err', text: 'Could not send weekly digest email right now.' }
+          : { type: 'err', text: data.error || 'Could not send weekly digest email right now.' }
       );
     } finally {
       setDigestSending(false);
@@ -1041,6 +1327,89 @@ export default function TradePage() {
     return `/api/trade/scorecard?${params.toString()}`;
   }, [fbUser, behaviorReport]);
 
+  useEffect(() => {
+    if (pendingOrders.length === 0 || submitting) return;
+    const fills: typeof pendingOrders = [];
+    const remain: typeof pendingOrders = [];
+    for (const order of pendingOrders) {
+      const mark = symbolQuoteMap.get(order.symbol) ?? symbolQuoteMap.get(order.symbol.toUpperCase()) ?? 0;
+      if (!mark) {
+        remain.push(order);
+        continue;
+      }
+      const hit =
+        (order.type === 'LIMIT' && order.side === 'BUY' && mark <= order.trigger) ||
+        (order.type === 'LIMIT' && order.side === 'SELL' && mark >= order.trigger) ||
+        ((order.type === 'SL' || order.type === 'SL-M') && order.side === 'BUY' && mark >= order.trigger) ||
+        ((order.type === 'SL' || order.type === 'SL-M') && order.side === 'SELL' && mark <= order.trigger);
+      if (hit) fills.push(order);
+      else remain.push(order);
+    }
+    if (fills.length === 0) return;
+    setPendingOrders(remain);
+    void (async () => {
+      for (const order of fills) {
+        const parsed = parseContractSymbol(order.symbol);
+        const instrument_type: InstrumentType =
+          parsed.kind === 'OPTION' ? 'OPTIONS' : parsed.kind === 'FUTURE' ? 'FUTURES' : 'EQUITY';
+        const mark = symbolQuoteMap.get(order.symbol) ?? order.trigger;
+        const direction = order.side === 'BUY' ? 'LONG' : 'SHORT';
+        if (idToken && fbUser) {
+          try {
+            const freshToken = await fbUser.getIdToken();
+            const res = await fetch('/api/trade', {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${freshToken}`, 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                action: 'OPEN',
+                symbol: order.symbol,
+                instrument_type,
+                direction,
+                quantity: order.qty,
+                lot_size: lotSizeForSymbol(order.symbol, 1),
+                entry_price: mark,
+                notes: `${order.type} trigger filled`,
+                product: instrument_type === 'EQUITY' ? 'CNC' : 'MIS',
+                orderType: order.type,
+              }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+              setPendingOrders((prev) => [order, ...prev]);
+              setNotice({ type: 'err', text: data.error || `Could not fill ${order.symbol}.` });
+              continue;
+            }
+            if (data.account) setAccount(data.account);
+            if (Array.isArray(data.trades)) setTrades(data.trades);
+            if (data.coach) setLatestCoachDebrief(data.coach);
+            setNotice({ type: 'ok', text: `${order.type} ${order.side} ${order.symbol} filled @ ₹${mark.toLocaleString('en-IN')}.` });
+          } catch {
+            setPendingOrders((prev) => [order, ...prev]);
+          }
+        } else {
+          const newTrade: PaperTradeLike = {
+            id: `demo_${Date.now()}_${order.id}`,
+            symbol: order.symbol,
+            instrument_type,
+            direction,
+            quantity: order.qty,
+            lot_size: lotSizeForSymbol(order.symbol, 1),
+            entry_price: mark,
+            status: 'OPEN',
+            notes: encodeTradeNotes({ note: `${order.type} trigger filled`, orderType: order.type }),
+            created_at: new Date().toISOString(),
+          };
+          setTrades((prev) => {
+            const next = [newTrade, ...prev];
+            persistLocalDemoTrades(next);
+            return next;
+          });
+          setNotice({ type: 'ok', text: `${order.type} ${order.side} ${order.symbol} filled @ ₹${mark.toLocaleString('en-IN')}.` });
+        }
+      }
+    })();
+  }, [pendingOrders, symbolQuoteMap, submitting, idToken, fbUser]);
+
   return (
     <div className="min-h-screen bg-theme-soft text-theme-ink">
       {/* Header, Mode Switch & Daily Challenge */}
@@ -1048,12 +1417,12 @@ export default function TradePage() {
         <div className="mx-auto max-w-7xl">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
-              <p className="rh-kicker">AI Trading Coach · Replay · ₹10,00,000 Virtual Desk</p>
+              <p className="rh-kicker">Paper terminal · Replay · ₹10,00,000 Virtual Desk</p>
               <h1 className="rh-serif mt-2 text-3xl font-normal md:text-5xl">
-                Practice with an AI Mentor watching every candle.
+                Practice F&amp;O like a Groww or Dhan desk.
               </h1>
               <p className="mt-2 text-xs text-theme-muted">
-                Delayed market data for educational simulation: Yahoo Finance public quotes (20s cache), COMEX/WTI INR parity, BSM spot-anchored option chain, &amp; session replay.
+                Delayed market data for educational simulation: Yahoo Finance public quotes (20s cache), COMEX/WTI INR parity, NSE index and stock option chains, &amp; session replay.
               </p>
             </div>
 
@@ -1073,7 +1442,10 @@ export default function TradePage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setDeskMode('REPLAY')}
+                  onClick={() => {
+                    setDeskMode('REPLAY');
+                    setReplayPlaying(false);
+                  }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                     deskMode === 'REPLAY' ? 'bg-[#CCFF00] text-black' : 'text-theme-muted hover:text-theme-ink'
                   }`}
@@ -1089,7 +1461,7 @@ export default function TradePage() {
                   </span>
                 ) : (
                   <Link
-                    href="/login"
+                    href="/login?redirect=/trade"
                     className="inline-flex items-center gap-1.5 rounded-full border border-theme-border bg-theme-card px-3.5 py-1.5 text-xs font-medium text-theme-ink hover:border-[#CCFF00]"
                   >
                     <Laptop className="h-3.5 w-3.5" /> Sign in to save Cloud Journal
@@ -1101,7 +1473,7 @@ export default function TradePage() {
                 onClick={handleResetAccount}
                 className="inline-flex items-center gap-1 rounded-full border border-theme-border bg-theme-card px-3 py-1.5 text-xs font-medium text-theme-muted hover:text-[#FF5000]"
               >
-                <RotateCcw className="h-3.5 w-3.5" /> Reset ₹10L
+                <RotateCcw className="h-3.5 w-3.5" /> {premium || !fbUser ? 'Reset ₹10L' : 'Refill · Premium'}
               </button>
               <a
                 href="https://t.me/paperpe_in"
@@ -1112,6 +1484,30 @@ export default function TradePage() {
                 @paperpe_in Briefs
               </a>
             </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px]">
+            <span
+              className={`rounded-full px-3 py-1 font-semibold ${
+                nseSession.status === 'OPEN'
+                  ? 'bg-[#00C805]/15 text-[#009E04] dark:text-[#00C805]'
+                  : 'bg-[#FF5000]/15 text-[#e04400] dark:text-[#FF5000]'
+              }`}
+            >
+              {nseSession.label} · {nseSession.istClock}
+            </span>
+            <span
+              className={`rounded-full px-3 py-1 font-semibold ${
+                mcxSession.status === 'OPEN'
+                  ? 'bg-[#00C805]/15 text-[#009E04] dark:text-[#00C805]'
+                  : 'bg-theme-card text-theme-muted'
+              }`}
+            >
+              {mcxSession.label}
+            </span>
+            <span className="rounded-full bg-theme-card px-3 py-1 text-theme-muted">
+              Next NIFTY weekly {defaultExpiryForUnderlying('NIFTY').label} · lot 65
+            </span>
           </div>
 
           {/* Today's AI Challenge Banner */}
@@ -1203,6 +1599,72 @@ export default function TradePage() {
             </div>
           )}
 
+          {trades.length === 0 && (
+            <div className="mt-5 flex flex-col justify-between gap-3 rounded-2xl border border-[#00C805]/35 bg-[#00C805]/10 px-4 py-3 md:flex-row md:items-center">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#008f04] dark:text-[#CCFF00]">First paper trade</p>
+                <p className="mt-1 text-sm text-theme-ink">
+                  Buy 1 NIFTY lot now. After it fills, square it off from Open positions to finish the loop.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setDeskMode('LIVE');
+                  setOrderMode('WATCHLIST');
+                  setSelectedId('NIFTY_FUT');
+                  setSide('BUY');
+                  setLotsOrShares(1);
+                  setProductType('MIS');
+                  setOrderTicketType('MARKET');
+                  const px = quotes.NIFTY_FUT?.price ?? 24350;
+                  setStopLossInput(String(Math.round(px - 40)));
+                  setTargetInput(String(Math.round(px + 80)));
+                  setNotice({ type: 'ok', text: 'Ticket ready: BUY 1 NIFTY lot with SL and target. Press the order button on the right.' });
+                }}
+                className="rounded-full bg-[#0d0f0d] px-4 py-2 text-xs font-semibold text-[#CCFF00]"
+              >
+                Prepare 1-lot NIFTY buy
+              </button>
+            </div>
+          )}
+
+          {!premium && (
+            <div className="mt-5 flex flex-col justify-between gap-3 rounded-2xl border border-[#0d0f0d] bg-[#0d0f0d] px-4 py-3 text-white dark:border-[#CCFF00]/40 md:flex-row md:items-center">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#CCFF00]">Free terminal · one ₹10L book</p>
+                <p className="mt-1 text-sm">
+                  Full paper terminal is free. AI Coach diagnosis, weekly digest, and refill after a wipeout need Premium ₹399/month. Pine Scripts are sold separately.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => openUpgrade('Premium ₹399/month unlocks AI Coach diagnosis, weekly digest, and ₹10L refill after a wipeout.')}
+                className="rounded-full bg-[#CCFF00] px-4 py-2 text-xs font-semibold text-black"
+              >
+                Get Premium · ₹399/month
+              </button>
+            </div>
+          )}
+
+          {fbUser && isAccountWipedOut(Number(account.virtual_balance), availableMargin) && (
+            <div className="mt-4 rounded-2xl border border-[#FF5000]/40 bg-[#FF5000]/10 px-4 py-3 text-sm">
+              <p className="font-semibold text-[#e04400] dark:text-[#FF5000]">₹10L book wiped out</p>
+              <p className="mt-1 text-theme-muted">
+                {premium
+                  ? 'Premium can refill this book to ₹10,00,000 and keep trading.'
+                  : 'Free accounts cannot reset. Buy Premium ₹399/month to refill ₹10L.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => (premium ? handleResetAccount() : openUpgrade('Buy Premium ₹399/month to refill ₹10L.'))}
+                className="mt-3 rounded-full bg-[#CCFF00] px-4 py-1.5 text-xs font-semibold text-black"
+              >
+                {premium ? 'Refill ₹10L' : 'Buy Premium to refill'}
+              </button>
+            </div>
+          )}
+
           {/* 5 KPI Cards */}
           <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-5">
             <div className="rh-surface-panel p-4">
@@ -1252,7 +1714,7 @@ export default function TradePage() {
               <span className="text-[11px] text-theme-muted">Click any module below to open or focus it</span>
             </div>
             <div className="flex flex-wrap gap-1.5 text-[11px]">
-              <button type="button" onClick={() => setActiveLedgerTab('COACH')} className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">01 AI Coach</button>
+              <button type="button" onClick={() => setActiveLedgerTab('COACH')} className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">01 AI Coach{premium ? '' : ' · Premium'}</button>
               <Link href="/journal" className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">02 Fitbit Journal</Link>
               <button type="button" onClick={() => setDeskMode('REPLAY')} className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">03 Replay Mode</button>
               <button type="button" onClick={() => setActiveLedgerTab('OPEN')} className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">04 Daily Challenge</button>
@@ -1261,8 +1723,20 @@ export default function TradePage() {
               <button type="button" onClick={() => setActiveLedgerTab('COACH')} className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">07 Mistake Detector</button>
               <button type="button" onClick={() => setDeskMode('REPLAY')} className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">08 Click-Candle X-Ray</button>
               <button type="button" onClick={() => { setDeskMode('LIVE'); setOrderMode('OPTION_CUSTOM'); }} className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">09 Option Chain + Payoff</button>
-              <a href={scorecardUrl} target="_blank" rel="noopener noreferrer" className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">10 Scorecard PNG</a>
-              <button type="button" onClick={handleSendSelfDigest} className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">11 Coach Email Digest</button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!premium) {
+                    openUpgrade('Scorecard diagnosis is a Premium ₹399/month feature.');
+                    return;
+                  }
+                  window.open(scorecardUrl, '_blank', 'noopener,noreferrer');
+                }}
+                className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]"
+              >
+                10 Scorecard PNG{premium ? '' : ' · Premium'}
+              </button>
+              <button type="button" onClick={handleSendSelfDigest} className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">11 Coach Email Digest{premium ? '' : ' · Premium'}</button>
               <button type="button" onClick={() => setLockEarlyChop(true)} className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 font-medium hover:border-[#CCFF00]">12 Rule Lockout</button>
             </div>
           </div>
@@ -1314,7 +1788,7 @@ export default function TradePage() {
               </div>
             )}
 
-            {latestCoachDebrief && (
+            {premium && latestCoachDebrief && (
               <div className="rounded-2xl border border-theme-border bg-theme-card p-5">
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#008f04] dark:text-[#CCFF00]">
@@ -1449,7 +1923,7 @@ export default function TradePage() {
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="grid max-h-[28rem] grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
                   {TRADE_INSTRUMENTS.map((inst) => {
                     const q = quotes[inst.id];
                     const price = q?.price ?? inst.fallbackPrice;
@@ -1476,7 +1950,25 @@ export default function TradePage() {
                               {inst.exchange}
                             </span>
                           </div>
-                          <p className="text-[11px] opacity-70">Lot {inst.lotSize}</p>
+                          <p className="text-[11px] opacity-70">
+                            {inst.instrumentType === 'EQUITY'
+                              ? isStockFoUnderlying(inst.symbol)
+                                ? `Cash · F&O lot ${stockFoLotSize(inst.symbol)}`
+                                : 'Cash · CNC/MIS'
+                              : `Lot ${inst.lotSize} · ${
+                                  listExpiriesForUnderlying(
+                                    inst.id === 'BANKNIFTY_FUT'
+                                      ? 'BANKNIFTY'
+                                      : inst.id === 'FINNIFTY_FUT'
+                                        ? 'FINNIFTY'
+                                        : inst.exchange === 'MCX'
+                                          ? inst.symbol.split(' ')[0]
+                                          : 'NIFTY',
+                                    undefined,
+                                    { weekly: false }
+                                  )[0].label
+                                }`}
+                          </p>
                         </div>
                         <div className="text-right">
                           <p className="rh-mono text-sm font-semibold">₹{price.toLocaleString('en-IN')}</p>
@@ -1525,6 +2017,28 @@ export default function TradePage() {
                   </button>
                   <button
                     type="button"
+                    onClick={() => setActiveLedgerTab('ORDERS')}
+                    className={`rounded-full px-4 py-1.5 text-xs font-semibold ${
+                      activeLedgerTab === 'ORDERS'
+                        ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
+                        : 'bg-theme-soft text-theme-muted'
+                    }`}
+                  >
+                    Orders ({pendingOrders.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveLedgerTab('FUNDS')}
+                    className={`rounded-full px-4 py-1.5 text-xs font-semibold ${
+                      activeLedgerTab === 'FUNDS'
+                        ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
+                        : 'bg-theme-soft text-theme-muted'
+                    }`}
+                  >
+                    Funds
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setActiveLedgerTab('COACH')}
                     className={`inline-flex items-center gap-1 rounded-full px-4 py-1.5 text-xs font-semibold ${
                       activeLedgerTab === 'COACH'
@@ -1543,12 +2057,7 @@ export default function TradePage() {
                       onClick={async () => {
                         for (const openTrade of openTrades) {
                           if (openTrade.instrument_type !== 'OPTIONS') continue;
-                          const symUpper = openTrade.symbol.toUpperCase();
-                          const underlyingInst = symUpper.includes('BANKNIFTY')
-                            ? TRADE_INSTRUMENTS.find((i) => i.id === 'BANKNIFTY_FUT')
-                            : symUpper.includes('FINNIFTY')
-                              ? TRADE_INSTRUMENTS.find((i) => i.id === 'FINNIFTY_FUT')
-                              : TRADE_INSTRUMENTS.find((i) => i.id === 'NIFTY_FUT');
+                          const underlyingInst = findUnderlyingInstrument(openTrade.symbol);
                           const spot =
                             (underlyingInst ? quotes[underlyingInst.id]?.price ?? underlyingInst.fallbackPrice : 24350);
                           const settled = computeOptionExpirySettlement({
@@ -1565,6 +2074,19 @@ export default function TradePage() {
                       className="rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-[11px] font-semibold text-amber-600 hover:bg-amber-500/20 dark:text-amber-400"
                     >
                       Settle Expiry (ITM/OTM)
+                    </button>
+                  )}
+                  {activeLedgerTab === 'OPEN' && openTrades.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        for (const openTrade of openTrades) {
+                          await handleCloseTrade(openTrade, getMarkPrice(openTrade), 'MANUAL');
+                        }
+                      }}
+                      className="rounded-full bg-[#FF5000] px-3 py-1 text-[11px] font-semibold text-white"
+                    >
+                      Square off all open
                     </button>
                   )}
                   {activeLedgerTab === 'OPEN' && openTrades.length > 0 && (
@@ -1636,7 +2158,10 @@ export default function TradePage() {
                               )}
                             </div>
                             <p className="rh-mono mt-1 text-xs text-theme-muted">
-                              Entry ₹{Number(t.entry_price).toLocaleString('en-IN')} · Mark ₹{liveMark.toLocaleString('en-IN')}
+                              {lotsFromQuantity(Number(t.quantity), Number(t.lot_size || 1))} lot · {Number(t.quantity)} qty
+                              {meta.product ? ` · ${meta.product}` : ''}
+                              {meta.expiry ? ` · Exp ${meta.expiry}` : ''}
+                              {' · '}Entry ₹{Number(t.entry_price).toLocaleString('en-IN')} · Mark ₹{liveMark.toLocaleString('en-IN')}
                               {t.stop_loss ? ` · SL ₹${Number(t.stop_loss).toLocaleString('en-IN')}` : ' · NO SL ⚠️'}
                               {t.target ? ` · Tgt ₹${Number(t.target).toLocaleString('en-IN')}` : ''}
                             </p>
@@ -1723,31 +2248,88 @@ export default function TradePage() {
                   </div>
                 ))}
 
-              {activeLedgerTab === 'COACH' && (
-                <div className="space-y-3 text-xs">
-                  {behaviorReport.personalizedInsights.length === 0 ? (
-                    <div className="rounded-xl bg-theme-soft p-5">
-                      <p className="text-theme-muted">
-                        Place &amp; square off 2+ trades (in Live or Replay Mode) and tag your emotions so your AI Coach can detect your best weekdays, 9:15–9:30 AM leaks, and emotion edge.
-                      </p>
-                      {!fbUser && (
+              {activeLedgerTab === 'ORDERS' && (
+                <div className="space-y-2 text-xs">
+                  {pendingOrders.length === 0 ? (
+                    <p className="rounded-xl bg-theme-soft p-4 text-theme-muted">No pending LIMIT or SL orders.</p>
+                  ) : (
+                    pendingOrders.map((order) => (
+                      <div key={order.id} className="flex items-center justify-between rounded-xl border border-theme-border bg-theme-soft px-3 py-2">
+                        <div>
+                          <p className="font-semibold text-theme-ink">
+                            {order.side} {order.type} · {order.symbol}
+                          </p>
+                          <p className="text-theme-muted">
+                            Qty {order.qty} · Trigger ₹{order.trigger}
+                            {order.limit ? ` · Limit ₹${order.limit}` : ''}
+                          </p>
+                        </div>
                         <button
                           type="button"
-                          onClick={handleLoadCoachDemoTrades}
-                          className="mt-3 rounded-full bg-[#CCFF00] px-4 py-1.5 text-xs font-semibold text-black"
+                          onClick={() => setPendingOrders((prev) => prev.filter((item) => item.id !== order.id))}
+                          className="rounded-full border border-theme-border px-2.5 py-1 text-[11px] font-semibold"
                         >
-                          Load 4 Sample Practice Trades to Preview Coach
+                          Cancel
                         </button>
-                      )}
-                    </div>
-                  ) : (
-                    behaviorReport.personalizedInsights.map((ins, idx) => (
-                      <div key={idx} className="flex items-start gap-2.5 rounded-xl border border-theme-border bg-theme-soft p-3.5">
-                        <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#008f04] dark:text-[#CCFF00]" />
-                        <p className="leading-relaxed text-theme-ink">{ins}</p>
                       </div>
                     ))
                   )}
+                </div>
+              )}
+
+              {activeLedgerTab === 'FUNDS' && (
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="rounded-xl bg-theme-soft p-3">
+                    <p className="text-theme-muted">Virtual capital</p>
+                    <p className="rh-mono mt-1 font-semibold">{formatInr(Number(account.virtual_balance))}</p>
+                  </div>
+                  <div className="rounded-xl bg-theme-soft p-3">
+                    <p className="text-theme-muted">Used margin</p>
+                    <p className="rh-mono mt-1 font-semibold">{formatInr(usedMargin)}</p>
+                  </div>
+                  <div className="rounded-xl bg-theme-soft p-3">
+                    <p className="text-theme-muted">Available margin</p>
+                    <p className="rh-mono mt-1 font-semibold">{formatInr(availableMargin)}</p>
+                  </div>
+                  <div className="rounded-xl bg-theme-soft p-3">
+                    <p className="text-theme-muted">Live MTM</p>
+                    <p className="rh-mono mt-1 font-semibold">{formatInr(unrealizedMtm, true)}</p>
+                  </div>
+                </div>
+              )}
+
+              {activeLedgerTab === 'COACH' && (
+                <div className="space-y-3 text-xs">
+                  {!premium ? (
+                    <div className="rounded-xl bg-theme-soft p-5">
+                      <p className="font-semibold text-theme-ink">AI Coach diagnosis is Premium.</p>
+                      <p className="mt-2 text-theme-muted">
+                        Premium reviews closed trades for 9:15–9:30 leaks, revenge entries, emotion vs P&amp;L, and go-live readiness. Free keeps the terminal, Replay, and Rule Lockout.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => openUpgrade('Premium ₹399/month unlocks AI Coach diagnosis and weekly digest.')}
+                        className="mt-3 rounded-full bg-[#CCFF00] px-4 py-1.5 text-xs font-semibold text-black"
+                      >
+                        Unlock AI Coach · ₹399/month
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                  {closedTrades.length < 2 && (
+                    <div className="rounded-xl bg-theme-soft p-5">
+                      <p className="font-semibold text-theme-ink">AI Coach is live on this Premium desk.</p>
+                      <p className="mt-2 text-theme-muted">
+                        Close trades with SL and emotion tags. Coach will score weekday, setup, and revenge patterns from your real journal.
+                      </p>
+                    </div>
+                  )}
+                  {behaviorReport.personalizedInsights.map((ins, idx) => (
+                    <div key={idx} className="flex items-start gap-2.5 rounded-xl border border-theme-border bg-theme-soft p-3.5">
+                      <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#008f04] dark:text-[#CCFF00]" />
+                      <p className="leading-relaxed text-theme-ink">{ins}</p>
+                    </div>
+                  ))}
                   <div className="grid grid-cols-3 gap-2 pt-1">
                     <div className="rounded-xl bg-theme-soft p-3">
                       <p className="text-theme-muted">Max Drawdown</p>
@@ -1789,6 +2371,8 @@ export default function TradePage() {
                       {digestSending ? 'Sending...' : 'Email Weekly Coach Digest'}
                     </button>
                   </div>
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -1796,6 +2380,43 @@ export default function TradePage() {
 
           {/* Right 5 cols: Order Ticket + Pre-Trade Mistake Guardrails */}
           <div className="lg:col-span-5">
+            <div className="mb-4 rounded-2xl border border-theme-border bg-theme-card p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#008f04] dark:text-[#CCFF00]">
+                  <Brain className="h-3.5 w-3.5" /> {premium ? 'AI Coach · Premium diagnosis' : 'AI Coach · locked on Free'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveLedgerTab('COACH')}
+                  className="rounded-full border border-theme-border bg-theme-soft px-2.5 py-1 text-[11px] font-semibold hover:border-[#CCFF00]"
+                >
+                  {premium ? 'Open insights' : 'See what Coach reviews'}
+                </button>
+              </div>
+              {premium ? (
+                <>
+                  <p className="mt-2 text-xs leading-relaxed text-theme-ink">
+                    {behaviorReport.personalizedInsights[0] || 'Close tagged trades and Coach will diagnose weekday, setup, emotion, and revenge patterns.'}
+                  </p>
+                  <p className="mt-2 text-[11px] text-theme-muted">
+                    Discipline {behaviorReport.disciplineScore}/100 · weekly digest and scorecard diagnosis stay on Premium.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="mt-2 text-xs leading-relaxed text-theme-ink">
+                    Premium reviews 9:15–9:30 leaks, revenge entries, emotion vs P&amp;L, and go-live readiness after you close trades.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => openUpgrade('Premium ₹399/month unlocks AI Coach diagnosis and weekly digest.')}
+                    className="mt-3 rounded-full bg-[#CCFF00] px-3.5 py-1.5 text-[11px] font-semibold text-black"
+                  >
+                    Unlock AI Coach · ₹399/month
+                  </button>
+                </>
+              )}
+            </div>
             <div className="rh-surface-panel sticky top-6 p-6">
               {deskMode === 'LIVE' && (
                 <div className="mb-4 flex items-center justify-between border-b border-theme-border pb-3">
@@ -1813,7 +2434,9 @@ export default function TradePage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setOrderMode('OPTION_CUSTOM')}
+                      onClick={() => {
+                        setOrderMode('OPTION_CUSTOM');
+                      }}
                       className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
                         orderMode === 'OPTION_CUSTOM'
                           ? 'bg-[#0d0f0d] text-white dark:bg-[#CCFF00] dark:text-black'
@@ -1823,7 +2446,9 @@ export default function TradePage() {
                       Options Strike
                     </button>
                   </div>
-                  <span className="rh-mono text-xs text-theme-muted">Lot {activeLotSize}</span>
+                  <span className="rh-mono text-xs text-theme-muted">
+                    Lot {activeLotSize} · {selectedExpiry.label}
+                  </span>
                 </div>
               )}
 
@@ -1831,17 +2456,49 @@ export default function TradePage() {
                 <>
                   <OptionChainPanel
                     symbol={
-                      selectedInstrument.id === 'BANKNIFTY_FUT'
-                        ? 'BANKNIFTY'
-                        : selectedInstrument.id === 'FINNIFTY_FUT'
-                          ? 'FINNIFTY'
-                          : 'NIFTY'
+                      selectedInstrument.instrumentType === 'EQUITY' && isStockFoUnderlying(selectedInstrument.symbol)
+                        ? selectedInstrument.symbol
+                        : selectedInstrument.id === 'BANKNIFTY_FUT'
+                          ? 'BANKNIFTY'
+                          : selectedInstrument.id === 'FINNIFTY_FUT'
+                            ? 'FINNIFTY'
+                            : 'NIFTY'
                     }
                     spotPrice={quotes[selectedInstrument.id]?.price ?? selectedInstrument.fallbackPrice}
+                    onUnderlyingChange={(und) => {
+                      const inst =
+                        und === 'NIFTY'
+                          ? TRADE_INSTRUMENTS.find((i) => i.id === 'NIFTY_FUT')
+                          : und === 'BANKNIFTY'
+                            ? TRADE_INSTRUMENTS.find((i) => i.id === 'BANKNIFTY_FUT')
+                            : und === 'FINNIFTY'
+                              ? TRADE_INSTRUMENTS.find((i) => i.id === 'FINNIFTY_FUT')
+                              : TRADE_INSTRUMENTS.find((i) => i.symbol === und);
+                      if (!inst) return;
+                      setSelectedId(inst.id);
+                      const exp = listExpiriesForUnderlying(und, undefined, { weekly: und === 'NIFTY' })[0];
+                      const spot = quotes[inst.id]?.price ?? inst.fallbackPrice;
+                      const step = strikeStepForUnderlying(und, spot);
+                      const atm = Math.round(spot / step) * step;
+                      setSelectedExpiry(exp);
+                      setOptionLotSize(lotSizeForSymbol(formatOptionSymbol(und, exp.ymd, atm, 'CE'), 65, exp.ymd));
+                      setOptionSymbol(formatOptionSymbol(und, exp.ymd, atm, 'CE'));
+                    }}
                     selectedOptionSymbol={optionSymbol}
                     selectedPremium={Number(optionPremium) || 100}
                     selectedSide={side}
                     selectedQty={totalQuantity}
+                    expiry={selectedExpiry}
+                    expiries={expiryChoices}
+                    onExpiryChange={(next) => {
+                      setSelectedExpiry(next);
+                      const parsed = parseContractSymbol(optionSymbol);
+                      if (parsed.kind === 'OPTION' && parsed.strike && parsed.optionType) {
+                        const nextSymbol = formatOptionSymbol(parsed.underlying, next.ymd, parsed.strike, parsed.optionType);
+                        setOptionSymbol(nextSymbol);
+                        setOptionLotSize(lotSizeForSymbol(nextSymbol, optionLotSize, next.ymd));
+                      }
+                    }}
                     onChainMarksUpdated={(marks) => setOptionMarks((prev) => ({ ...prev, ...marks }))}
                     onSelectContract={(picked) => {
                       setOptionSymbol(picked.symbol);
@@ -1880,11 +2537,89 @@ export default function TradePage() {
                       <p className="text-[11px] text-theme-muted">
                         {deskMode === 'REPLAY'
                           ? `Replay Candle (${currentReplayBar?.time} IST)`
-                          : quotes[selectedInstrument.id]?.sourceLabel || 'Reference Price'}
+                          : selectedInstrument.instrumentType === 'FUTURES'
+                            ? `${selectedExpiry.kind} expiry ${selectedExpiry.label} · ${selectedExpiry.daysLeft}D left · lot ${activeLotSize}`
+                            : quotes[selectedInstrument.id]?.sourceLabel || 'Reference Price'}
                       </p>
                     </div>
                     <p className="rh-mono text-xl font-semibold">₹{activePrice.toLocaleString('en-IN')}</p>
                   </div>
+                </div>
+              )}
+
+              {deskMode === 'LIVE' && activeInstrumentType !== 'EQUITY' && orderMode !== 'OPTION_CUSTOM' && (
+                <div className="mb-4 flex flex-wrap gap-1.5">
+                  {expiryChoices.map((item) => (
+                    <button
+                      key={item.ymd}
+                      type="button"
+                      onClick={() => setSelectedExpiry(item)}
+                      className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${
+                        selectedExpiry.ymd === item.ymd
+                          ? 'bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black'
+                          : 'bg-theme-soft text-theme-muted'
+                      }`}
+                    >
+                      {item.label} · {item.daysLeft}D
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="mb-4 grid grid-cols-3 gap-2">
+                {(activeInstrumentType === 'EQUITY' ? (['CNC', 'MIS'] as ProductType[]) : (['MIS', 'NRML'] as ProductType[])).map(
+                  (p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setProductType(p)}
+                      className={`rounded-full py-1.5 text-[11px] font-semibold ${
+                        productType === p ? 'bg-[#0d0f0d] text-white dark:bg-[#CCFF00] dark:text-black' : 'bg-theme-soft text-theme-muted'
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  )
+                )}
+                {(['MARKET', 'LIMIT', 'SL', 'SL-M'] as OrderTicketType[]).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setOrderTicketType(t)}
+                    className={`rounded-full py-1.5 text-[11px] font-semibold ${
+                      orderTicketType === t ? 'bg-[#0d0f0d] text-white dark:bg-white/15 dark:text-white' : 'bg-theme-soft text-theme-muted'
+                    }`}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+
+              {(orderTicketType === 'LIMIT' || orderTicketType === 'SL') && (
+                <div className="mb-4">
+                  <label className="mb-1 block text-[11px] uppercase tracking-wider text-theme-muted">Limit Price</label>
+                  <input
+                    type="number"
+                    step="0.05"
+                    value={limitPriceInput}
+                    onChange={(e) => setLimitPriceInput(e.target.value)}
+                    placeholder={String(activePrice)}
+                    className="rh-input rh-mono text-sm"
+                  />
+                </div>
+              )}
+
+              {(orderTicketType === 'SL' || orderTicketType === 'SL-M') && (
+                <div className="mb-4">
+                  <label className="mb-1 block text-[11px] uppercase tracking-wider text-theme-muted">Trigger Price</label>
+                  <input
+                    type="number"
+                    step="0.05"
+                    value={triggerPriceInput}
+                    onChange={(e) => setTriggerPriceInput(e.target.value)}
+                    placeholder={String(activePrice)}
+                    className="rh-input rh-mono text-sm"
+                  />
                 </div>
               )}
 
@@ -2003,18 +2738,28 @@ export default function TradePage() {
               </div>
 
               {/* Pre-Trade Mistake Guardrail Preview */}
-              {preTradeAudit.length > 0 && (
-                <div className="mt-4 space-y-1.5 rounded-xl border border-[#FF5000]/35 bg-[#FF5000]/10 p-3 text-xs">
-                  <p className="flex items-center gap-1.5 font-semibold text-[#e04400] dark:text-[#FF5000]">
-                    <AlertTriangle className="h-3.5 w-3.5" /> Mistake Detector Warning
+              <div className={`mt-4 space-y-1.5 rounded-xl border p-3 text-xs ${
+                preTradeAudit.length > 0
+                  ? 'border-[#FF5000]/35 bg-[#FF5000]/10'
+                  : 'border-theme-border bg-theme-soft'
+              }`}>
+                <p className={`flex items-center gap-1.5 font-semibold ${
+                  preTradeAudit.length > 0 ? 'text-[#e04400] dark:text-[#FF5000]' : 'text-theme-ink'
+                }`}>
+                  <AlertTriangle className="h-3.5 w-3.5" /> Mistake Detector
+                </p>
+                {preTradeAudit.length === 0 ? (
+                  <p className="text-[11px] text-theme-muted">
+                    Ticket looks clean. Detector still watches missing SL, weak R:R, revenge size, and 9:15–9:30 chop.
                   </p>
-                  {preTradeAudit.slice(0, 2).map((m) => (
+                ) : (
+                  preTradeAudit.slice(0, 2).map((m) => (
                     <p key={m.code} className="text-[11px] text-theme-ink">
                       • <strong>{m.title}:</strong> {m.detail}
                     </p>
-                  ))}
-                </div>
-              )}
+                  ))
+                )}
+              </div>
 
               {/* Cost, Slippage & Margin Breakdown */}
               <div className="mt-4 space-y-2 rounded-xl border border-theme-border bg-theme-soft p-3.5 text-xs">
@@ -2028,15 +2773,9 @@ export default function TradePage() {
                     />
                     Realism Engine (Slippage + Depth)
                   </label>
-                  <label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-theme-muted">
-                    <input
-                      type="checkbox"
-                      checked={expiryDayMode}
-                      onChange={(e) => setExpiryDayMode(e.target.checked)}
-                      className="accent-[#FF5000]"
-                    />
-                    Expiry Stress (+25% ELM)
-                  </label>
+                  <span className={`text-[11px] font-semibold ${expiryDayMode ? 'text-[#e04400] dark:text-[#FF5000]' : 'text-theme-muted'}`}>
+                    {expiryDayMode ? 'Expiry day · +25% ELM / wider spreads' : `${selectedExpiry.daysLeft}D to ${selectedExpiry.label} expiry`}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-theme-muted">Simulated Fill Price</span>
@@ -2141,9 +2880,15 @@ export default function TradePage() {
               >
                 {submitting
                   ? 'Executing...'
-                  : activeLockoutReason
-                    ? 'Order Locked by Your Rule'
-                    : `${deskMode === 'REPLAY' ? 'Replay ' : ''}Place ${side} · ${totalQuantity.toLocaleString('en-IN')} qty`}
+                  : fbUser && isAccountWipedOut(Number(account.virtual_balance), availableMargin)
+                      ? premium
+                        ? 'Book wiped out · Refill ₹10L'
+                        : 'Book wiped out · Buy Premium'
+                      : activeLockoutReason
+                        ? 'Order Locked by Your Rule'
+                        : `${deskMode === 'REPLAY' ? 'Replay ' : ''}${productType} ${orderTicketType} ${side} · ${lotsOrShares} ${
+                            activeInstrumentType === 'EQUITY' ? 'sh' : `lot${lotsOrShares > 1 ? 's' : ''}`
+                          } · ${totalQuantity.toLocaleString('en-IN')} qty`}
               </button>
 
               <div className="mt-4 flex flex-wrap justify-between gap-2 text-[11px] text-theme-muted">
@@ -2161,6 +2906,13 @@ export default function TradePage() {
           </div>
         </div>
       </section>
+      <DeskUpgradeModal
+        open={upgradeOpen}
+        reason={upgradeReason}
+        userName={fbUser?.displayName}
+        userEmail={fbUser?.email}
+        onClose={() => setUpgradeOpen(false)}
+      />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
-import { getProductCatalogEntry } from '@/lib/commerce/catalog.js';
+import { getProductCatalogEntry, isRetiredProduct, isSubscriptionProduct } from '@/lib/commerce/catalog.js';
 
 // ── Input validation ──
 function isValidEmail(email: string): boolean {
@@ -24,6 +24,18 @@ export async function POST(req: NextRequest) {
     const product = getProductCatalogEntry(productId);
     if (!product) {
       return NextResponse.json({ error: 'Product not found' }, { status: 400 });
+    }
+    if (isRetiredProduct(product.canonicalId)) {
+      return NextResponse.json(
+        { error: 'Lifetime desk plans are no longer sold. Use Premium ₹399/month or a Pine Script indicator.' },
+        { status: 400 }
+      );
+    }
+    if (isSubscriptionProduct(product.canonicalId)) {
+      return NextResponse.json(
+        { error: 'Premium is a monthly subscription. Start checkout from /pricing.' },
+        { status: 400 }
+      );
     }
 
     // ── Validate email ──

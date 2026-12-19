@@ -29,10 +29,10 @@ export default function About() {
             <h2 className="rh-serif text-3xl font-normal text-theme-ink">What makes us different</h2>
             <ul className="mt-6 space-y-4 text-[15px] text-theme-muted">
               {[
-                { title: 'Real Indian market contracts', desc: 'NIFTY, BANKNIFTY, GOLDM, SILVERM, and CRUDEOILM mechanics.' },
+                { title: 'Real Indian market contracts', desc: 'NIFTY, BANKNIFTY, NSE stock options, GOLDM, SILVERM, and CRUDEOILM mechanics.' },
                 { title: 'Honest math before entry', desc: 'Brokerage, STT, SPAN margin, Greeks, Max Pain, and PCR built in.' },
                 { title: 'Built for India', desc: 'Aligned to NSE 9:15 AM – 3:30 PM and MCX evening trading hours.' },
-                { title: 'Free practice & free calculators', desc: 'Zero hidden charges or KYC hurdles to begin learning.' },
+                { title: 'Free terminal, Premium Coach', desc: 'Free gets the full paper terminal and one ₹10L book. Premium ₹399/month adds AI Coach diagnosis and refill. Pine Scripts stay separate.' },
               ].map((item) => (
                 <li key={item.title} className="flex items-start gap-3">
                   <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0d0f0d] text-[#CCFF00] dark:bg-[#CCFF00] dark:text-black">
@@ -70,7 +70,7 @@ export default function About() {
               Independent &amp; bootstrapped in India.
             </h2>
             <p className="mt-3 text-sm leading-6 text-theme-muted">
-              PaperPe is built and maintained by <strong className="text-theme-ink">Abhinandan Sharma</strong> and the PaperPe engineering team — created after seeing first-time retail F&amp;O and MCX traders lose savings to position-sizing mistakes, zero stop-losses, and unpriced brokerage drag. Core practice tools and 22+ Indian calculators stay ₹0 forever; optional one-time TradingView Pine Script indicators fund ongoing platform development.
+              PaperPe is built and maintained by <strong className="text-theme-ink">Abhinandan Sharma</strong> and the PaperPe engineering team — created after seeing first-time retail F&amp;O and MCX traders lose savings to position-sizing mistakes, zero stop-losses, and unpriced brokerage drag. The paper terminal and 22+ Indian calculators stay free; Premium ₹399/month funds AI Coach, and Pine Scripts remain a separate one-time catalog.
             </p>
             <p className="mt-3 text-sm text-theme-muted">
               Questions, audits, or feedback:{' '}

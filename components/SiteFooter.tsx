@@ -12,6 +12,7 @@ const FOOTER_COLUMNS = [
     title: 'Product',
     links: [
       { label: 'Paper Trading', href: '/trade' },
+      { label: 'Pricing', href: '/pricing' },
       { label: 'Legend Charts', href: '/charts' },
       { label: 'Options Chain', href: '/options' },
       { label: 'Stock Screener', href: '/screener' },
