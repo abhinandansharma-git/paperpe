@@ -11,24 +11,27 @@ import { sendTransactionalEmail } from '@/lib/email/resend';
 import { weeklyCoachDigestEmail } from '@/lib/email/weekly-digest';
 import { analyzeTraderBehavior, type PaperTradeLike } from '@/lib/trading/coach';
 import { DEFAULT_VIRTUAL_CAPITAL } from '@/lib/trading/instruments';
+import {
+  callTelegramApi,
+  escapeTelegramHtml,
+  getTelegramConfig,
+  isAuthorizedBearer,
+  logTelegramSocialPost,
+} from '@/lib/social/telegram';
 
 export const dynamic = 'force-dynamic';
 
 async function isCronOrAdmin(req: NextRequest): Promise<boolean> {
-  const auth = req.headers.get('authorization');
-  const cronSecret = process.env.CRON_SECRET?.trim();
-  const agentSecret = process.env.AGENT_SECRET?.trim();
-  if (cronSecret && auth === `Bearer ${cronSecret}`) return true;
-  if (agentSecret && auth === `Bearer ${agentSecret}`) return true;
+  if (isAuthorizedBearer(req.headers.get('authorization'), ['CRON_SECRET', 'AGENT_SECRET'])) {
+    return true;
+  }
   return Boolean(await verifyAdminUser(req));
 }
 
 async function postWeeklyBattleToTelegram(
   leaders: { name: string; score: number; dd: number; ret: number }[]
-): Promise<{ sent: boolean; reason?: string }> {
-  const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
-  const channelId = process.env.TELEGRAM_CHANNEL_ID?.trim();
-  if (!botToken || !channelId || leaders.length === 0) {
+): Promise<{ sent: boolean; messageId?: string; reason?: string }> {
+  if (!getTelegramConfig() || leaders.length === 0) {
     return { sent: false, reason: 'No active weekly contenders or Telegram not configured' };
   }
 
@@ -39,23 +42,37 @@ async function postWeeklyBattleToTelegram(
     '',
     ...leaders.slice(0, 5).map(
       (l, i) =>
-        `${i + 1}. <b>${l.name}</b> — Score <code>${l.score}</code> · DD <code>${l.dd}%</code> · Return <code>${l.ret >= 0 ? '+' : ''}${l.ret}%</code>`
+        `${i + 1}. <b>${escapeTelegramHtml(l.name)}</b> — Score <code>${l.score}</code> · DD <code>${l.dd}%</code> · Return <code>${l.ret >= 0 ? '+' : ''}${l.ret}%</code>`
     ),
     '',
     '🎯 Join free next week &amp; practice with AI Coach at <a href="https://paperpe.in/contests">paperpe.in/contests</a>',
   ];
 
-  const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      chat_id: channelId,
-      text: lines.join('\n'),
-      parse_mode: 'HTML',
-      disable_web_page_preview: true,
-    }),
+  const text = lines.join('\n');
+  const result = await callTelegramApi('sendMessage', {
+    text,
+    parse_mode: 'HTML',
+    disable_web_page_preview: true,
   });
-  return { sent: res.ok };
+
+  if (!result.ok) {
+    const reason = result.error || 'Telegram sendMessage failed';
+    await logTelegramSocialPost({
+      type: 'tg-weekly-error:battle',
+      text: reason,
+      success: false,
+    });
+    return { sent: false, reason };
+  }
+
+  await logTelegramSocialPost({
+    type: 'tg-weekly:battle',
+    text,
+    messageId: result.messageId ?? null,
+    success: true,
+  });
+
+  return { sent: true, messageId: result.messageId };
 }
 
 async function runWeeklyDigestBatch(dryRun = false) {

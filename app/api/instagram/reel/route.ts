@@ -1,4 +1,5 @@
 import { facebookCaption, topicLink } from '@/lib/social/links';
+import { callTelegramApi, escapeTelegramHtml } from '@/lib/social/telegram';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { verifyAdminUser } from '@/lib/firebase/server';
@@ -167,10 +168,6 @@ async function publishFbVideo(
   }
 }
 
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
 async function publishTgVideo(
   videoUrl: string,
   reel: ScheduledReel,
@@ -178,17 +175,11 @@ async function publishTgVideo(
   fbPermalink?: string,
   ytPermalink?: string
 ): Promise<{ success: boolean; messageId?: string; error?: string }> {
-  const botToken = process.env.TELEGRAM_BOT_TOKEN;
-  const channelId = process.env.TELEGRAM_CHANNEL_ID;
-  if (!botToken || !channelId) {
-    return { success: false, error: 'Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHANNEL_ID' };
-  }
-
   const body = reel.caption.replace(/\n—\n[\s\S]*$/, '').trim().slice(0, 620);
   const lines = [
-    `🎬 <b>${escapeHtml(reel.headline)}</b>`,
+    `🎬 <b>${escapeTelegramHtml(reel.headline)}</b>`,
     '',
-    escapeHtml(body),
+    escapeTelegramHtml(body),
     '',
   ];
   if (igPermalink) {
@@ -205,23 +196,21 @@ async function publishTgVideo(
   if (fbPermalink) rowButtons.push({ text: '📘 Facebook', url: fbPermalink });
   if (ytPermalink) rowButtons.push({ text: '▶️ YouTube', url: ytPermalink });
 
-  const tgRes = await fetch(`https://api.telegram.org/bot${botToken}/sendVideo`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      chat_id: channelId,
+  const tgRes = await callTelegramApi(
+    'sendVideo',
+    {
       video: videoUrl,
       caption: lines.join('\n').slice(0, 1020),
       parse_mode: 'HTML',
       supports_streaming: true,
       reply_markup: { inline_keyboard: [rowButtons] },
-    }),
-  });
-  const tgJson = await tgRes.json();
-  if (!tgRes.ok || !tgJson.ok) {
-    return { success: false, error: tgJson?.description || `Telegram sendVideo error (${tgRes.status})` };
+    },
+    15_000
+  );
+  if (!tgRes.ok) {
+    return { success: false, error: tgRes.error || 'Telegram sendVideo error' };
   }
-  return { success: true, messageId: String(tgJson.result.message_id) };
+  return { success: true, messageId: tgRes.messageId };
 }
 
 async function logSocialPost(
@@ -387,6 +376,13 @@ async function publishScheduledReel(reel: ScheduledReel) {
       tweet_type: `tg-reel:${reel.slug}`,
       tweet_id: tgResult.messageId,
       success: true,
+    });
+  } else if (!skipTg && !tgResult.success && 'error' in tgResult && tgResult.error) {
+    await logSocialPost(sb, {
+      tweet_text: tgResult.error.slice(0, 1000),
+      tweet_type: `tg-reel-error:${reel.slug}`,
+      tweet_id: null,
+      success: false,
     });
   }
 

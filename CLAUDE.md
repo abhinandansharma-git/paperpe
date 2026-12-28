@@ -196,7 +196,7 @@ All public pages, 22 trading & wealth calculators, auth flows (navbar user menu,
 ```
 tailwind.config.ts        # Theme color tokens & darkMode: 'class'
 middleware.ts             # Rate limits, auth checks, & 23 calculator subdomain rewrites
-vercel.json               # Telegram M-F crons + 4x daily IST crons: 9:07 AM post, 1:00 PM Reel, 5:30 PM post, 9:00 PM Reel
+vercel.json               # Telegram M-F briefs (9:00 AM & 3:30 PM IST), Tue/Thu tool spotlight (12:00 PM IST), Sun weekly digest (7:30 PM IST); daily IG/Reel crons paused (bd61f15)
 public/fonts/             # Bundled Geist & GeistMono TTF fonts for Satori serverless rendering
 public/social/plates/     # 6 custom 1080x1350 Nano Banana backdrop plates (sky-bull, bear-alert, emerald-bull, chalk-slate, color-tiles, neon-growth)
 saved-posts/              # uploaded/ has 15 MP4s and 70 JPEGs (0–14). post repo/ has 20 MP4s and 89 JPEGs (15–34). Each MP4 has a matching Markdown file.
