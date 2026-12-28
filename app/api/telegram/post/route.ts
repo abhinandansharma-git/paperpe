@@ -1,9 +1,15 @@
 import { campaignLink } from '@/lib/social/links';
+import {
+  callTelegramApi,
+  getOptionalSupabaseAdmin,
+  getTelegramConfig,
+  isAuthorizedBearer,
+  logTelegramSocialPost,
+} from '@/lib/social/telegram';
 import { NextRequest, NextResponse } from 'next/server';
-import crypto from 'crypto';
 
-const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN!;
-const TELEGRAM_CHANNEL = process.env.TELEGRAM_CHANNEL_ID!;
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 interface MarketSnapshot {
   niftyPrice: number | null;
@@ -43,6 +49,7 @@ async function fetchNseSnapshot(baseOrigin: string): Promise<{ pcr: number | nul
     });
     if (!res.ok) return { pcr: null, maxPainStrike: null };
     const json = await res.json();
+    if (json?.fallback) return { pcr: null, maxPainStrike: null };
     const pcr = Number(json?.pcr);
     const maxPainStrike = Number(json?.maxPainStrike);
     return {
@@ -85,24 +92,16 @@ function formatPct(pct: number | null): string {
 }
 
 async function sendMessage(text: string, parseMode: 'HTML' | 'Markdown' = 'HTML') {
-  const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      chat_id: TELEGRAM_CHANNEL,
-      text,
-      parse_mode: parseMode,
-      disable_web_page_preview: false,
-    }),
+  return callTelegramApi('sendMessage', {
+    text,
+    parse_mode: parseMode,
+    disable_web_page_preview: false,
   });
-  return res.json();
 }
 
 function getTodayEvents(): string {
+  // Keep upcoming macro dates (RBI MPC, FOMC, Budget) refreshed in IST (YYYY-MM-DD).
   const events: Record<string, string[]> = {
-    '2026-12-04': ['🏦 RBI MPC Decision Day'],
-    '2026-12-16': ['🇺🇸 FOMC Meeting Day 2'],
-    '2026-12-17': ['🇺🇸 US FOMC Decision Digest'],
     '2027-02-01': ['📜 India Union Budget Session'],
   };
 
@@ -112,7 +111,7 @@ function getTodayEvents(): string {
 
 function getWeeklyExpiry(): string {
   const day = new Date().toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long' });
-  if (day === 'Tuesday' || day === 'Thursday') return `📅 <b>Watch expiry-week Theta decay carefully today (${day}).</b>`;
+  if (day === 'Tuesday') return '📅 <b>NIFTY weekly expiry day today (Tuesday) — watch Theta decay carefully.</b>';
   return '';
 }
 
@@ -211,9 +210,9 @@ function getToolSpotlightPost(): string {
       url: taggedTool('/tools/position-size', 'spotlight'),
     },
     {
-      name: '📊 Options P&L Payoff Matrix',
+      name: '📊 Options P&amp;L Payoff Matrix',
       hook: 'What happens if the index finishes at your strike on expiry day?',
-      cta: 'Simulate P&L across strikes at expiry:',
+      cta: 'Simulate P&amp;L across strikes at expiry:',
       url: taggedTool('/options-pl-calculator', 'spotlight'),
     },
     {
@@ -241,16 +240,53 @@ ${tool.cta}
 }
 
 function isAuthorizedCron(req: NextRequest): boolean {
-  const secret = process.env.CRON_SECRET?.replace(/[\uFEFF\r\n]/g, '').trim();
-  if (!secret) return false;
-  const authHeader = (req.headers.get('authorization') || '').trim();
-  const expected = `Bearer ${secret}`;
-  const a = Buffer.from(authHeader, 'utf8');
-  const b = Buffer.from(expected, 'utf8');
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  return isAuthorizedBearer(req.headers.get('authorization'), ['CRON_SECRET']);
 }
 
-async function handleTelegramDispatch(type: string, baseOrigin: string) {
+async function wasRecentlyDispatched(type: string): Promise<string | null> {
+  const sb = getOptionalSupabaseAdmin();
+  if (!sb) return null;
+  try {
+    const { data } = await sb
+      .from('social_posts')
+      .select('posted_at')
+      .eq('tweet_type', `tg-brief:${type}`)
+      .eq('success', true)
+      .order('posted_at', { ascending: false })
+      .limit(1);
+    const postedAt = data?.[0]?.posted_at;
+    if (!postedAt) return null;
+    const latestMs = new Date(postedAt).getTime();
+    if (!Number.isNaN(latestMs) && Date.now() - latestMs < 20 * 60 * 1000) {
+      return String(postedAt);
+    }
+  } catch (err) {
+    console.error('Telegram duplicate guard check failed:', err);
+  }
+  return null;
+}
+
+async function handleTelegramDispatch(type: string, baseOrigin: string, enforceDuplicateGuard = false) {
+  if (!['morning', 'evening', 'tool'].includes(type)) {
+    return NextResponse.json({ error: 'Unknown type' }, { status: 400 });
+  }
+
+  if (!getTelegramConfig()) {
+    return NextResponse.json({ error: 'Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHANNEL_ID' }, { status: 503 });
+  }
+
+  if (enforceDuplicateGuard) {
+    const lastPostedAt = await wasRecentlyDispatched(type);
+    if (lastPostedAt) {
+      return NextResponse.json({
+        skipped: true,
+        type,
+        reason: 'Already sent this Telegram brief within 20 minutes (duplicate trigger guard)',
+        lastPostedAt,
+      });
+    }
+  }
+
   let text: string;
   switch (type) {
     case 'morning':
@@ -259,20 +295,31 @@ async function handleTelegramDispatch(type: string, baseOrigin: string) {
     case 'evening':
       text = await getEveningPost(baseOrigin);
       break;
-    case 'tool':
+    default:
       text = getToolSpotlightPost();
       break;
-    default:
-      return NextResponse.json({ error: 'Unknown type' }, { status: 400 });
   }
 
   const result = await sendMessage(text);
   if (!result.ok) {
-    console.error('Telegram send failed:', result);
+    const error = result.error || 'Failed to send Telegram brief';
+    console.error('Telegram send failed:', error);
+    await logTelegramSocialPost({
+      type: `tg-brief-error:${type}`,
+      text: error,
+      success: false,
+    });
     return NextResponse.json({ error: 'Failed to send Telegram brief' }, { status: 500 });
   }
 
-  return NextResponse.json({ success: true, type, message_id: result.result?.message_id });
+  await logTelegramSocialPost({
+    type: `tg-brief:${type}`,
+    text,
+    messageId: result.messageId ?? null,
+    success: true,
+  });
+
+  return NextResponse.json({ success: true, type, message_id: result.messageId });
 }
 
 export async function POST(req: NextRequest) {
@@ -280,7 +327,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   const { type } = await req.json().catch(() => ({ type: 'morning' }));
-  return handleTelegramDispatch(String(type || 'morning'), req.nextUrl.origin);
+  return handleTelegramDispatch(String(type || 'morning'), req.nextUrl.origin, false);
 }
 
 export async function GET(req: NextRequest) {
@@ -288,5 +335,5 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   const type = new URL(req.url).searchParams.get('type') || 'morning';
-  return handleTelegramDispatch(type, req.nextUrl.origin);
+  return handleTelegramDispatch(type, req.nextUrl.origin, true);
 }

@@ -1,4 +1,5 @@
 import { facebookCaption, topicLink } from '@/lib/social/links';
+import { callTelegramApi, escapeTelegramHtml } from '@/lib/social/telegram';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { IG_POST_TEMPLATES, type IgPostSlot } from '@/lib/instagram/content';
@@ -256,10 +257,6 @@ async function publishToInstagramStory(storyImageUrl: string): Promise<ChannelSy
   return { success: true, id: published.id };
 }
 
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
 async function publishToTelegramChannel(opts: {
   slug: string;
   imageUrl: string;
@@ -268,21 +265,15 @@ async function publishToTelegramChannel(opts: {
   igPermalink?: string;
   fbPermalink?: string;
 }): Promise<ChannelSyncResult> {
-  const botToken = process.env.TELEGRAM_BOT_TOKEN;
-  const channelId = process.env.TELEGRAM_CHANNEL_ID;
-  if (!botToken || !channelId) {
-    return { success: false, error: 'Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHANNEL_ID' };
-  }
-
   const baseBody = opts.caption
     .replace(/\n—\n[\s\S]*$/, '')
     .trim()
     .slice(0, 650);
 
   const lines = [
-    `📌 <b>${escapeHtml(opts.headline)}</b>`,
+    `📌 <b>${escapeTelegramHtml(opts.headline)}</b>`,
     '',
-    escapeHtml(baseBody),
+    escapeTelegramHtml(baseBody),
     '',
   ];
   if (opts.igPermalink) {
@@ -299,24 +290,17 @@ async function publishToTelegramChannel(opts: {
     rowButtons.push({ text: '📘 Facebook', url: opts.fbPermalink });
   }
 
-  const sendRes = await fetch(`https://api.telegram.org/bot${botToken}/sendPhoto`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      chat_id: channelId,
-      photo: opts.imageUrl,
-      caption: lines.join('\n').slice(0, 1020),
-      parse_mode: 'HTML',
-      reply_markup: { inline_keyboard: [rowButtons] },
-    }),
+  const res = await callTelegramApi('sendPhoto', {
+    photo: opts.imageUrl,
+    caption: lines.join('\n').slice(0, 1020),
+    parse_mode: 'HTML',
+    reply_markup: { inline_keyboard: [rowButtons] },
   });
-  const sendJson = await sendRes.json();
-  if (!sendRes.ok || !sendJson.ok) {
-    return { success: false, error: sendJson?.description || `Telegram sendPhoto error (${sendRes.status})` };
+  if (!res.ok) {
+    return { success: false, error: res.error || 'Telegram sendPhoto error' };
   }
 
-  const messageId = String(sendJson.result.message_id);
-  return { success: true, id: messageId };
+  return { success: true, id: res.messageId };
 }
 
 function buildXTweetCopy(slug: string, headline: string, caption: string, tags: string[]): string {
@@ -436,6 +420,14 @@ async function publishSyncedSocialPost(
         tweet_type: `tg:${slug}`,
         tweet_id: tgResult.id || null,
         success: true,
+        posted_at: nowIso,
+      });
+    } else if (tgResult.error) {
+      await sb.from('social_posts').insert({
+        tweet_text: tgResult.error.slice(0, 1000),
+        tweet_type: `tg-error:${slug}`,
+        tweet_id: null,
+        success: false,
         posted_at: nowIso,
       });
     }
